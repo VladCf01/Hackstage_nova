@@ -28,7 +28,8 @@ def _hist(img):
     return cv2.normalize(h, h).flatten()
 
 
-def plan(video, start, end):
+def plan(video, start, end, on_progress=None):
+    """on_progress(fraction) is called about every 5 s of video (for long ingests)."""
     cap = cv2.VideoCapture(str(video))
     fw, fh = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 25
@@ -37,6 +38,7 @@ def plan(video, start, end):
     cap.set(cv2.CAP_PROP_POS_MSEC, start * 1000)
     step = max(1, round(src_fps / FPS))
     samples, i, prev = [], 0, None
+    last_report = start
     while True:
         ok = cap.grab()
         if not ok:
@@ -44,6 +46,9 @@ def plan(video, start, end):
         t = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
         if t > end:
             break
+        if on_progress and t - last_report >= 5:
+            last_report = t
+            on_progress(min(1.0, (t - start) / max(end - start, 1e-6)))
         _, img = cap.retrieve()
         hist = _hist(img)              # every frame, so cuts land on the exact frame
         cut = prev is not None and cv2.compareHist(prev, hist, cv2.HISTCMP_BHATTACHARYYA) > CUT

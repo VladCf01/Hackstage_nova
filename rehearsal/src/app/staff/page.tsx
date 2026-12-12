@@ -104,7 +104,7 @@ export default function StaffPage() {
     <main className="mx-auto w-full max-w-7xl p-4 flex flex-col gap-4">
       <header className="flex items-baseline justify-between">
         <h1 className="text-base font-semibold">
-          Staff <span className="text-dim">/ {d?.artist?.name ?? ARTIST}</span>
+          Staff <span className="text-dim">/ {d?.artist?.name ?? ARTIST}</span> <a href="/label" className="ml-3 text-xs text-accent underline">Material pentru clipperi (Global) →</a>
         </h1>
         <span className="text-xs text-dim">
           {error ? <span className="text-red-400">{error}</span> : data ? "live, refreshes every 3 s" : "loading"}

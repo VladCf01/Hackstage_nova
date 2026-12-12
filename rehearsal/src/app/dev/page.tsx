@@ -7,6 +7,8 @@ export default function Home() {
       <Link className="text-accent underline" href="/">/ (lobby)</Link>
       <Link className="text-accent underline" href="/antonia">/antonia (fan app)</Link>
       <Link className="text-accent underline" href="/staff">/staff</Link>
+      <Link className="text-accent underline" href="/label">/label (Global: material pentru clipperi)</Link>
+      <Link className="text-accent underline" href="/dev/captions">/dev/captions</Link>
       <Link className="text-accent underline" href="/try">/try</Link>
     </main>
   );

@@ -207,6 +207,18 @@ export async function ensureSchema(db: Db) {
     alter table kit_moments add column if not exists why text;
     alter table kit_moments add column if not exists score real;
     alter table kit_moments add column if not exists layout text`);
+  // Material ingest for the label team (lib/ingest.ts)
+  await db.exec(`alter table kits drop constraint if exists kits_status_check;
+    alter table kits add constraint kits_status_check check (status in ('pending','approved','rejected','processing','failed'));
+    create table if not exists ingest_jobs (
+      id serial primary key,
+      kit_id int not null references kits(id),
+      source_type text not null check (source_type in ('upload','url')),
+      source text,
+      status text not null default 'queued' check (status in ('uploading','queued','running','done','failed')),
+      step text, pct real, message text, error text,
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now())`);
 }
 
 /** No dataDir = in-memory (tests). Applies schema.sql when tables are missing. Does not seed. */
@@ -225,7 +237,7 @@ const g = globalThis as unknown as { __superurziDb?: Promise<Db>; __superurziPoo
 
 // Bump when ensureSchema gains a step. A singleton opened by an older revision (a dev server that hot-reloaded)
 // runs the new steps once, instead of waiting for a restart.
-const SCHEMA_REV = 12;
+const SCHEMA_REV = 13;
 
 // Held for the length of a transaction: two instances starting at once (or a reset during a start) take turns.
 const BOOTSTRAP_LOCK = 7305130401;

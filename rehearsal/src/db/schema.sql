@@ -64,7 +64,7 @@ create table kits (
   video_url text not null,
   caption_options jsonb not null default '[]',
   lyric_options jsonb not null default '[]',
-  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  status text not null default 'pending' check (status in ('pending','approved','rejected','processing','failed')),
   -- source material the artist uploads (rev 5)
   kind text not null default 'song' check (kind in ('concert','studio','bts','song','podcast')),
   -- base URL of the precomputed assets (ai-clipper): <assets>.words.json, .reframe.json, .energy.json
@@ -345,4 +345,19 @@ create table qa_votes (
   question_id int not null references qa_questions(id),
   fan_id int not null references fans(id),
   primary key (question_id, fan_id)
+);
+
+-- Material ingest (label zone): one row per processing run of a kit's source video
+create table ingest_jobs (
+  id serial primary key,
+  kit_id int not null references kits(id),
+  source_type text not null check (source_type in ('upload','url')),
+  source text,
+  status text not null default 'queued' check (status in ('uploading','queued','running','done','failed')),
+  step text,
+  pct real,
+  message text,
+  error text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
