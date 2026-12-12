@@ -10,10 +10,10 @@ import { maxClipS } from "./clipLength";
 /**
  * AI moments for a kit: the in-app version of ai-clipper's pick_moments.py. The kit's transcript (precomputed word
  * timings, <assets>.words.json) and loudness (<assets>.energy.json) go to Claude with the rubric for the kind of
- * material. For podcasts a second pass re-reads each pick with the transcript around it and moves its edges so the clip
- * opens with its context and ends on a finished thought; then code-level guards snap every edge to a real sentence end
- * (never on "deci", "și", "e", "la..."). Lengths: 7-60 s, podcasts up to 90 s (lib/clipLength). The result replaces
- * the kit's moments.
+ * material. A second, editor pass re-reads each pick with the transcript and loudness around it and moves its edges:
+ * a podcast clip opens with its context and ends on a finished thought; a song or concert clip keeps the whole chorus,
+ * lets an intro run into the chorus it builds to, and lets the music ring after the last word. Code guards then snap
+ * every edge to a real sentence or phrase end. Lengths per kind in lib/clipLength. The result replaces the kit's moments.
  *
  * Who answers: by default Claude Code on this machine (`claude -p`, signed in with the user's Claude plan, so no
  * separate API account or key); with ANTHROPIC_API_KEY set, the Claude API instead (billed to that Console account).
@@ -27,14 +27,23 @@ const RUBRIC = `You pick moments from a long video that fans will cut into verti
 Labels and reasons are shown to Romanian fans and to the artist's team: write them in Romanian.
 
 By kind of material:
-- song (official music video): the choruses (kind "chorus"); a strong intro or hook opening ("intro"); one short chantable
-  loop of 7-10 s ("loop"); a verse with caption-friendly lines that looks good ("verse"). Usually 4-6 moments.
-- concert: song choruses the crowd sings ("chorus"); song intros that hit; moments where the crowd screams, a drop,
-  "Hey!" chants, the loudest windows ("hype"); premieres, guests, the artist talking to the crowd ("exclusive");
-  at most one thank-you / outro ("outro"). Use the loudness column: louder = more atmosphere. 8-10 moments for ~40 min.
+- song (official music video): each chorus IN FULL, from its first line to its last, plus the music after the last
+  word until the phrase resolves (kind "chorus"); an intro or pre-chorus that builds momentum runs INTO the chorus or
+  drop it builds to and keeps that whole chorus ("intro"); one short chantable loop of 7-10 s ("loop"); a verse with
+  caption-friendly lines that looks good ("verse"). Usually 4-6 moments.
+- concert: song choruses the crowd sings, in full ("chorus"); a song intro that builds, run into its chorus ("intro");
+  moments where the crowd screams, a drop, "Hey!" chants, the loudest stretches, kept until the energy comes down
+  ("hype"); premieres, guests, the artist talking to the crowd, until they finish speaking ("exclusive"); at most one
+  thank-you / outro ("outro"). 8-10 moments for ~40 min.
+- music (song and concert): the loudness column is the energy curve (LUFS every line; louder = more energy). A
+  build-up is loudness rising line after line; the payoff is the loudest lines after it. Never cut while it is still
+  rising or at its peak: end after the payoff, where the phrase ends and the loudness eases. lead_s: seconds of music
+  BEFORE the first sung word to keep (an instrumental intro, a beat drop-in, the crowd before the chorus; 0-8).
+  tail_s: seconds of music AFTER the last word (the last note ringing, the hook, the crowd's reaction; 0-8).
 - podcast / interview: about the GUEST ARTIST (the person fans follow), not the host: strong or inspiring statements
   ("quote"), stories with a punchline ("story"), funny reactions ("reaction"), emotional or vulnerable confessions
-  ("quote"). The clip must make sense on its own to someone who never saw the episode. About 1 moment per 7 minutes.
+  ("quote"); a song the artist performs in the studio: its chorus in full ("chorus"). The clip must make sense on its
+  own to someone who never saw the episode. About 1 moment per 6 minutes (a 90-minute episode: 12-15 moments).
   Let each moment run as long as its idea needs, and no longer:
   * funny: the setup, the punchline AND the laugh or reaction after it (usually 20-60 s);
   * emotional, vulnerable or inspiring: the whole point until it lands, plus the beat after it (usually 30-90 s);
@@ -42,11 +51,14 @@ By kind of material:
   If the guest answers a question, start at the host's question when the answer needs it to make sense.
 
 Hard rules:
-- A moment is a contiguous range of transcript lines. Length: song and concert 7-50 s; podcast 15-85 s (the app cuts
-  anything over 60 s, or over 90 s for a podcast).
+- A moment is a contiguous range of transcript lines. Length, including lead_s and tail_s: song 7-70 s, concert
+  7-85 s, podcast 15-85 s (the app cuts anything longer: 75 s for a song, 90 s for a concert or podcast).
+- A great moment clipped short is worse than a slightly long one: never cut the best part, never stop in the middle of
+  a sung line or a sentence.
 - Start at the start of a sentence and end after the last word of a FINISHED thought: never on a connector or a half
   sentence ("deci", "și", "dar", "că", "e", "la...", "nu"), never while the speaker is still going. Use first_words /
-  last_words to cut inside a line. A line starting with ⏸ follows a pause: often a new turn or a new idea.
+  last_words to cut inside a line. A line starting with ⏸ follows a pause: in a podcast often a new turn or a new idea,
+  in music an instrumental break or a new section. For a podcast, lead_s and tail_s are 0.
 - Brand safety: this is the artist's official fan club. Skip self-harm, violence, sexual content, drugs, mocking
   people, and anything that would embarrass the artist or a third party. Skip covers of other artists' songs.
 - Don't invent song titles; if unsure, label by the lyric or the quote itself. Moments must not overlap; spread them
@@ -66,11 +78,13 @@ const SCHEMA = {
           end_line: { type: "integer" },
           first_words: { type: "string", description: "the clip's first 2-4 words, copied exactly from start_line" },
           last_words: { type: "string", description: "the clip's last 2-4 words, copied exactly from end_line" },
+          lead_s: { type: "number", description: "music: seconds kept before the first word (0-8); podcast: 0" },
+          tail_s: { type: "number", description: "music: seconds kept after the last word (0-8); podcast: 0" },
           kind: { type: "string", enum: KINDS },
           why: { type: "string" },
           score: { type: "number" },
         },
-        required: ["label", "start_line", "end_line", "first_words", "last_words", "kind", "why", "score"],
+        required: ["label", "start_line", "end_line", "first_words", "last_words", "lead_s", "tail_s", "kind", "why", "score"],
         additionalProperties: false,
       },
     },
@@ -87,7 +101,25 @@ Fix the edges so that someone who never saw the episode understands it and feels
   Emotional or inspiring: keep going until the point lands. Story: until its resolution. Never end on a connector or a
   half sentence ("deci", "și", "dar", "că", "e", "la...", "nu"), never while the speaker is still mid-idea.
 - Length 15-85 s (shown per line as time). Shorten only when the clip drags past its point.
-- keep=false only when, read with its context, it is not a good standalone clip or not brand-safe.
+- The clip must CONTAIN what its label promises: if the label is about a thank-you, a story's twist or an answer,
+  make sure that part is inside, not just after the end.
+- keep=false is rare: only when it is not brand-safe or makes no sense even with better edges. Otherwise fix it.
+Return every candidate by its id. first_words / last_words: 2-4 words copied exactly from start_line / end_line.
+lead_s and tail_s: 0.`;
+
+const MUSIC_REVIEW_RUBRIC = `You are the editor checking clips cut from a music video or a concert for the artist's fan club (TikTok / Reels).
+For each candidate you get its current first and last line and the lyrics around it, with line indices, times and the
+loudness of each line (LUFS: louder = more energy; a build-up is loudness rising line after line).
+Fix the edges so the clip feels complete and never cuts the best part:
+- chorus: the WHOLE chorus, from its first line to its last; if the chorus repeats right away, keep the repeat when it fits.
+- intro / build-up: if it rises into a chorus, a drop or a hype part, run it through that payoff and the whole chorus.
+- hype: keep it until the energy comes down, not at its peak.
+- END after the last word of a sung phrase, where the loudness eases or a section ends; never mid-line, never while the
+  energy is still rising. tail_s: seconds of music after the last word (last note ringing, the hook, the crowd), 0-8.
+- START at the beginning of a phrase. lead_s: seconds of music before the first word worth keeping (instrumental
+  intro, beat drop-in, crowd before the chorus), 0-8.
+- Length including lead_s and tail_s: song up to 70 s, concert up to 85 s.
+- keep=false is rare: only when it is not brand-safe or makes no sense even with better edges. Otherwise fix it.
 Return every candidate by its id. first_words / last_words: 2-4 words copied exactly from start_line / end_line.`;
 
 const REVIEW_SCHEMA = {
@@ -104,9 +136,11 @@ const REVIEW_SCHEMA = {
           end_line: { type: "integer" },
           first_words: { type: "string" },
           last_words: { type: "string" },
+          lead_s: { type: "number" },
+          tail_s: { type: "number" },
           note: { type: "string", description: "one short English note: what you changed and why" },
         },
-        required: ["id", "keep", "start_line", "end_line", "first_words", "last_words", "note"],
+        required: ["id", "keep", "start_line", "end_line", "first_words", "last_words", "lead_s", "tail_s", "note"],
         additionalProperties: false,
       },
     },
@@ -115,11 +149,11 @@ const REVIEW_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-interface Reviewed { id: number; keep: boolean; start_line: number; end_line: number; first_words: string; last_words: string; note: string }
+interface Reviewed { id: number; keep: boolean; start_line: number; end_line: number; first_words: string; last_words: string; lead_s: number; tail_s: number; note: string }
 
 type W = [string, number, number];
 interface Line { i0: number; i1: number; start: number; end: number; text: string }
-interface Picked { label: string; start_line: number; end_line: number; first_words: string; last_words: string; kind: string; why: string; score: number }
+interface Picked { label: string; start_line: number; end_line: number; first_words: string; last_words: string; lead_s: number; tail_s: number; kind: string; why: string; score: number }
 
 const mmss = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -180,13 +214,65 @@ function fixEnd(words: W[], a: number, b: number, maxS: number): number {
   return b;
 }
 
-/** A clip opening on "Deci…", "Și…", "Dar…" starts mid-idea: move back to that sentence's start if it still fits. */
+/**
+ * A clip opening mid-sentence ("aici, tu prima dată…") or on "Deci…", "Și…", "Dar…" starts mid-idea: move back to
+ * that sentence's start if it still fits.
+ */
 function fixStart(words: W[], a: number, b: number, maxS: number): number {
-  if (!OPENERS.has(bare(words[a][0]))) return a;
+  const opensSentence = a === 0 || endsThought(words, a - 1) || words[a][1] - words[a - 1][2] > 0.8;
+  if (opensSentence && !OPENERS.has(bare(words[a][0]))) return a;
   for (let k = a - 1; k >= 0 && a - k <= 40 && words[b][2] + 0.4 - words[k][1] <= maxS; k--) {
-    if (k === 0 || endsThought(words, k - 1)) return OPENERS.has(bare(words[k][0])) ? a : k;
+    if (k === 0 || endsThought(words, k - 1) || words[k][1] - words[k - 1][2] > 0.8) return k;
   }
   return a;
+}
+
+/** In music a sung phrase ends where the voice stops for a breath: a gap of 0.6 s or more before the next word. */
+const phraseEnds = (words: W[], j: number) => j + 1 >= words.length || words[j + 1][1] - words[j][2] >= 0.6;
+
+/** Music: the last word moves forward to the end of its sung phrase (else back to an earlier one inside the clip). */
+function fixMusicEnd(words: W[], a: number, b: number, maxS: number): number {
+  if (phraseEnds(words, b)) return b;
+  const st = words[a][1];
+  for (let k = b + 1; k < words.length && words[k][2] - st <= maxS - 0.6; k++) if (phraseEnds(words, k)) return k;
+  for (let k = b - 1; k > a && words[k][2] - st >= 7; k--) if (phraseEnds(words, k)) return k;
+  return b;
+}
+
+/** Music: the first word moves back to the start of its sung phrase if that still fits. */
+function fixMusicStart(words: W[], a: number, b: number, maxS: number): number {
+  for (let k = a; k >= 0 && a - k <= 24 && words[b][2] - words[k][1] <= maxS - 0.6; k--) {
+    if (k === 0 || words[k][1] - words[k - 1][2] >= 0.6) return k;
+  }
+  return a;
+}
+
+/**
+ * Music: word range -> seconds with the music around it. lead_s / tail_s (the model's choice, 0-8 s) are kept inside
+ * the instrumental gaps (never into a neighbouring sung word), at least 0.3 s / 0.8 s so a phrase never starts or
+ * ends dry; over maxS the tail gives way first, then the lead, then the last phrase.
+ */
+function snapMusic(words: W[], a: number, b: number, maxS: number, lead: number, tail: number): [number, number] | null {
+  const room0 = a > 0 ? words[a][1] - words[a - 1][2] - 0.1 : words[a][1];
+  let j = b;
+  for (;;) {
+    const room1 = j + 1 < words.length ? words[j + 1][1] - words[j][2] - 0.1 : 8;
+    let pre = Math.max(0, Math.min(Math.max(0.3, lead || 0), 8, room0));
+    let post = Math.max(0, Math.min(Math.max(0.8, tail || 0), 8, room1));
+    const body = words[j][2] - words[a][1];
+    const over = body + pre + post - maxS;
+    if (over > 0) { const cut = Math.min(over, Math.max(0, post - 0.4)); post -= cut; }
+    const over2 = body + pre + post - maxS;
+    if (over2 > 0) pre = Math.max(0, pre - over2);
+    if (body + pre + post <= maxS + 0.01 || j <= a) {
+      const st = Math.max(0, words[a][1] - pre), en = words[j][2] + post;
+      return en - st >= 7 ? [Math.round(st * 100) / 100, Math.round(en * 100) / 100] : null;
+    }
+    let k = j - 1; // still too long: drop the last phrase
+    while (k > a && !phraseEnds(words, k)) k--;
+    if (k <= a) return null;
+    j = k;
+  }
 }
 
 /**
@@ -235,30 +321,38 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
   };
   const sheet = lines.map((_, i) => row(i)).join("\n");
   const maxS = maxClipS(kit.kind);
+  // how many moments to aim for: the rubric's rate, said as a number (a bare rate came back with half as many)
+  const durMin = (kit.duration_s ?? lines.at(-1)!.end) / 60;
+  const want = kit.kind === "podcast" ? Math.max(4, Math.round(durMin / 6)) : kit.kind === "concert" ? Math.max(4, Math.round(durMin / 4.5)) : 5;
   const prompt = `Material: ${kit.title} | artist: ${artist?.name ?? "?"} | kind: ${kit.kind} | duration: ${mmss(kit.duration_s ?? lines.at(-1)!.end)}\n`
+    + `Aim for about ${want} moments (fewer only if the material really has no more good ones), spread over the whole video.\n`
     + `Transcript lines (index, time, ${energy ? "loudness, " : ""}text):\n\n${sheet}`;
 
   const ask = <T,>(system: string, user: string, schema: object) =>
     process.env.ANTHROPIC_API_KEY ? viaApi<T>(system, user, schema) : viaClaudeCode<T>(system, user, schema);
   const answer = await ask<Picked>(RUBRIC, prompt, SCHEMA);
   let picked = answer.moments;
+  const firstPass = picked.length;
   let review: Answer<Reviewed> | null = null;
 
-  // podcasts: a second, editor pass over each pick with the transcript around it
-  if (kit.kind === "podcast" && picked.length) {
+  // a second, editor pass over each pick with the transcript (and, for music, the loudness) around it
+  const music = kit.kind === "song" || kit.kind === "concert";
+  if (picked.length) {
     const blocks = picked.map((m, id) => {
-      const s0 = Math.max(0, m.start_line - 12), s1 = Math.min(lines.length - 1, m.end_line + 12);
+      const s0 = Math.max(0, m.start_line - 12), s1 = Math.min(lines.length - 1, m.end_line + 20);
       const ctx = Array.from({ length: s1 - s0 + 1 }, (_, k) => row(s0 + k)).join("\n");
-      return `## Candidate ${id} (${m.kind}): ${m.label}\nNow lines ${m.start_line}-${m.end_line}, "${m.first_words}" … "${m.last_words}"\n${ctx}`;
+      const lt = music ? `, lead_s ${m.lead_s ?? 0}, tail_s ${m.tail_s ?? 0}` : "";
+      return `## Candidate ${id} (${m.kind}): ${m.label}\nNow lines ${m.start_line}-${m.end_line}, "${m.first_words}" … "${m.last_words}"${lt}\n${ctx}`;
     }).join("\n\n");
     try {
-      review = await ask<Reviewed>(REVIEW_RUBRIC, `Material: ${kit.title} | artist: ${artist?.name ?? "?"}\n\n${blocks}`, REVIEW_SCHEMA);
+      review = await ask<Reviewed>(music ? MUSIC_REVIEW_RUBRIC : REVIEW_RUBRIC,
+        `Material: ${kit.title} | artist: ${artist?.name ?? "?"} | kind: ${kit.kind}\n\n${blocks}`, REVIEW_SCHEMA);
       const byId = new Map(review.moments.map((r) => [r.id, r]));
       picked = picked.flatMap((m, id) => {
         const r = byId.get(id);
         if (!r) return [m];
         if (!r.keep) return [];
-        return [{ ...m, start_line: r.start_line, end_line: r.end_line, first_words: r.first_words, last_words: r.last_words }];
+        return [{ ...m, start_line: r.start_line, end_line: r.end_line, first_words: r.first_words, last_words: r.last_words, lead_s: r.lead_s, tail_s: r.tail_s }];
       });
     } catch {
       // the first pass alone is still usable; the code guards below fix the edges
@@ -276,8 +370,9 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     let b = findSeq(words, L1.i0, L1.i1, m.last_words, true) ?? L1.i1;
     if (b <= a) continue;
     if (kit.kind === "podcast") { b = fixEnd(words, a, b, maxS); a = fixStart(words, a, b, maxS); }
+    if (music) { b = fixMusicEnd(words, a, b, maxS); a = fixMusicStart(words, a, b, maxS); }
     if (used.some(([u0, u1]) => !(b < u0 || a > u1))) continue;
-    const t = snap(words, a, b, maxS);
+    const t = music ? snapMusic(words, a, b, maxS, m.lead_s, m.tail_s) : snap(words, a, b, maxS);
     if (!t) continue;
     used.push([a, b]);
     rows.push({ start: t[0], end: t[1], label: m.label.trim().slice(0, 120), lyric: shortLine(words.slice(a, b + 1).map((w) => w[0])),
@@ -296,7 +391,7 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
   });
   const r = review;
   return {
-    moments: rows.length, model: answer.model, via: answer.via, reviewed: !!r,
+    moments: rows.length, firstPass, afterReview: picked.length, model: answer.model, via: answer.via, reviewed: !!r,
     inputTokens: answer.inputTokens + (r?.inputTokens ?? 0), outputTokens: answer.outputTokens + (r?.outputTokens ?? 0),
     costUsd: Math.round((answer.costUsd + (r?.costUsd ?? 0)) * 1000) / 1000,
   };
@@ -374,4 +469,4 @@ async function viaApi<T>(system: string, prompt: string, schema: object): Promis
 }
 
 /** exported for tests */
-export const __test = { toLines, snap, findSeq, endsThought, fixEnd, fixStart };
+export const __test = { toLines, snap, findSeq, endsThought, fixEnd, fixStart, phraseEnds, fixMusicEnd, fixMusicStart, snapMusic };

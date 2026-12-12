@@ -3,6 +3,7 @@
 
 import { CW, drawCaptions, type CapWord, type CaptionStyleId } from "./captions";
 import { centreAt, shotAt, type ReframePlan } from "./kitAssets";
+import { FADE_IN_S, FADE_OUT_S } from "@/lib/clipLength";
 
 // 1080p vertical: the sources are 1080p, so the exported clip keeps that quality for posting.
 export const OUT_W = 1080;
@@ -200,7 +201,12 @@ export async function exportClip(
     await ac.resume();
     // Audio goes only to the recorder, not the speakers.
     const dest = ac.createMediaStreamDestination();
-    ac.createMediaElementSource(v).connect(dest);
+    // short fades at both edges: a clip never starts or stops with a click
+    const gain = ac.createGain();
+    gain.gain.value = 0;
+    ac.createMediaElementSource(v).connect(gain);
+    gain.connect(dest);
+    let fadingOut = false;
     dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
 
     const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14_000_000 });
@@ -210,11 +216,20 @@ export async function exportClip(
 
     rec.start(500);
     await v.play();
+    gain.gain.setValueAtTime(0, ac.currentTime);
+    gain.gain.linearRampToValueAtTime(1, ac.currentTime + FADE_IN_S);
     await new Promise<void>((resolve) => {
       let done = false;
       const finish = () => { if (!done) { done = true; clearInterval(timer); resolve(); } };
       const check = () => {
         onProgress(Math.min(total, Math.max(0, v.currentTime - spec.startS)), total);
+        const left = spec.endS - v.currentTime;
+        if (!fadingOut && left <= FADE_OUT_S + 0.15) {
+          fadingOut = true;
+          gain.gain.cancelScheduledValues(ac.currentTime);
+          gain.gain.setValueAtTime(gain.gain.value, ac.currentTime);
+          gain.gain.linearRampToValueAtTime(0, ac.currentTime + Math.max(0.05, left));
+        }
         if (signal.aborted || v.currentTime >= spec.endS || v.ended) finish();
       };
       type RVFC = HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, m: { mediaTime: number }) => void) => number };

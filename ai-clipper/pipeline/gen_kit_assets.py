@@ -9,7 +9,7 @@ Writes into out_dir (the app's public/material/):
                        that moment, optional global lyric fixes (e.g. Whisper "lay" -> "let")
   <name>.reframe.json  {"src": [w, h], "shots": [...]} face-tracked 9:16 plan for the WHOLE video (reframe.plan),
                        times on the source timeline; the app crops / pans / blurs per shot like make_clips --layout track
-  <name>.energy.json   {"window": 10, "lufs": {"0": -23.1, ...}} short-term loudness per 10 s (hype signal)
+  <name>.energy.json   {"window": 2, "lufs": {"0": -23.1, ...}} short-term loudness per 2 s (hype signal; fine enough to see a build-up and a drop)
   <name>.jpg           poster (frame inside the best moment)
 """
 import json
@@ -19,6 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from analyze import loudness  # noqa: E402
+
+ENERGY_WINDOW = 2  # seconds; the AI picker reads loudness per transcript line, so 10 s windows hid every build-up
 from reframe import plan  # noqa: E402
 
 
@@ -67,8 +69,8 @@ def main():
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", video, "-frames:v", "1", "-vf", "scale=-2:720",
                     "-q:v", "3", str(out_dir / f"{name}.jpg")], check=True)
 
-    lufs = loudness(video, 10)
-    (out_dir / f"{name}.energy.json").write_text(json.dumps({"window": 10, "lufs": {str(int(k)): round(v, 1) for k, v in lufs.items()}}))
+    lufs = loudness(video, ENERGY_WINDOW)
+    (out_dir / f"{name}.energy.json").write_text(json.dumps({"window": ENERGY_WINDOW, "lufs": {str(int(k)): round(v, 1) for k, v in lufs.items()}}))
     print(f"{name}: energy {len(lufs)} windows", flush=True)
 
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],

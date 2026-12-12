@@ -626,9 +626,9 @@ export async function runLoop(db: Db) {
   assert.equal((await q<{ n: number }>(db, "select count(*)::int n from clips where fan_id in ($1,$2)", [mf.id, stranger.id])).n, 0);
   say("CODE_INVALID x2, ACCOUNT_NOT_CONNECTED x2, BAD_URL x2, BAD_HANDLE, ACCOUNT_MISMATCH; no clip created, code unused");
 
-  step("Bad range: shorter than 7 s, longer than 60 s, past the end of the material, start after end: BAD_RANGE; the code stays unused");
+  step("Bad range: shorter than 7 s, longer than the kind's max (90 s for a concert), past the end of the material, start after end: BAD_RANGE; the code stays unused");
   const url1 = "https://www.tiktok.com/@material.fan/video/9101";
-  for (const [a, b] of [[10, 12], [0, 70], [2310, 2330], [30, 20]]) { // the concert is 2,324 s
+  for (const [a, b] of [[10, 12], [0, 95], [2310, 2330], [30, 20]]) { // the concert is 2,324 s
     assert.equal(await code(post(mf.id, url1, c1.code, { startS: a, endS: b })), "BAD_RANGE");
   }
   assert.equal((await q<{ clip_id: number | null }>(db, "select clip_id from caption_codes where code=$1", [c1.code])).clip_id, null);

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { drawFrame, OUT_H, OUT_W, type ExportSpec } from "./ClipExport";
+import { FADE_IN_S, FADE_OUT_S } from "@/lib/clipLength";
 
 type Spec = Omit<ExportSpec, "src" | "startS" | "endS">;
 
@@ -38,6 +39,9 @@ export function ClipCanvas({ src, start, end, spec, muted, className, children }
     if (rv.requestVideoFrameCallback) vfc = rv.requestVideoFrameCallback(onFrame);
     const tick = () => {
       if (v.currentTime >= end || v.currentTime < start - 0.5) { v.currentTime = start; frameTime = undefined; }
+      // the same edge fades as the exported file, so the preview sounds like the clip
+      const t = v.currentTime;
+      v.volume = Math.max(0, Math.min(1, (t - start) / FADE_IN_S, (end - t) / FADE_OUT_S));
       if (v.readyState >= 2) {
         ctx.setTransform(c.width / OUT_W, 0, 0, c.height / OUT_H, 0, 0);
         // draw with the decoded frame's own time, so framing and captions match the picture exactly
