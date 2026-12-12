@@ -73,7 +73,7 @@ function Inner() {
   return (
     <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+32px)] min-[431px]:border-x">
       <div className="flex min-h-11 items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
-        <span>Superurzi</span>
+        <span>Nova</span>
         {data?.me ? (
           <button
             onClick={() => setProfileOpen(true)}
@@ -195,7 +195,7 @@ function Tile({ a, i, featured }: { a: LobbyArtist; i: number; featured: boolean
   const base = `relative block overflow-hidden rounded-2xl border border-line bg-panel aspect-[4/5] ${featured ? "col-span-2" : ""}`;
   if (open) {
     return (
-      <Link href={`/${a.slug}`} aria-label={`Intră în camera lui ${a.name}`} className={`${base} transition-[transform,border-color] duration-150 hover:border-accent active:scale-[.99]`}>
+      <Link href={`/${a.slug}`} aria-label={`Intră în cameră: ${a.name}`} className={`${base} transition-[transform,border-color] duration-150 hover:border-accent active:scale-[.99]`}>
         {body}
       </Link>
     );

@@ -5,7 +5,7 @@ import { Unbounded } from "next/font/google";
 const unbounded = Unbounded({ subsets: ["latin", "latin-ext"], variable: "--font-unbounded", display: "swap" });
 
 export const fanMetadata: Metadata = {
-  title: "Superurzi",
+  title: "Nova",
   description: "Camera artistului tău: puncte, clipuri, acces real.",
 };
 

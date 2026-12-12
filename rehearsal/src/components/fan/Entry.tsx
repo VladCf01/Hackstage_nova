@@ -40,13 +40,13 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
         <>
           <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
             <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 items-center gap-1 pl-1 pr-2 hover:text-foreground">
-              <ChevronLeft size={16} aria-hidden /> Superurzi
+              <ChevronLeft size={16} aria-hidden /> Nova
             </Link>
           </div>
 
           <div className="fan-fade-in flex flex-1 flex-col justify-between pt-10 [container-type:inline-size]">
             <div>
-              <p className="mb-3 text-[13px] font-semibold uppercase tracking-[.14em] text-dim">Camera lui</p>
+              <p className="mb-3 text-[13px] font-semibold uppercase tracking-[.14em] text-dim">Camera</p>
               <h1
                 className="font-display font-extrabold uppercase leading-[.88] tracking-tight break-words text-accent"
                 style={{ fontSize: nameSize(artistName) }}
@@ -90,7 +90,7 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
         <AccountSteps
           onBack={() => setStep("landing")}
           onDone={join}
-          doneLabel={`Intru în camera lui ${artistName}`}
+          doneLabel="Intru în cameră"
           busyLabel="Te băgăm în cameră..."
         />
       )}

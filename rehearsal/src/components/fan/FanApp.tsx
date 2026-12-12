@@ -230,13 +230,13 @@ function Inner({ slug }: { slug: string }) {
         }}
       />
 
-      {welcome && <Welcome name={d.artist.artist.name} onDone={() => setWelcome(false)} />}
+      {welcome && <Welcome onDone={() => setWelcome(false)} />}
     </ClockOffset.Provider>
   );
 }
 
 /** The first seconds of a new fan: the room says hello. */
-function Welcome({ name, onDone }: { name: string; onDone: () => void }) {
+function Welcome({ onDone }: { onDone: () => void }) {
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -249,7 +249,7 @@ function Welcome({ name, onDone }: { name: string; onDone: () => void }) {
     <button onClick={onDone} aria-label="Închide" className="fan-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-background/95 px-8 text-left">
       <div className="w-full max-w-[360px]">
         <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Ești înăuntru</p>
-        <p className="mt-2 font-display text-[34px] font-extrabold uppercase leading-none text-foreground">Bun venit în camera lui {name}</p>
+        <p className="mt-2 font-display text-[34px] font-extrabold uppercase leading-none text-foreground">Bun venit în cameră</p>
       </div>
     </button>
   );
