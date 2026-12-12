@@ -47,7 +47,43 @@ function ChipRow({ chips, filter, onPick }: { chips: { id: Filter; label: string
     if (!el) return;
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+
+    // Laptop: phones swipe natively, but a mouse cannot. Let the mouse drag the row,
+    // and turn the vertical wheel into sideways scroll while the pointer is over it.
+    let down = false, startX = 0, startLeft = 0, moved = false;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      down = true; moved = false; startX = e.clientX; startLeft = el.scrollLeft;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) { moved = true; el.style.cursor = "grabbing"; }
+      if (moved) el.scrollLeft = startLeft - dx;
+    };
+    const onUp = () => { down = false; el.style.cursor = ""; };
+    // A drag must not also pick the chip it started on.
+    const onClick = (e: MouseEvent) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // trackpad sideways swipe: native
+      const max = el.scrollWidth - el.clientWidth;
+      if ((e.deltaY > 0 && el.scrollLeft >= max - 1) || (e.deltaY < 0 && el.scrollLeft <= 0)) return; // at an end: let the page scroll
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    el.addEventListener("click", onClick, true);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      el.removeEventListener("click", onClick, true);
+      el.removeEventListener("wheel", onWheel);
+    };
   }, [measure, chips.length]);
 
   const step = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: "smooth" });
@@ -64,7 +100,7 @@ function ChipRow({ chips, filter, onPick }: { chips: { id: Filter; label: string
         onScroll={measure}
         role="group"
         aria-label="Filtrează recompensele"
-        className="flex gap-2 overflow-x-auto scroll-px-5 px-5 pb-2.5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]"
+        className="flex cursor-grab select-none gap-2 overflow-x-auto scroll-px-5 px-5 pb-2.5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]"
       >
         {chips.map((c) => (
           <button
