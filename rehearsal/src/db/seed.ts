@@ -141,7 +141,7 @@ export async function seedCore(db: Db) {
     };
     const rewards: R[] = [
       { title: "Piesa nouă, cu 48 de ore înainte", desc: "Asculți single-ul nou înaintea lansării", face: 8, stock: null, kind: "early_listen", shelf: "label", low: 0, high: 0, note: "no cash cost", drop: release, limit: 1 },
-      { title: "O lună în cameră", desc: "O lună de membru în camera Antoniei", face: 18, stock: null, kind: "room_month", shelf: "label", low: 0, high: 0, note: "no cash cost; lost revenue only if the fan would have paid" },
+      { title: "O lună de membru", desc: "O lună de membru la Antonia", face: 18, stock: null, kind: "room_month", shelf: "label", low: 0, high: 0, note: "no cash cost; lost revenue only if the fan would have paid" },
       { title: "Credit în magazinul Global: 20 lei", desc: "Cod de reducere de 20 lei la shop.globalrecords.com", face: 20, stock: null, kind: "shop_credit", shelf: "label", low: 6, high: 10, note: GOODS },
       { title: "Credit în magazinul Global: 50 lei", desc: "Cod de reducere de 50 lei la shop.globalrecords.com", face: 50, stock: null, kind: "shop_credit", shelf: "label", low: 15, high: 25, note: GOODS },
       { title: "Credit în magazinul Global: 100 lei", desc: "Cod de reducere de 100 lei la shop.globalrecords.com", face: 100, stock: null, kind: "shop_credit", shelf: "label", low: 30, high: 50, note: GOODS },
@@ -270,7 +270,7 @@ export async function seedDemo(db: Db) {
   const wanted: [number, string][] = [
     // fan 0 is the demo login: it keeps 5,000 points to spend live
     [0, "Piesa nouă, cu 48 de ore înainte"], [1, "Poster semnat"], [1, "Piesa nouă, cu 48 de ore înainte"], [2, "Fotografie semnată"],
-    [3, "Piesa nouă, cu 48 de ore înainte"], [10, "O lună în cameră"], [4, "Intrare înaintea publicului: București"],
+    [3, "Piesa nouă, cu 48 de ore înainte"], [10, "O lună de membru"], [4, "Intrare înaintea publicului: București"],
     [5, "Credit în magazinul Global: 50 lei"], [6, "Bilet de o zi la Nibiru"], [6, "Credit în magazinul Global: 20 lei"],
     [7, "Loc la soundcheck: București"], [8, "Tricou doar pentru clipperi"], [9, "Bilet la concert: București"],
   ];
@@ -287,7 +287,7 @@ export async function seedDemo(db: Db) {
     [0, "Salut tuturor! Cine vine la Beach, Please?"], [1, "Am postat clipul cu refrenul din Levitate 🔥"],
     [3, "Piesa asta nu mai iese din cap"], [5, "Cine e la București pe 12?"], [2, "Podul e cel mai tare moment"],
     [8, "Mi-am luat biletul, abia aștept"], [9, "Sibiu, prezent!"], [12, "Cluj în casă 🔥"],
-    [4, "Reluăm lansarea în seara asta?"], [7, "Brașov a ajuns la cameră"],
+    [4, "Reluăm lansarea în seara asta?"], [7, "Brașov a ajuns aici"],
   ];
   for (const [i, body] of chat) await postFanMessage(db, fans[i].id, antonia.id, body);
   await postArtistMessage(db, antonia.id, "Levitate, acum pe toate platformele", false);
@@ -329,7 +329,7 @@ export async function seedDemo(db: Db) {
       given++;
     }
   }
-  await answerQuestion(db, qIds[0], "Datele apar întâi aici, în cameră. Membrii primesc codul de pre-sale.");
+  await answerQuestion(db, qIds[0], "Datele apar întâi aici, în aplicație. Membrii primesc codul de pre-sale.");
 
   // fans asked to be notified about the first two drops (alerts not sent yet)
   const drops = await db.query<{ id: number }>("select id from drops order by id");

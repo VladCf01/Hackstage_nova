@@ -229,13 +229,13 @@ export async function runLoop(db: Db) {
   assert.equal((await q<{ stock_left: number }>(db, "select stock_left from rewards where id=$1", [fest.id])).stock_left, fest.stock_left);
   say("Listening party: NOT_ENOUGH_POINTS; balance, records and stock unchanged");
 
-  step("A follower without a tier redeems 'O lună în cameră': active tier route 'reward' for about a month; stock stays null; a member's reward month starts when the paid one ends");
+  step("A follower without a tier redeems 'O lună de membru': active tier route 'reward' for about a month; stock stays null; a member's reward month starts when the paid one ends");
   const buyer = await clipFan("+40766666603", "Month Buyer");
   await applyViewReading(db, buyer.clip.id, 4000); // 300 + 2,000
   await release(buyer.fan.id);
   assert.equal(await balance(db, buyer.fan.id, antonia.id), 2300);
   assert.equal(await hasActiveTier(db, buyer.fan.id, antonia.id), false);
-  const month = await q<{ id: number; stock_left: number | null; stock_total: number | null; kind: string }>(db, "select * from rewards where title='O lună în cameră'");
+  const month = await q<{ id: number; stock_left: number | null; stock_total: number | null; kind: string }>(db, "select * from rewards where title='O lună de membru'");
   assert.equal(month.kind, "room_month");
   assert.equal(month.stock_left, null);
   const rm = await redeem(db, buyer.fan.id, month.id);
