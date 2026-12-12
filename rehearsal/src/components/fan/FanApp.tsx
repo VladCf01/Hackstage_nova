@@ -141,10 +141,11 @@ function Inner({ slug }: { slug: string }) {
   return (
     <ClockOffset.Provider value={d.clockOffset}>
       <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line bg-background min-[431px]:border-x">
-        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-1 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)]">
+        {/* Below 375px (small Androids) the header tightens so the artist name is not cut; 375px+ is unchanged. */}
+        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-1 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)] max-[374px]:px-3">
           <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 min-w-0 items-center gap-1 pl-1 pr-1">
             <ChevronLeft size={18} aria-hidden className="shrink-0 text-dim" />
-            <span className="truncate font-display text-[17px] font-extrabold uppercase tracking-tight text-accent">{d.artist.artist.name}</span>
+            <span className="truncate font-display text-[17px] font-extrabold uppercase tracking-tight text-accent max-[374px]:text-[15px]">{d.artist.artist.name}</span>
           </Link>
           <div className="flex shrink-0 items-center">
             <button
@@ -155,13 +156,13 @@ function Inner({ slug }: { slug: string }) {
               <Avatar name={d.me.fan.name} size={26} />
               <AnimatedNumber value={d.me.balance} className="font-display text-[15px] font-semibold text-foreground" />
             </button>
-            <button aria-label="Top fani" onClick={() => setTopOpen(true)} className="flex h-11 w-10 items-center justify-center rounded-full text-accent hover:bg-raise">
+            <button aria-label="Top fani" onClick={() => setTopOpen(true)} className="flex h-11 w-10 max-[374px]:w-9 items-center justify-center rounded-full text-accent hover:bg-raise">
               <Trophy size={21} aria-hidden />
             </button>
-            <button aria-label="Cum funcționează" onClick={() => setHow(true)} className="flex h-11 w-10 items-center justify-center rounded-full text-foreground hover:bg-raise">
+            <button aria-label="Cum funcționează" onClick={() => setHow(true)} className="flex h-11 w-10 max-[374px]:w-9 max-[339px]:hidden items-center justify-center rounded-full text-foreground hover:bg-raise">
               <Info size={22} aria-hidden />
             </button>
-            <button aria-label={unread ? `Alerte, ${unread} necitite` : "Alerte"} onClick={openAlerts} className="relative flex h-11 w-10 items-center justify-center rounded-full text-foreground hover:bg-raise">
+            <button aria-label={unread ? `Alerte, ${unread} necitite` : "Alerte"} onClick={openAlerts} className="relative flex h-11 w-10 max-[374px]:w-9 items-center justify-center rounded-full text-foreground hover:bg-raise">
               <Bell size={22} aria-hidden />
               {unread > 0 && (
                 <span className="absolute right-0.5 top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[12px] font-bold leading-[18px] text-black">
