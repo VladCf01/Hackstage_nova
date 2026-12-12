@@ -1,0 +1,99 @@
+{
+  "source": {
+    "youtube_id": "g_TOuKsXbRs",
+    "title": "DA BRAVO! Podcast #82 cu Antonia",
+    "artist": "Antonia",
+    "type": "podcast",
+    "duration_s": 3598,
+    "method": "Whisper word timestamps; moments picked by claude-sonnet-5-5 (pick_moments.py, effort high), snapped to word boundaries",
+    "rights": "demo only"
+  },
+  "moments": [
+    {
+      "id": "01-furtul-din-copilarie",
+      "label": "Am furat o dată și l-am aruncat la gunoi",
+      "start": 360.48,
+      "end": 390.24,
+      "kind": "story",
+      "why": "Poveste amuzantă și neașteptată cu o mărturisire din copilărie și un final cu punchline.",
+      "score": 0.8,
+      "layout": "track",
+      "fix": {
+        "alucat": "aruncat"
+      }
+    },
+    {
+      "id": "02-femeie-independenta",
+      "label": "Femeie independentă, bani pentru zile negre",
+      "start": 569.76,
+      "end": 601.36,
+      "kind": "quote",
+      "why": "Antonia spune sfatul primit de la mama ei, o lecție clară și ușor de citat despre independență.",
+      "score": 0.85,
+      "layout": "track",
+      "fix": {
+        "amăzut": "învățat"
+      }
+    },
+    {
+      "id": "03-reguli-telefoane-copii",
+      "label": "Regula telefoanelor pentru copii",
+      "start": 850.97,
+      "end": 874.4,
+      "kind": "quote",
+      "why": "Antonia explică cum își crește copiii cu reguli stricte, un subiect actual pentru părinți.",
+      "score": 0.68,
+      "layout": "track"
+    },
+    {
+      "id": "04-fanul-cu-lama",
+      "label": "Fanul care și-a gravat un A pe piele",
+      "start": 1901.52,
+      "end": 1936.18,
+      "kind": "story",
+      "why": "Poveste șocantă despre un fan obsesiv, genul de clip care strânge multe comentarii.",
+      "score": 0.88,
+      "layout": "track"
+    },
+    {
+      "id": "05-fanul-pasaport-fals",
+      "label": "Antonia cea adevărată e sechestrată în Africa",
+      "start": 1950.19,
+      "end": 1978.21,
+      "kind": "story",
+      "why": "Un fan a mers până la poliție și ambasadă cu un pașaport fals, o poveste absurdă și foarte distribuibilă.",
+      "score": 0.87,
+      "layout": "track"
+    },
+    {
+      "id": "06-sugar-daddies-si-oferte",
+      "label": "Sugar daddies și propuneri în DM",
+      "start": 2191.08,
+      "end": 2235.4,
+      "kind": "story",
+      "why": "Mesajele ciudate pe care le primește Antonia, cu un ton relaxat și amuzant.",
+      "score": 0.8,
+      "layout": "track"
+    },
+    {
+      "id": "07-surprize-cheesy",
+      "label": "Știu că sună cheesy, dar chiar mă bucur",
+      "start": 2427.0,
+      "end": 2447.6,
+      "kind": "quote",
+      "why": "Un moment de intimitate din cuplu, vulnerabil și simpatic, în care Antonia vorbește despre Alex.",
+      "score": 0.72,
+      "layout": "track"
+    },
+    {
+      "id": "08-varsta-biologica-69",
+      "label": "Vârsta biologică de 69 de ani din stres",
+      "start": 2833.07,
+      "end": 2862.22,
+      "kind": "quote",
+      "why": "Confesiune sinceră despre stres și dezechilibru hormonal, cu un impact puternic.",
+      "score": 0.78,
+      "layout": "track"
+    }
+  ]
+}
