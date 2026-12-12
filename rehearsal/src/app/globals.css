@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: #c8f031;
+  --color-line: #262626;
+  --color-panel: #121212;
+  --color-dim: #8a8a8a;
+  --color-pink: #ff3d9a;
+  --color-raise: #1a1a1a;
+  --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+/* ---- fan app (/antonia) ---- */
+@keyframes fan-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fan-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fan-toast-in { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fan-pop { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes fan-glow { 0% { text-shadow: 0 0 0 transparent; } 30% { text-shadow: 0 0 28px rgba(200,240,49,.55); } 100% { text-shadow: 0 0 0 transparent; } }
+@keyframes fan-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.fan-sheet-in { animation: fan-sheet-in 220ms ease-out both; }
+.fan-fade-in { animation: fan-fade-in 180ms ease-out both; }
+.fan-toast-in { animation: fan-toast-in 200ms ease-out both; }
+.fan-pop { animation: fan-pop 420ms ease-out, fan-glow 900ms ease-out; }
+.fan-pulse { animation: fan-pulse 1.6s ease-in-out infinite; }
+.fan-bar { transition: width 400ms ease-out; }
+.fan-root button, .fan-root a { -webkit-tap-highlight-color: transparent; }
+.fan-root :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .fan-sheet-in, .fan-fade-in, .fan-toast-in, .fan-pop, .fan-pulse { animation: none; }
+  .fan-bar { transition: none; }
+}

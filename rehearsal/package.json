@@ -1,0 +1,34 @@
+{
+  "name": "rehearsal",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "loop": "tsx scripts/loop.ts",
+    "type-parity": "tsx scripts/type-parity.ts",
+    "pg-check": "tsx scripts/pg-check.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@types/pg": "^8.23.1",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

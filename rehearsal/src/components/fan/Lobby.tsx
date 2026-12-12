@@ -1,0 +1,155 @@
+"use client";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { api, ApiError, usePoll } from "@/lib/client";
+import { ToastProvider, useToast } from "./Toast";
+import { TierTag } from "./ui";
+import { num } from "./ro";
+
+interface LobbyArtist { slug: string; name: string; tagline: string | null; imageUrl: string | null; roomOpen: boolean; fans: number; joined?: boolean }
+interface LobbyMe { fan: { name: string }; balance: number }
+
+async function loadLobby() {
+  let me: LobbyMe | null = null;
+  try {
+    me = await api<LobbyMe>("/api/me");
+  } catch (e) {
+    if (!(e instanceof ApiError && e.code === "UNAUTHENTICATED")) throw e;
+  }
+  const { artists } = await api<{ artists: LobbyArtist[] }>("/api/artists");
+  return { me, artists };
+}
+
+export function Lobby() {
+  return (
+    <ToastProvider>
+      <Inner />
+    </ToastProvider>
+  );
+}
+
+function Inner() {
+  // Fetch on load; no real polling needed here.
+  const { data, error } = usePoll(loadLobby, 3_600_000);
+
+  return (
+    <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+32px)] min-[431px]:border-x">
+      <div className="flex min-h-11 items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
+        <span>Superurzi</span>
+        {data?.me ? (
+          <span className="flex items-baseline gap-2 normal-case tracking-normal">
+            <span className="text-[13px]">{data.me.fan.name.split(" ")[0]}</span>
+            <span><b className="font-display text-[14px] font-semibold text-foreground">{num(data.me.balance)}</b> pct</span>
+          </span>
+        ) : data ? (
+          <Link href="/antonia" className="-mr-2 flex min-h-11 items-center px-2 hover:text-foreground">Intră</Link>
+        ) : null}
+      </div>
+
+      <h1 className="mt-6 font-display text-[34px] font-extrabold uppercase leading-[1.18] tracking-tight">Alege o cameră</h1>
+
+      {!data ? (
+        <p className={`mt-10 font-display text-[15px] font-semibold uppercase tracking-wide ${error ? "text-red-300" : "text-dim fan-pulse"}`}>
+          {error ? "Nu ne putem conecta" : "Se încarcă"}
+        </p>
+      ) : (
+        <div className="fan-fade-in mt-7 grid grid-cols-2 gap-3">
+          {data.artists.map((a, i) => (
+            <Tile key={a.slug} a={a} i={i} featured={i === 0} />
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** Short mark for the placeholder: whole name when it is short, else initials. */
+function initials(name: string): string {
+  const parts = name.replace(/[^\p{L}\s&]/gu, "").split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].length <= 4 ? parts[0] : parts[0].slice(0, 2);
+  return parts.map((p) => (p === "&" ? "&" : p[0])).join("");
+}
+
+interface Look { bg: string; fg: string; align: "left" | "center" | "right"; top: "top" | "mid" }
+// Eight restrained treatments, all from the palette: tone of tile, tone of type, alignment, height.
+const LOOKS: Look[] = [
+  { bg: "bg-panel", fg: "#c8f031", align: "left", top: "top" },
+  { bg: "bg-raise", fg: "#ededed", align: "center", top: "mid" },
+  { bg: "bg-panel", fg: "#8a8a8a", align: "right", top: "top" },
+  { bg: "bg-black", fg: "#c8f031", align: "left", top: "mid" },
+  { bg: "bg-panel", fg: "#2e2e2e", align: "right", top: "mid" },
+  { bg: "bg-black", fg: "#ededed", align: "center", top: "top" },
+  { bg: "bg-raise", fg: "#3a3a3a", align: "left", top: "top" },
+  { bg: "bg-panel", fg: "#ededed", align: "center", top: "mid" },
+];
+
+function Placeholder({ name, i, featured }: { name: string; i: number; featured: boolean }) {
+  const look = LOOKS[i % LOOKS.length];
+  const text = initials(name);
+  const size = featured ? "text-[80px]" : text.length > 2 ? "text-[44px]" : "text-[72px]";
+  const style: CSSProperties = { color: look.fg };
+  const align = look.align === "left" ? "text-left" : look.align === "right" ? "text-right" : "text-center";
+  return (
+    <div aria-hidden className={`absolute inset-0 overflow-hidden px-3 ${look.bg} ${look.top === "mid" ? "pt-[30%]" : "pt-9"}`}>
+      <span className={`block font-display font-extrabold uppercase leading-[.9] tracking-tight ${size} ${align}`} style={style}>{text}</span>
+    </div>
+  );
+}
+
+function Tile({ a, i, featured }: { a: LobbyArtist; i: number; featured: boolean }) {
+  const toast = useToast();
+  const [failed, setFailed] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  // A broken image can fail before React hydrates; check once on mount.
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth === 0) setTimeout(() => setFailed(true), 0);
+  }, []);
+
+  const open = a.roomOpen;
+  const body = (
+    <>
+      {!failed && a.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img ref={img} src={a.imageUrl} alt="" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <Placeholder name={a.name} i={i} featured={featured} />
+      )}
+      <div className={`absolute inset-x-0 bottom-0 bg-black/75 ${featured ? "px-4 py-4" : "px-3 py-3"}`}>
+        <p className={`font-display font-extrabold uppercase leading-[1.05] tracking-tight text-foreground [overflow-wrap:anywhere] ${featured ? "text-[34px]" : "text-[15px]"}`}>{a.name}</p>
+        {a.tagline && <p className={`mt-1 text-dim ${featured ? "text-[15px]" : "text-[13px]"}`}>{a.tagline}</p>}
+        {open ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="flex items-center gap-2 text-[13px] text-dim">
+              <span className="fan-pulse inline-block size-2 rounded-full bg-accent" />
+              <span><b className="font-display text-[14px] font-semibold text-foreground">{num(a.fans)}</b> fani înăuntru</span>
+            </span>
+          </div>
+        ) : null}
+        {open && (
+          <span className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-bold text-black">
+            Intră în cameră <ArrowRight size={18} aria-hidden />
+          </span>
+        )}
+      </div>
+    </>
+  );
+
+  const base = `relative block overflow-hidden rounded-2xl border border-line bg-panel aspect-[4/5] ${featured ? "col-span-2" : ""}`;
+  if (open) {
+    return (
+      <Link href={`/${a.slug}`} aria-label={`Intră în camera lui ${a.name}`} className={`${base} transition-[transform,border-color] duration-150 hover:border-accent active:scale-[.99]`}>
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <div aria-disabled="true" onClick={() => toast("Camera se deschide în curând")} className={`${base} cursor-default`}>
+      <div className="absolute inset-0 opacity-50">{body}</div>
+      <div className="absolute right-2 top-2 rounded-full bg-black">
+        <TierTag>În curând</TierTag>
+      </div>
+    </div>
+  );
+}

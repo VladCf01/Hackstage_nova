@@ -1,0 +1,563 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, Copy, Download, ExternalLink, RefreshCw, Volume2, VolumeX } from "lucide-react";
+import { api, ApiError } from "@/lib/client";
+import { Sheet } from "./Sheet";
+import { Progress } from "./Progress";
+import { useToast } from "./Toast";
+import { btnGhost, btnPink, btnPrimary, ErrorLine, field } from "./ui";
+import { errText, mmss, platformLabel } from "./ro";
+import { ConnectForm } from "./Accounts";
+import { exportClip, pickMime, TEXT, type ExportResult } from "./ClipExport";
+import type { MemberData } from "./FanApp";
+import type { Act, Kit, Moment, PlatformId } from "./types";
+
+// TODO: read from settings (clip_min_s / clip_max_s) once the room endpoint exposes them. The server enforces the same 7-60.
+const MIN_S = 7;
+const MAX_S = 60;
+const STEPS = ["Alege momentul", "Fă-l al tău", "Descarcă", "Pune linkul"];
+const TEXT_IDEAS = ["POV: refrenul ăsta la 3 dimineața", "când intră refrenul…", "primul rând la GalaXia", "nu sunt pregătit pentru asta"];
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function detectPlatform(url: string): PlatformId | null {
+  try {
+    const u = new URL(url.trim());
+    const h = u.hostname.toLowerCase().replace(/^(www|m|vm|vt)\./, "");
+    if (h === "tiktok.com" || h.endsWith(".tiktok.com")) return "tiktok";
+    if (h === "instagram.com" || h.endsWith(".instagram.com")) return "instagram";
+    if (h === "youtu.be" || ((h === "youtube.com" || h.endsWith(".youtube.com")) && u.pathname.startsWith("/shorts/"))) return "youtube";
+  } catch { /* not a link */ }
+  return null;
+}
+
+/** Plays [start, end] on a loop. */
+function useLoop(ref: React.RefObject<HTMLVideoElement | null>, start: number, end: number, paused: boolean) {
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || paused) return;
+    const id = setInterval(() => {
+      if (v.currentTime >= end || v.currentTime < start - 0.5) v.currentTime = start;
+    }, 80);
+    return () => clearInterval(id);
+  }, [ref, start, end, paused]);
+}
+
+function MuteBtn({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" onClick={onToggle} aria-label={muted ? "Pornește sunetul" : "Oprește sunetul"} className="absolute bottom-1 right-1 flex size-11 items-center justify-center rounded-full text-white">
+      <span className="flex size-8 items-center justify-center rounded-full bg-black/60">{muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</span>
+    </button>
+  );
+}
+
+export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData; act: Act; onClose: () => void }) {
+  const toast = useToast();
+  const accounts = data.me.accounts ?? [];
+  const dur = kit.duration_s ?? 60;
+  const first = kit.moments[0];
+  const [step, setStep] = useState(0);
+  const [range, setRange] = useState<[number, number]>(first ? [first.start_s, first.end_s] : [0, Math.min(dur, 15)]);
+  const [muted, setMuted] = useState(true);
+  const [posX, setPosX] = useState(50);
+  const [topText, setTopText] = useState("");
+  const [lyricsOn, setLyricsOn] = useState(false);
+  const [lyricPick, setLyricPick] = useState(kit.lyric_options[0] ?? "");
+  const [start, end] = range;
+
+  const moment: Moment | undefined = kit.moments.find((m) => Math.abs(m.start_s - start) < 0.05 && Math.abs(m.end_s - end) < 0.05);
+  const lyricText = lyricsOn ? (moment?.lyric ?? lyricPick) : "";
+  const lenOk = end - start >= MIN_S - 0.01 && end - start <= MAX_S + 0.01;
+
+  // step 3
+  const [exp, setExp] = useState<{ phase: "working" | "done" | "error"; done: number; total: number; result?: ExportResult; url?: string; sig: string }>({ phase: "working", done: 0, total: end - start, sig: "" });
+  const [codeInfo, setCodeInfo] = useState<{ code: string; hashtag: string | null; captionSuggestions: string[] } | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [capIdx, setCapIdx] = useState(0);
+  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}`;
+  const urlRef = useRef<string | undefined>(undefined);
+
+  const runExport = useCallback((signal: { aborted: boolean }) => {
+    setExp({ phase: "working", done: 0, total: end - start, sig });
+    exportClip(
+      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText },
+      (done, total) => !signal.aborted && setExp((x) => ({ ...x, done, total })),
+      signal,
+    ).then((result) => {
+      if (signal.aborted) return;
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      const url = URL.createObjectURL(result.blob);
+      urlRef.current = url;
+      setExp({ phase: "done", done: end - start, total: end - start, result, url, sig });
+    }).catch((e: Error) => {
+      if (signal.aborted) return;
+      toast(e.message === "NO_RECORDER" ? "Browserul ăsta nu poate exporta video." : "Nu am putut pregăti clipul. Încearcă din nou.", "error");
+      setExp((x) => ({ ...x, phase: "error" }));
+    });
+  }, [kit.video_url, start, end, posX, topText, lyricText, sig, toast]);
+
+  const [retry, setRetry] = useState(0);
+  const expSig = useRef("");
+  useEffect(() => {
+    if (step !== 2) return;
+    if (expSig.current === `${sig}|${retry}`) return; // same settings as the last export: keep it
+    expSig.current = `${sig}|${retry}`;
+    const signal = { aborted: false };
+    runExport(signal);
+    return () => { signal.aborted = true; expSig.current = ""; };
+  }, [step, sig, retry, runExport]);
+  useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
+
+  const getCode = useCallback(async () => {
+    setCodeBusy(true);
+    try {
+      setCodeInfo(await api("/api/kits/" + kit.id + "/code", "POST"));
+    } catch (e) {
+      toast(errText(e), "error");
+    } finally {
+      setCodeBusy(false);
+    }
+  }, [kit.id, toast]);
+  const goNext = () => {
+    if (step === 1 && !codeInfo && !codeBusy) void getCode(); // the code is issued once, when the fan moves on to the download
+    setStep(step + 1);
+  };
+
+  const caption = codeInfo
+    ? [codeInfo.captionSuggestions[capIdx % Math.max(1, codeInfo.captionSuggestions.length)], codeInfo.code, codeInfo.hashtag ?? kit.hashtag].filter(Boolean).join(" ")
+    : "";
+
+  const canNext = step === 0 ? lenOk : step === 2 ? exp.phase === "done" && !!codeInfo : true;
+
+  return (
+    <Sheet open onClose={onClose} title={kit.title} full>
+      <div className="flex min-h-full flex-col gap-4">
+        <div>
+          <div className="flex gap-1.5" aria-hidden>
+            {STEPS.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-accent" : "bg-raise"}`} />)}
+          </div>
+          <p className="mt-2 text-[12px] font-semibold uppercase tracking-[.1em] text-dim">Pasul {step + 1} din 4</p>
+          <h3 className="font-display text-[22px] font-extrabold leading-tight">{STEPS[step]}</h3>
+        </div>
+
+        {step === 0 && <PickStep kit={kit} dur={dur} range={range} setRange={setRange} muted={muted} setMuted={setMuted} />}
+        {step === 1 && (
+          <MakeStep
+            kit={kit} range={range} muted={muted} setMuted={setMuted} posX={posX} setPosX={setPosX}
+            topText={topText} setTopText={setTopText} lyricsOn={lyricsOn} setLyricsOn={setLyricsOn}
+            moment={moment} lyricPick={lyricPick} setLyricPick={setLyricPick} lyricText={lyricText}
+          />
+        )}
+        {step === 2 && (
+          <DownloadStep
+            kit={kit} exp={exp} start={start} codeInfo={codeInfo} codeBusy={codeBusy} getCode={getCode}
+            caption={caption} nextCaption={() => setCapIdx((i) => i + 1)} onRetry={() => setRetry((r) => r + 1)}
+          />
+        )}
+        {step === 3 && codeInfo && (
+          <LinkStep
+            kit={kit} accounts={accounts} act={act} code={codeInfo.code} caption={caption} start={start} end={end}
+            momentId={moment?.id ?? null} topText={topText} lyricsOn={lyricsOn && !!lyricText} lyricText={lyricText} onDone={onClose}
+          />
+        )}
+
+        <div className="sticky bottom-0 -mx-5 mt-auto flex gap-3 border-t border-line bg-[#0f0f0f] px-5 pb-1 pt-3">
+          {step > 0 && (
+            <button type="button" onClick={() => setStep(step - 1)} className={btnGhost} aria-label="Înapoi">
+              <ArrowLeft size={18} aria-hidden /> Înapoi
+            </button>
+          )}
+          {step < 3 && (
+            <button type="button" disabled={!canNext} onClick={goNext} className={`${btnPrimary} flex-1`}>
+              Continuă
+            </button>
+          )}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ step 1 */
+
+function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
+  kit: Kit; dur: number; range: [number, number]; setRange: (r: [number, number]) => void; muted: boolean; setMuted: (m: boolean) => void;
+}) {
+  const [start, end] = range;
+  const vref = useRef<HTMLVideoElement>(null);
+  const [track, setTrack] = useState<HTMLDivElement | null>(null);
+  const [drag, setDrag] = useState<null | "start" | "end">(null);
+  const [ready, setReady] = useState(false);
+  const [scrub, setScrub] = useState<number | null>(null);
+
+  useLoop(vref, start, end, !!drag);
+  useEffect(() => {
+    const v = vref.current;
+    if (v && drag && scrub !== null) { v.pause(); v.currentTime = scrub; }
+  }, [drag, scrub]);
+  useEffect(() => {
+    const v = vref.current;
+    if (!v || !ready || drag) return;
+    v.currentTime = start;
+    v.play().catch(() => {});
+  }, [start, end, drag, ready]);
+
+  const timeAt = (clientX: number) => {
+    const r = track!.getBoundingClientRect();
+    return r1(clamp((clientX - r.left) / r.width, 0, 1) * dur);
+  };
+  const move = (which: "start" | "end", clientX: number) => {
+    const t = timeAt(clientX);
+    let s = start, e = end;
+    if (which === "start") {
+      s = clamp(t, Math.max(0, end - MAX_S), end - MIN_S);
+    } else {
+      e = clamp(t, start + MIN_S, Math.min(dur, start + MAX_S));
+    }
+    setRange([r1(s), r1(e)]);
+    setScrub(which === "start" ? s : Math.max(s, e - 0.5));
+  };
+  const handleProps = (which: "start" | "end") => ({
+    onPointerDown: (ev: React.PointerEvent<HTMLDivElement>) => { try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* synthetic pointer */ } setDrag(which); },
+    onPointerMove: (ev: React.PointerEvent<HTMLDivElement>) => { if (drag === which) move(which, ev.clientX); },
+    onPointerUp: () => setDrag(null),
+    onPointerCancel: () => setDrag(null),
+  });
+  const pct = (t: number) => `${(t / dur) * 100}%`;
+  const portrait = kit.orientation === "portrait";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className={`relative overflow-hidden rounded-2xl border border-line bg-black ${portrait ? "mx-auto aspect-[9/16] max-h-[38dvh]" : "aspect-video w-full"}`}>
+        <video
+          ref={vref}
+          src={kit.video_url}
+          poster={kit.poster_url ?? undefined}
+          muted={muted}
+          playsInline
+          preload="auto"
+          onLoadedMetadata={() => setReady(true)}
+          className="size-full object-contain"
+        />
+        <MuteBtn muted={muted} onToggle={() => setMuted(!muted)} />
+      </div>
+
+      <div>
+        <p className="font-display text-[18px] font-bold tabular-nums">
+          {mmss(start)} – {mmss(end)} <span className="text-[14px] font-semibold text-dim">· {Math.round(end - start)}s</span>
+        </p>
+        <div className="relative mt-3 h-14 select-none">
+          <div ref={setTrack} className="absolute inset-x-0 top-5 h-4 rounded-full bg-raise">
+            {kit.moments.map((m) => (
+              <span key={m.id} className="absolute inset-y-0 rounded-sm bg-pink/50" style={{ left: pct(m.start_s), width: pct(m.end_s - m.start_s) }} />
+            ))}
+            <span className="absolute inset-y-0 rounded-sm bg-accent/45 ring-1 ring-accent" style={{ left: pct(start), width: pct(end - start) }} />
+          </div>
+          <div
+            {...handleProps("start")}
+            role="slider"
+            aria-label="Început"
+            aria-valuemin={0}
+            aria-valuemax={dur}
+            aria-valuenow={start}
+            className="absolute top-2 flex h-11 w-11 -translate-x-full cursor-ew-resize touch-none justify-end"
+            style={{ left: pct(start) }}
+          >
+            <span className="h-11 w-2 rounded-l-md bg-accent" />
+          </div>
+          <div
+            {...handleProps("end")}
+            role="slider"
+            aria-label="Sfârșit"
+            aria-valuemin={0}
+            aria-valuemax={dur}
+            aria-valuenow={end}
+            className="absolute top-2 flex h-11 w-11 cursor-ew-resize touch-none justify-start"
+            style={{ left: pct(end) }}
+          >
+            <span className="h-11 w-2 rounded-r-md bg-accent" />
+          </div>
+        </div>
+        <div className="flex justify-between text-[12px] tabular-nums text-dim"><span>0:00</span><span>{mmss(dur)}</span></div>
+      </div>
+
+      {kit.moments.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {kit.moments.map((m) => {
+            const on = Math.abs(m.start_s - start) < 0.05 && Math.abs(m.end_s - end) < 0.05;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setRange([m.start_s, m.end_s])}
+                className={`min-h-11 rounded-full border px-3.5 text-[14px] font-semibold ${on ? "border-accent bg-[#10150a] text-accent" : "border-line text-foreground"}`}
+              >
+                {m.label} <span className="text-dim tabular-nums">{mmss(m.start_s)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ step 2 */
+
+function Overlay({ text, y }: { text: string; y: number }) {
+  if (!text.trim()) return null;
+  return (
+    <div
+      className="pointer-events-none absolute text-center font-extrabold text-white"
+      style={{
+        left: "50%", top: `${y * 100}%`, width: `${TEXT.maxW * 100}%`, transform: "translate(-50%,-50%)",
+        fontSize: `${TEXT.fontW * 100}cqw`, lineHeight: TEXT.lineH, fontFamily: FONT, textShadow: "0 0.3cqw 1.2cqw rgba(0,0,0,.7)",
+      }}
+    >
+      {text.trim()}
+    </div>
+  );
+}
+
+function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopText, lyricsOn, setLyricsOn, moment, lyricPick, setLyricPick, lyricText }: {
+  kit: Kit; range: [number, number]; muted: boolean; setMuted: (m: boolean) => void; posX: number; setPosX: (n: number) => void;
+  topText: string; setTopText: (s: string) => void; lyricsOn: boolean; setLyricsOn: (b: boolean) => void;
+  moment?: Moment; lyricPick: string; setLyricPick: (s: string) => void; lyricText: string;
+}) {
+  const [start, end] = range;
+  const vref = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  useLoop(vref, start, end, false);
+  useEffect(() => {
+    const v = vref.current;
+    if (!v || !ready) return;
+    v.currentTime = start;
+    v.play().catch(() => {});
+  }, [start, ready]);
+  const hasLyrics = !!moment?.lyric || kit.lyric_options.length > 0;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex justify-center">
+        <div className="relative aspect-[9/16] w-[200px] overflow-hidden rounded-2xl border border-line bg-black" style={{ containerType: "inline-size" }}>
+          <video
+            ref={vref}
+            src={kit.video_url}
+            muted={muted}
+            playsInline
+            preload="auto"
+            onLoadedMetadata={() => setReady(true)}
+            className="size-full object-cover"
+            style={{ objectPosition: `${posX}% 50%` }}
+          />
+          <Overlay text={topText} y={TEXT.topY} />
+          <Overlay text={lyricText} y={TEXT.lyricY} />
+          <MuteBtn muted={muted} onToggle={() => setMuted(!muted)} />
+        </div>
+      </div>
+
+      {kit.orientation === "landscape" && (
+        <label className="flex items-center gap-3 text-[14px] font-semibold">
+          <span className="w-20 shrink-0">Încadrare</span>
+          <input type="range" aria-label="Încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 flex-1 accent-[var(--accent,#c6ff3d)]" />
+        </label>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          {TEXT_IDEAS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={topText === t}
+              onClick={() => setTopText(topText === t ? "" : t)}
+              className={`min-h-11 rounded-full border px-3.5 text-left text-[13px] font-semibold ${topText === t ? "border-accent bg-[#10150a] text-accent" : "border-line"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <input className={field} value={topText} maxLength={60} onChange={(e) => setTopText(e.target.value)} placeholder="Textul tău" aria-label="Text sus" />
+      </div>
+
+      {hasLyrics && (
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={lyricsOn}
+            onClick={() => setLyricsOn(!lyricsOn)}
+            className="flex min-h-12 items-center justify-between rounded-xl border border-line px-4 text-[15px] font-semibold"
+          >
+            Versuri
+            <span className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${lyricsOn ? "bg-accent" : "bg-raise"}`}>
+              <span className={`size-5 rounded-full transition-transform ${lyricsOn ? "translate-x-5 bg-black" : "bg-dim"}`} />
+            </span>
+          </button>
+          {lyricsOn && !moment?.lyric && (
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Versuri">
+              {kit.lyric_options.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={lyricPick === l}
+                  onClick={() => setLyricPick(l)}
+                  className={`min-h-11 rounded-xl border px-4 text-left text-[14px] font-medium ${lyricPick === l ? "border-accent bg-[#10150a]" : "border-line"}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ step 3 */
+
+function DownloadStep({ kit, exp, start, codeInfo, codeBusy, getCode, caption, nextCaption, onRetry }: {
+  kit: Kit;
+  exp: { phase: "working" | "done" | "error"; done: number; total: number; result?: ExportResult; url?: string };
+  start: number; codeInfo: { code: string; hashtag: string | null; captionSuggestions: string[] } | null; codeBusy: boolean;
+  getCode: () => void; caption: string; nextCaption: () => void; onRetry: () => void;
+}) {
+  const toast = useToast();
+  const name = `${slug(kit.title)}-${Math.floor(start / 60)}m${String(Math.floor(start % 60)).padStart(2, "0")}s.${exp.result?.ext ?? "mp4"}`;
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copiat.");
+    } catch {
+      toast("Nu am putut copia. Selectează textul.", "error");
+    }
+  };
+  const supported = useMemo(() => pickMime() !== null, []);
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        {exp.phase === "working" && (
+          <>
+            <p className="text-[14px] font-semibold tabular-nums">Se pregătește · {Math.floor(exp.done)}/{Math.round(exp.total)}s</p>
+            <Progress value={exp.done} max={exp.total} thick label="Pregătirea clipului" />
+          </>
+        )}
+        {exp.phase === "done" && exp.url && (
+          <a
+            href={exp.url}
+            download={name}
+            data-size={exp.result?.blob.size}
+            data-mime={exp.result?.mime}
+            className={`${btnPrimary} w-full`}
+          >
+            <Download size={18} aria-hidden /> Descarcă clipul
+          </a>
+        )}
+        {exp.phase === "error" && (
+          <>
+            {!supported && <ErrorLine>Browserul ăsta nu poate exporta video.</ErrorLine>}
+            <button type="button" onClick={onRetry} className={btnGhost}><RefreshCw size={16} aria-hidden /> Încearcă din nou</button>
+          </>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-pink/50 bg-panel p-4">
+        {codeInfo ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <span className="rounded-xl border-2 border-pink px-3.5 py-1.5 font-display text-[26px] font-extrabold tracking-[.08em] text-pink" aria-label="Codul tău">{codeInfo.code}</span>
+              {(codeInfo.hashtag ?? kit.hashtag) && <span className="text-[15px] font-bold">{codeInfo.hashtag ?? kit.hashtag}</span>}
+            </div>
+            <p className="text-[15px] leading-snug">{caption}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => void copy(caption)} className={`${btnPink} flex-1`}><Copy size={16} aria-hidden /> Copiază</button>
+              {codeInfo.captionSuggestions.length > 1 && (
+                <button type="button" onClick={nextCaption} aria-label="Altă variantă" className={`${btnGhost} w-12 px-0`}><RefreshCw size={16} aria-hidden /></button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={getCode} disabled={codeBusy} className={`${btnGhost} w-full`}>{codeBusy ? "Se pregătește codul" : "Încearcă din nou"}</button>
+        )}
+      </div>
+
+      {kit.sound_url && (
+        <a href={kit.sound_url} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+          <ExternalLink size={16} aria-hidden /> Sunetul oficial
+        </a>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ step 4 */
+
+function LinkStep({ kit, accounts, act, code, caption, start, end, momentId, topText, lyricsOn, lyricText, onDone }: {
+  kit: Kit; accounts: { platform: string; handle: string }[]; act: Act; code: string; caption: string; start: number; end: number;
+  momentId: number | null; topText: string; lyricsOn: boolean; lyricText: string; onDone: () => void;
+}) {
+  const toast = useToast();
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const platform = detectPlatform(url);
+  const connected = platform ? accounts.some((a) => a.platform === platform) : false;
+  const bad = url.trim().length > 8 && !platform;
+
+  const submit = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api("/api/clips", "POST", {
+        kitId: kit.id, code, postUrl: url.trim(), startS: start, endS: end, momentId: momentId ?? undefined,
+        overlayText: topText.trim() || undefined, lyricsOn, caption, lyricLine: lyricsOn ? lyricText : undefined,
+      });
+      toast("Clip trimis.");
+      await act(async () => {});
+      onDone();
+    } catch (e) {
+      setErr(errText(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* the connect box below holds its own form, so this one wraps only the link field (Enter submits) */}
+      <form onSubmit={(e) => { e.preventDefault(); if (platform && connected && !busy) void submit(); }}>
+      <input
+        className={field}
+        type="url"
+        inputMode="url"
+        value={url}
+        onChange={(e) => { setUrl(e.target.value); setErr(null); }}
+        placeholder="Linkul postării"
+        aria-label="Linkul postării"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      </form>
+      {platform && (
+        <p className="flex items-center gap-2 text-[14px] font-semibold">
+          <Check size={16} className="text-accent" aria-hidden /> {platformLabel(platform)}
+        </p>
+      )}
+      {bad && <ErrorLine>{errText(new ApiError("BAD_URL", ""))}</ErrorLine>}
+      {platform && !connected && (
+        <div className="rounded-2xl border border-line bg-panel p-4">
+          <p className="mb-3 text-[14px] font-semibold">{platformLabel(platform)}</p>
+          <ConnectForm platform={platform} act={act} />
+        </div>
+      )}
+      {err && <ErrorLine>{err}</ErrorLine>}
+      <button type="button" onClick={() => void submit()} disabled={busy || !platform || !connected} className={btnPrimary}>{busy ? "Se trimite" : "Trimite clipul"}</button>
+    </div>
+  );
+}
