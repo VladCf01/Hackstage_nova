@@ -152,7 +152,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
                 {!locked && !soldOut && !taken && missing > 0 && <p className="text-[13px] font-semibold text-foreground">încă {num(missing)}</p>}
                 {taken && <p className="text-[14px] font-semibold text-foreground">Luată</p>}
                 {can && (
-                  <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} !min-h-11 !px-4 !text-[14px]`}>Ia recompensa</button>
+                  <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} fan-shine !min-h-11 !px-4 !text-[14px]`}>Ia recompensa</button>
                 )}
               </div>
             </Card>

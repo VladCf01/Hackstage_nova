@@ -37,9 +37,14 @@ body {
 .fan-pop { animation: fan-pop 420ms ease-out, fan-glow 900ms ease-out; }
 .fan-pulse { animation: fan-pulse 1.6s ease-in-out infinite; }
 .fan-bar { transition: width 400ms ease-out; }
+/* A soft light sweep across a button (rewards you can take right now), every 3.5 s. */
+@keyframes fan-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 30%, 100% { transform: translateX(220%) skewX(-20deg); } }
+.fan-shine { position: relative; overflow: hidden; isolation: isolate; }
+.fan-shine::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: fan-shine 3.5s ease-in-out infinite; pointer-events: none; }
 .fan-root button, .fan-root a { -webkit-tap-highlight-color: transparent; }
 .fan-root :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .fan-sheet-in, .fan-fade-in, .fan-toast-in, .fan-pop, .fan-pulse { animation: none; }
+  .fan-shine::after { display: none; }
   .fan-bar { transition: none; }
 }
