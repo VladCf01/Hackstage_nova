@@ -7,6 +7,7 @@ import { ToastProvider, useToast } from "./Toast";
 import { TierTag } from "./ui";
 import { errText, num } from "./ro";
 import { Avatar, ProfileSheet } from "./ProfileSheet";
+import { AccountSteps } from "./AccountSteps";
 import type { Act, Me } from "./types";
 
 interface LobbyArtist { slug: string; name: string; tagline: string | null; imageUrl: string | null; roomOpen: boolean; fans: number; joined?: boolean }
@@ -36,6 +37,8 @@ function Inner() {
   const { data, error, reload } = usePoll(loadLobby, 3_600_000);
   const toast = useToast();
   const [profileOpen, setProfileOpen] = useState(false);
+  // "Cont" on the front page: log in or make an account without entering a room.
+  const [accountOpen, setAccountOpen] = useState(false);
   const act: Act = useCallback(
     async (fn) => {
       try {
@@ -48,6 +51,24 @@ function Inner() {
     },
     [reload, toast],
   );
+
+  if (accountOpen && !data?.me) {
+    return (
+      <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
+        <AccountSteps
+          onBack={() => setAccountOpen(false)}
+          onDone={async ({ created, name }) => {
+            await reload();
+            setAccountOpen(false);
+            const first = name.split(" ")[0];
+            toast(created ? `Gata, ai cont, ${first}.` : `Bine ai revenit, ${first}.`);
+          }}
+          doneLabel="Îmi fac contul"
+          busyLabel="Îți facem contul..."
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+32px)] min-[431px]:border-x">
@@ -64,7 +85,7 @@ function Inner() {
             <span><b className="font-display text-[14px] font-semibold text-foreground">{num(data.me.balance)}</b> pct</span>
           </button>
         ) : data ? (
-          <Link href="/antonia" className="-mr-2 flex min-h-11 items-center px-2 hover:text-foreground">Cont</Link>
+          <button onClick={() => setAccountOpen(true)} className="-mr-2 flex min-h-11 items-center px-2 uppercase hover:text-foreground">Cont</button>
         ) : null}
       </div>
 
