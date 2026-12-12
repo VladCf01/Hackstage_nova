@@ -37,6 +37,8 @@ export interface Kit {
   id: number; title: string; video_url: string; poster_url: string | null; kind: KitKind; duration_s: number | null;
   orientation: "landscape" | "portrait"; sound_url: string | null; hashtag: string | null;
   caption_options: string[]; lyric_options: string[]; moments: Moment[];
+  /** "ai": moments picked by the AI clipper, then approved by the team. */
+  source?: "team" | "ai";
 }
 export type RewardKind =
   | "room_month" | "early_listen" | "shop_credit" | "day_pass" | "signed" | "ticket" | "experience" | "access" | "upgrade" | "merch"

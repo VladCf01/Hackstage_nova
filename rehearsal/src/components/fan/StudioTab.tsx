@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, Info, X } from "lucide-react";
+import { Check, Info, Sparkles, X } from "lucide-react";
 import { Progress } from "./Progress";
 import { Cutter } from "./Cutter";
 import { AccountsRow } from "./Accounts";
@@ -86,10 +86,12 @@ function MaterialCard({ kit, disabled, onOpen }: { kit: Kit; disabled: boolean; 
   return (
     <button onClick={onOpen} disabled={disabled} className="group flex w-full gap-3 rounded-2xl border border-line bg-panel p-2.5 text-left transition-colors duration-150 hover:border-accent active:scale-[.985] disabled:opacity-50">
       <div className="relative h-[84px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-raise">
-        {kit.poster_url && (
+        {kit.poster_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={kit.poster_url} alt="" className="size-full object-cover" />
-        )}
+        ) : kit.source === "ai" ? (
+          <div className="flex size-full items-center justify-center text-accent/70"><Sparkles size={28} aria-hidden /></div>
+        ) : null}
         <span className="absolute left-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-[12px] font-extrabold uppercase leading-none tracking-wide text-black">{KIND[kit.kind]}</span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
@@ -97,6 +99,11 @@ function MaterialCard({ kit, disabled, onOpen }: { kit: Kit; disabled: boolean; 
         <p className="text-[13px] tabular-nums text-dim">
           {kit.duration_s != null && <>{mmss(kit.duration_s)} · </>}{n} {n === 1 ? "moment" : "momente"}
         </p>
+        {kit.source === "ai" && (
+          <p className="flex items-center gap-1 text-[12px] font-semibold text-accent">
+            <Sparkles size={13} aria-hidden /> Momente alese de AI
+          </p>
+        )}
       </div>
     </button>
   );
