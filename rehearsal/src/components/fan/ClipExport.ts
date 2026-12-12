@@ -84,6 +84,31 @@ export function drawFrame(
   }
 }
 
+/**
+ * Safari only lets a media element play with sound, and an AudioContext run, when that starts inside a user gesture.
+ * The export loads the file first, so its play() lands outside the click. Call this synchronously in the click that
+ * starts the export: it creates the element and the audio context there and unlocks both; exportClip then uses them.
+ */
+let primed: { src: string; v: HTMLVideoElement; ac: AudioContext } | null = null;
+export function primeExport(src: string) {
+  try {
+    if (primed) void primed.ac.close();
+    const v = document.createElement("video");
+    v.src = src;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.crossOrigin = "anonymous";
+    v.play().catch(() => {}); // play + pause in the same tick: no sound, but the element now counts as user-started
+    v.pause();
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ac = new AC();
+    void ac.resume();
+    primed = { src, v, ac };
+  } catch {
+    primed = null;
+  }
+}
+
 export async function exportClip(
   spec: ExportSpec,
   onProgress: (doneS: number, totalS: number) => void,
@@ -93,15 +118,25 @@ export async function exportClip(
   if (!fmt) throw new Error("NO_RECORDER");
   const total = spec.endS - spec.startS;
 
-  const v = document.createElement("video");
-  v.src = spec.src;
-  v.playsInline = true;
-  v.preload = "auto";
-  v.crossOrigin = "anonymous";
-  await new Promise<void>((res, rej) => {
-    v.onloadeddata = () => res();
-    v.onerror = () => rej(new Error("LOAD"));
-  });
+  const pre = primed && primed.src === spec.src ? primed : null;
+  primed = null;
+  let v: HTMLVideoElement;
+  if (pre) {
+    v = pre.v;
+  } else {
+    v = document.createElement("video");
+    v.src = spec.src;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.crossOrigin = "anonymous";
+  }
+  if (v.readyState < 2) {
+    await new Promise<void>((res, rej) => {
+      v.onloadeddata = () => res();
+      v.onerror = () => rej(new Error("LOAD"));
+      if (v.error) rej(new Error("LOAD"));
+    });
+  }
   v.currentTime = spec.startS;
   await new Promise<void>((res) => { v.onseeked = () => res(); });
 
@@ -114,7 +149,7 @@ export async function exportClip(
 
   const stream = canvas.captureStream(30);
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ac = new AC();
+  const ac = pre?.ac ?? new AC();
   let timer: ReturnType<typeof setInterval> | undefined;
   try {
     await ac.resume();

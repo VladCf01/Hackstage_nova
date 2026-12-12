@@ -8,7 +8,7 @@ import { useToast } from "./Toast";
 import { btnGhost, btnPink, btnPrimary, ErrorLine, field } from "./ui";
 import { errText, mmss, platformLabel } from "./ro";
 import { ConnectForm } from "./Accounts";
-import { exportClip, pickMime, TEXT, type ExportResult } from "./ClipExport";
+import { exportClip, pickMime, primeExport, TEXT, type ExportResult } from "./ClipExport";
 import type { MemberData } from "./FanApp";
 import type { Act, Kit, Moment, PlatformId } from "./types";
 import { realLyric, wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
@@ -108,6 +108,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
       setExp({ phase: "done", done: end - start, total: end - start, result, url, sig });
     }).catch((e: Error) => {
       if (signal.aborted) return;
+      console.error("[clip-export] failed:", e?.name, e?.message, e);
       toast(e.message === "NO_RECORDER" ? "Browserul ăsta nu poate exporta video." : "Nu am putut pregăti clipul. Încearcă din nou.", "error");
       setExp((x) => ({ ...x, phase: "error" }));
     });
@@ -136,6 +137,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
     }
   }, [kit.id, toast]);
   const goNext = () => {
+    if (step === 1) primeExport(kit.video_url); // inside the click: Safari needs a gesture to play the export's audio
     if (step === 1 && !codeInfo && !codeBusy) void getCode(); // the code is issued once, when the fan moves on to the download
     setStep(step + 1);
   };
@@ -169,7 +171,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
         {step === 2 && (
           <DownloadStep
             kit={kit} exp={exp} start={start} codeInfo={codeInfo} codeBusy={codeBusy} getCode={getCode}
-            caption={caption} nextCaption={() => setCapIdx((i) => i + 1)} onRetry={() => setRetry((r) => r + 1)}
+            caption={caption} nextCaption={() => setCapIdx((i) => i + 1)} onRetry={() => { primeExport(kit.video_url); setRetry((r) => r + 1); }}
           />
         )}
         {step === 3 && codeInfo && (
