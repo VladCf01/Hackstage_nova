@@ -125,6 +125,10 @@ function VideoTile({ m }: { m: Msg }) {
         <video src={m.mediaUrl!} autoPlay playsInline controls className="size-full object-cover" onError={() => { setFailed(true); setFilePlaying(false); }} onEnded={() => setFilePlaying(false)} />
       ) : (
         <>
+          {/* With a file, its first frame shows behind the play button. */}
+          {file && (
+            <video src={`${m.mediaUrl}#t=0.5`} preload="metadata" muted playsInline aria-hidden tabIndex={-1} className="pointer-events-none absolute inset-0 size-full object-cover" onError={() => setFailed(true)} />
+          )}
           <button
             onClick={() => (file ? setFilePlaying(true) : sim.toggle())}
             aria-label={playing ? "Pauză" : "Redă videoclipul"}

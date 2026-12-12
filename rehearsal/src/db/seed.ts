@@ -307,8 +307,9 @@ export async function seedDemo(db: Db) {
   await postArtistMessage(db, antonia.id, "Levitate, acum pe toate platformele", false);
   await postArtistMessage(db, antonia.id, "Doar pentru membri: o secvență din videoclip, înaintea tuturor", true);
   await postArtistMessage(db, antonia.id, "Povestea refrenului din Levitate", true, { kind: "voice", durationS: 38 });
-  await postArtistMessage(db, antonia.id, "Din studio: Levitate, prima înregistrare", true, { kind: "video", durationS: 24 });
-  await postArtistMessage(db, antonia.id, "Repetiție pentru GalaXia", false, { kind: "photo" });
+  // Real media: 24 s cut vertically from the GalaXia set (25:20–25:44), and the artist photo from the front page.
+  await postArtistMessage(db, antonia.id, "De pe scena GalaXia, doar pentru voi", true, { kind: "video", durationS: 24, mediaUrl: "/material/room-galaxia-live.mp4" });
+  await postArtistMessage(db, antonia.id, "Gata de lansare", false, { kind: "photo", mediaUrl: "/artists/antonia.jpg" });
 
   // live poll: the paying members vote, unevenly (5 / 3 / 2); fan 0, the demo login, has not voted yet
   const poll = (await createPoll(db, antonia.id, {
