@@ -72,7 +72,7 @@ export function RoomTab({ data, slug, act, goPass }: { data: MemberData; slug: s
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="sr-only">Cameră</h1>
+      <h1 className="sr-only">Artist</h1>
 
       {/* Live strip: one quiet line each for the party and the Q&A; a party that is over shows nothing. */}
       {party && !over && (

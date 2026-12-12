@@ -15,10 +15,10 @@ export default async function ArtistRoom({ params }: PageProps<"/[slug]">) {
     return (
       <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col justify-center px-6">
         <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-pink">În curând</p>
-        <p className="mt-3 font-display text-[28px] font-extrabold uppercase leading-tight">{artist.name}: camera se deschide în curând</p>
-        <p className="mt-3 text-[16px] text-dim">Până atunci, intră într-o cameră deschisă.</p>
+        <p className="mt-3 font-display text-[28px] font-extrabold uppercase leading-tight">{artist.name}: vine în curând</p>
+        <p className="mt-3 text-[16px] text-dim">Până atunci, alege un alt artist.</p>
         <Link href="/" className="-ml-2 mt-6 flex min-h-11 w-fit items-center gap-1.5 px-2 text-[14px] font-semibold text-accent hover:text-foreground">
-          <ArrowLeft size={16} /> Toate camerele
+          <ArrowLeft size={16} /> Toți artiștii
         </Link>
       </main>
     );

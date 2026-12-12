@@ -186,7 +186,7 @@ function Tile({ a, i, featured }: { a: LobbyArtist; i: number; featured: boolean
         ) : null}
         {open && (
           <span className={`mt-3 w-full ${featured ? btnWhite : "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-4 text-[14px] font-bold text-black"}`}>
-            Intră în cameră <ArrowRight size={18} aria-hidden />
+            Intră la artist <ArrowRight size={18} aria-hidden />
           </span>
         )}
       </div>
@@ -196,13 +196,13 @@ function Tile({ a, i, featured }: { a: LobbyArtist; i: number; featured: boolean
   const base = `relative block overflow-hidden rounded-3xl border border-white/70 bg-panel aspect-[4/5] ${featured ? "col-span-2" : ""}`;
   if (open) {
     return (
-      <Link href={`/${a.slug}`} aria-label={`Intră în cameră: ${a.name}`} className={`${base} transition-[transform,border-color] duration-150 hover:border-accent active:scale-[.99]`}>
+      <Link href={`/${a.slug}`} aria-label={`Intră la ${a.name}`} className={`${base} transition-[transform,border-color] duration-150 hover:border-accent active:scale-[.99]`}>
         {body}
       </Link>
     );
   }
   return (
-    <div aria-disabled="true" onClick={() => toast("Camera se deschide în curând")} className={`${base} cursor-default`}>
+    <div aria-disabled="true" onClick={() => toast("Artistul vine în curând")} className={`${base} cursor-default`}>
       <div className="absolute inset-0 opacity-50">{body}</div>
       <div className="absolute right-2 top-2 rounded-full bg-black">
         <TierTag>În curând</TierTag>

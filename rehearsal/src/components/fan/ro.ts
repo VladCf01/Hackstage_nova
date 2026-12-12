@@ -40,7 +40,7 @@ export const REASON_TOAST: Record<string, string> = {
 const ERRORS: Record<string, string> = {
   UNAUTHENTICATED: "Intră mai întâi în cont.",
   INVALID_CODE: "Cod greșit. Încearcă din nou.",
-  NOT_MEMBER: "Intră mai întâi în cameră.",
+  NOT_MEMBER: "Intră mai întâi la artist.",
   NOT_FOUND: "Nu am găsit ce cauți.",
   TICKET_NOT_FOUND: "Nu găsim codul ăsta. Verifică biletul.",
   NO_PARTY: "Acum nu e niciun listening party.",

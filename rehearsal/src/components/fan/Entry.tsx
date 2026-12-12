@@ -40,14 +40,14 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
       {step === "landing" && (
         <>
           <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
-            <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 items-center gap-1 pl-1 pr-2 hover:text-foreground">
+            <Link href="/" aria-label="Înapoi la toți artiștii" className="-ml-2 flex min-h-11 items-center gap-1 pl-1 pr-2 hover:text-foreground">
               <ChevronLeft size={16} aria-hidden /> <span className="normal-case tracking-normal"><NovaLogo size={16} /></span>
             </Link>
           </div>
 
           <div className="fan-fade-in flex flex-1 flex-col justify-between pt-10 [container-type:inline-size]">
             <div>
-              <p className="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[.14em] text-accent"><span className="size-1.5 rounded-full bg-accent" aria-hidden /> Camera</p>
+              <p className="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[.14em] text-accent"><span className="size-1.5 rounded-full bg-accent" aria-hidden /> Artist</p>
               <h1
                 className="font-display font-extrabold uppercase leading-[.9] break-words text-foreground"
                 style={{ fontSize: nameSize(artistName) }}
@@ -73,13 +73,13 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
               {data.me && !data.member ? (
                 <>
                   <button className={btnWhite} disabled={busy} onClick={() => guard(join)}>
-                    Intră în cameră, {data.me.fan.name.split(" ")[0]} <ArrowRight size={18} />
+                    Intră la artist, {data.me.fan.name.split(" ")[0]} <ArrowRight size={18} />
                   </button>
                   {err && <ErrorLine>{err}</ErrorLine>}
                 </>
               ) : (
                 <button className={btnWhite} onClick={() => setStep("account")}>
-                  Intră în cameră <ArrowRight size={18} />
+                  Intră la artist <ArrowRight size={18} />
                 </button>
               )}
             </div>
@@ -91,8 +91,8 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
         <AccountSteps
           onBack={() => setStep("landing")}
           onDone={join}
-          doneLabel="Intră în cameră"
-          busyLabel="Te băgăm în cameră..."
+          doneLabel="Intră la artist"
+          busyLabel="Te ducem la artist..."
         />
       )}
     </main>

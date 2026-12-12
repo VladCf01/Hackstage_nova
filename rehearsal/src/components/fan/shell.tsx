@@ -7,7 +7,7 @@ const body = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-body", d
 
 export const fanMetadata: Metadata = {
   title: "Nova",
-  description: "Camera artistului tău: puncte, clipuri, acces real.",
+  description: "Artistul tău: puncte, clipuri, acces real.",
 };
 
 export const fanViewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#000000" };

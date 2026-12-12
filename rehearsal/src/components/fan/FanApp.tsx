@@ -30,7 +30,7 @@ const iconBtn = "flex size-10 shrink-0 items-center justify-center rounded-xl bo
 // `short` is what the pink pill of the open tab shows when the full name is too wide for the bar.
 const TABS: { id: Tab; label: string; short?: string; Icon: typeof Ticket }[] = [
   { id: "pass", label: "Pass", Icon: Ticket },
-  { id: "room", label: "Cameră", Icon: MessagesSquare },
+  { id: "room", label: "Artist", Icon: MessagesSquare },
   { id: "studio", label: "Clip Studio", short: "Studio", Icon: Clapperboard },
   { id: "rewards", label: "Recompense", Icon: Gift },
   { id: "drops", label: "Drops", Icon: Zap },
@@ -153,7 +153,7 @@ function Inner({ slug }: { slug: string }) {
       <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line bg-background min-[431px]:border-x">
         {/* Below 375px (small Androids) the header tightens so the artist name is not cut; 375px+ is unchanged. */}
         <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)] max-[374px]:px-3">
-          <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 min-w-0 items-center gap-1 pl-1 pr-1">
+          <Link href="/" aria-label="Înapoi la toți artiștii" className="-ml-2 flex min-h-11 min-w-0 items-center gap-1 pl-1 pr-1">
             <ChevronLeft size={18} aria-hidden className="shrink-0 text-dim" />
             <span className="truncate font-display text-[18px] font-extrabold uppercase text-foreground max-[389px]:text-[16px]">{d.artist.artist.name}</span>
           </Link>
@@ -285,7 +285,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
     <button onClick={onDone} aria-label="Închide" className="fan-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-background/95 px-8 text-left">
       <div className="w-full max-w-[360px]">
         <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.14em] text-accent"><span className="size-1.5 rounded-full bg-accent" aria-hidden /> Ești înăuntru</p>
-        <p className="mt-2 font-display text-[40px] font-extrabold leading-[1.02] text-foreground">Bun venit în <span className="text-accent">cameră</span></p>
+        <p className="mt-2 font-display text-[40px] font-extrabold leading-[1.02] text-foreground">Bun venit la <span className="text-accent">artist</span></p>
       </div>
     </button>
   );

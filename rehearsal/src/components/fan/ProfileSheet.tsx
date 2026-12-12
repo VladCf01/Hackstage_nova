@@ -64,7 +64,7 @@ export function ProfileSheet({
 
         {me.memberships.length > 0 && (
           <section>
-            <SectionTitle>Camerele tale</SectionTitle>
+            <SectionTitle>Artiștii tăi</SectionTitle>
             <ul className="-my-1 divide-y divide-line">
               {me.memberships.map((m) => (
                 <li key={m.artist.slug}>
