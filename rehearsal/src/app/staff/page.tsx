@@ -446,7 +446,7 @@ function AiMomentsButton({ kitId, act }: { kitId: number; act: <T>(fn: () => Pro
           if (r) setLast(`${r.moments} momente · ${r.model} · ${r.via === "claude-code" ? "abonamentul Claude" : `$${r.costUsd}`}`);
         }}
       >
-        {busy ? "AI-ul caută momentele…" : "Marchează momente cu AI"}
+        {busy ? "Caut momentele…" : "Marchează momentele"}
       </button>
       {last && <span className="text-dim">{last}</span>}
     </span>
