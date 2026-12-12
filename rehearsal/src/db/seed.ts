@@ -17,6 +17,34 @@ import { applyViewReading } from "../lib/views";
 import { AppError } from "../lib/errors";
 
 /** Everything except fans: rules, artist, song, kits, pool, rewards, tickets, drops, party. */
+const hasVideo = (f: string) => fs.existsSync(path.join(process.cwd(), "public", "material", `${f}.mp4`));
+
+/**
+ * Which long-form material this machine can serve. The 1080p sources are local files (not in git). Without them, a
+ * source falls back to its 720p copy when that is here (same video, same timings): the music video's copy is in git,
+ * the GalaXia set's (689 MB) is not, so it is only on machines that have it. Anything else is left out.
+ * The loop test reads the same answer, so it passes on every machine.
+ */
+export function materialOnThisMachine() {
+  const FALLBACK: Record<string, string> = { "levitate-1080": "levitate-videoclip", "galaxia-1080": "concert-galaxia" };
+  const material = MATERIAL.flatMap((k) =>
+    hasVideo(k.file) ? [k] : FALLBACK[k.file] && hasVideo(FALLBACK[k.file]) ? [{ ...k, file: FALLBACK[k.file] }] : []);
+  return { material, missingLong: material.length < MATERIAL.length };
+}
+
+/** The older placeholder kits that ship in git; seeded only when a long source is missing. */
+export function placeholderKits() {
+  const OLD: { title: string; kind: string; file: string; dur: number; orient: string; captions: string[]; moments: [number, number, string][] }[] = [
+    { title: "Din studio: Levitate", kind: "studio", file: "studio-levitate", dur: 60, orient: "landscape",
+      captions: ["Așa s-a născut Levitate", "Levitate pe repeat, cine mai e?", "Din studio, fără filtre #AntoniaLevitate"],
+      moments: [[10, 24, "Prima trecere"], [28, 44, "Refrenul în cabină"], [48, 58, "Ultima repriză"]] },
+    { title: "Backstage la GalaXia", kind: "bts", file: "backstage", dur: 45, orient: "portrait",
+      captions: ["Ce nu se vede de pe scenă", "Backstage cu Antonia 🔥", "Cele cinci minute dinainte #AntoniaLevitate"],
+      moments: [[4, 18, "Pregătirea"], [26, 42, "Drumul spre scenă"]] },
+  ];
+  return OLD.filter((o) => hasVideo(o.file));
+}
+
 export async function seedCore(db: Db) {
   await db.tx(async (t) => {
     const rules: [string, number, string][] = [
@@ -69,12 +97,7 @@ export async function seedCore(db: Db) {
     // local files (not in git); words / reframe / energy are precomputed next to them (kits.assets).
     const SOUND = "https://www.tiktok.com/search?q=Antonia%20Levitate";
     const lyricsOld = ["♪ Levitate · Gran Error x Antonia"];
-    // The 1080p sources are local files (not in git). On a machine without them: the music video falls back to the
-    // 720p copy that is in git (same video, same timings), the others are left out and the older placeholder kits come in.
-    const pub = (f: string) => fs.existsSync(path.join(process.cwd(), "public", "material", `${f}.mp4`));
-    const FALLBACK: Record<string, string> = { "levitate-1080": "levitate-videoclip" };
-    const material = MATERIAL.flatMap((k) => (pub(k.file) ? [k] : FALLBACK[k.file] && pub(FALLBACK[k.file]) ? [{ ...k, file: FALLBACK[k.file] }] : []));
-    const missingLong = material.length < MATERIAL.length;
+    const { material, missingLong } = materialOnThisMachine();
     for (const k of material) {
       const kit = (await t.one<{ id: number }>(
         `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
@@ -90,16 +113,8 @@ export async function seedCore(db: Db) {
       }
     }
     if (missingLong) {
-      // the long podcast / concert files are not on this machine: keep the placeholder material that ships in git
-      const OLD: { title: string; kind: string; file: string; dur: number; orient: string; captions: string[]; moments: [number, number, string][] }[] = [
-        { title: "Din studio: Levitate", kind: "studio", file: "studio-levitate", dur: 60, orient: "landscape",
-          captions: ["Așa s-a născut Levitate", "Levitate pe repeat, cine mai e?", "Din studio, fără filtre #AntoniaLevitate"],
-          moments: [[10, 24, "Prima trecere"], [28, 44, "Refrenul în cabină"], [48, 58, "Ultima repriză"]] },
-        { title: "Backstage la GalaXia", kind: "bts", file: "backstage", dur: 45, orient: "portrait",
-          captions: ["Ce nu se vede de pe scenă", "Backstage cu Antonia 🔥", "Cele cinci minute dinainte #AntoniaLevitate"],
-          moments: [[4, 18, "Pregătirea"], [26, 42, "Drumul spre scenă"]] },
-      ];
-      for (const k of OLD.filter((o) => pub(o.file))) {
+      // a long source is not on this machine: keep the placeholder material that ships in git
+      for (const k of placeholderKits()) {
         const kit = (await t.one<{ id: number }>(
           `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
                              kind,duration_s,orientation,sound_url,hashtag,poster_url)
@@ -221,7 +236,7 @@ export async function seedDemo(db: Db) {
     const [name, city] = FANS[i];
     const handle = name.toLowerCase().normalize("NFD").replace(/[^a-z]+/g, "_");
     const fan = await createFan(db, {
-      phone: `+4070000${String(1000 + i)}`, name, city, age: 16 + ((i * 7) % 20), tiktokHandle: `@${handle}`, isSeed: true,
+      phone: `+4070000${String(1000 + i)}`, name, city, age: 18 + ((i * 7) % 20), tiktokHandle: `@${handle}`, isSeed: true,
     });
     await joinArtist(db, fan.id, antonia.id);
     // a connected (mocked) TikTok account: Andrei's is the demo login's, the rest are the seed handles on their posts
@@ -307,8 +322,9 @@ export async function seedDemo(db: Db) {
   await postArtistMessage(db, antonia.id, "Levitate, acum pe toate platformele", false);
   await postArtistMessage(db, antonia.id, "Doar pentru membri: o secvență din videoclip, înaintea tuturor", true);
   await postArtistMessage(db, antonia.id, "Povestea refrenului din Levitate", true, { kind: "voice", durationS: 38 });
-  await postArtistMessage(db, antonia.id, "Din studio: Levitate, prima înregistrare", true, { kind: "video", durationS: 24 });
-  await postArtistMessage(db, antonia.id, "Repetiție pentru GalaXia", false, { kind: "photo" });
+  // Real media: 24 s cut vertically from the GalaXia set (25:20–25:44), and the artist photo from the front page.
+  await postArtistMessage(db, antonia.id, "De pe scena GalaXia, doar pentru voi", true, { kind: "video", durationS: 24, mediaUrl: "/material/room-galaxia-live.mp4" });
+  await postArtistMessage(db, antonia.id, "Gata de lansare", false, { kind: "photo", mediaUrl: "/artists/antonia.jpg" });
 
   // live poll: the paying members vote, unevenly (5 / 3 / 2); fan 0, the demo login, has not voted yet
   const poll = (await createPoll(db, antonia.id, {

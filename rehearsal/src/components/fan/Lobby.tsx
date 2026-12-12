@@ -8,6 +8,7 @@ import { btnWhite, TierTag } from "./ui";
 import { errText, num } from "./ro";
 import { Avatar, ProfileSheet } from "./ProfileSheet";
 import { AccountSteps } from "./AccountSteps";
+import { NovaLogo } from "./NovaLogo";
 import type { Act, Me } from "./types";
 
 interface LobbyArtist { slug: string; name: string; tagline: string | null; imageUrl: string | null; roomOpen: boolean; fans: number; joined?: boolean }
@@ -73,7 +74,7 @@ function Inner() {
   return (
     <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+32px)] min-[431px]:border-x">
       <div className="flex min-h-11 items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
-        <span className="font-display text-[22px] font-extrabold normal-case tracking-tight text-foreground">Nova</span>
+        <span className="normal-case tracking-normal"><NovaLogo size={24} /></span>
         {data?.me ? (
           <button
             onClick={() => setProfileOpen(true)}
