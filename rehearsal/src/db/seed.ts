@@ -22,27 +22,14 @@ const hasVideo = (f: string) => fs.existsSync(path.join(process.cwd(), "public",
 /**
  * Which long-form material this machine can serve. The 1080p sources are local files (not in git). Without them, a
  * source falls back to its 720p copy when that is here (same video, same timings): the music video's copy is in git,
- * the GalaXia set's (689 MB) is not, so it is only on machines that have it. Anything else is left out.
- * The loop test reads the same answer, so it passes on every machine.
+ * the GalaXia set's (689 MB) is not, so it is only on machines that have it. Anything else is left out: no
+ * placeholder material is seeded in its place. The loop test reads the same answer, so it passes on every machine.
  */
 export function materialOnThisMachine() {
   const FALLBACK: Record<string, string> = { "levitate-1080": "levitate-videoclip", "galaxia-1080": "concert-galaxia" };
   const material = MATERIAL.flatMap((k) =>
     hasVideo(k.file) ? [k] : FALLBACK[k.file] && hasVideo(FALLBACK[k.file]) ? [{ ...k, file: FALLBACK[k.file] }] : []);
-  return { material, missingLong: material.length < MATERIAL.length };
-}
-
-/** The older placeholder kits that ship in git; seeded only when a long source is missing. */
-export function placeholderKits() {
-  const OLD: { title: string; kind: string; file: string; dur: number; orient: string; captions: string[]; moments: [number, number, string][] }[] = [
-    { title: "Din studio: Levitate", kind: "studio", file: "studio-levitate", dur: 60, orient: "landscape",
-      captions: ["Așa s-a născut Levitate", "Levitate pe repeat, cine mai e?", "Din studio, fără filtre #AntoniaLevitate"],
-      moments: [[10, 24, "Prima trecere"], [28, 44, "Refrenul în cabină"], [48, 58, "Ultima repriză"]] },
-    { title: "Backstage la GalaXia", kind: "bts", file: "backstage", dur: 45, orient: "portrait",
-      captions: ["Ce nu se vede de pe scenă", "Backstage cu Antonia 🔥", "Cele cinci minute dinainte #AntoniaLevitate"],
-      moments: [[4, 18, "Pregătirea"], [26, 42, "Drumul spre scenă"]] },
-  ];
-  return OLD.filter((o) => hasVideo(o.file));
+  return { material };
 }
 
 export async function seedCore(db: Db) {
@@ -97,7 +84,7 @@ export async function seedCore(db: Db) {
     // local files (not in git); words / reframe / energy are precomputed next to them (kits.assets).
     const SOUND = "https://www.tiktok.com/search?q=Antonia%20Levitate";
     const lyricsOld = ["♪ Levitate · Gran Error x Antonia"];
-    const { material, missingLong } = materialOnThisMachine();
+    const { material } = materialOnThisMachine();
     for (const k of material) {
       const kit = (await t.one<{ id: number }>(
         `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
@@ -110,22 +97,6 @@ export async function seedCore(db: Db) {
       for (const m of k.moments) {
         await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort,kind,why,score,layout) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
           [kit.id, m.start, m.end, m.label, m.lyric, sort++, m.kind, m.why, m.score, m.layout]);
-      }
-    }
-    if (missingLong) {
-      // a long source is not on this machine: keep the placeholder material that ships in git
-      for (const k of placeholderKits()) {
-        const kit = (await t.one<{ id: number }>(
-          `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
-                             kind,duration_s,orientation,sound_url,hashtag,poster_url)
-           values ($1,$2,$3,$3,$4,$5::jsonb,$6::jsonb,'approved',$7,$8,$9,$10,'#AntoniaLevitate',$11) returning id`,
-          [artist.id, song.id, k.title, `/material/${k.file}.mp4`, JSON.stringify(k.captions), JSON.stringify(lyricsOld),
-            k.kind, k.dur, k.orient, SOUND, `/material/${k.file}.jpg`],
-        ))!;
-        let sort = 0;
-        for (const [st, en, label] of k.moments) {
-          await t.query("insert into kit_moments (kit_id,start_s,end_s,label,sort) values ($1,$2,$3,$4,$5)", [kit.id, st, en, label, sort++]);
-        }
       }
     }
 

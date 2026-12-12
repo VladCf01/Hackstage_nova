@@ -19,7 +19,7 @@ import { balance, fastForward, pendingPoints } from "../src/lib/points";
 import { addConcertTickets, redeem, updateRewardStaff } from "../src/lib/rewards";
 import { buildDashboard, rewardEconomy } from "../src/lib/dashboard";
 import { createDb } from "../src/db";
-import { materialOnThisMachine, placeholderKits, seedCore } from "../src/db/seed";
+import { materialOnThisMachine, seedCore } from "../src/db/seed";
 import { hasActiveTier, payTier } from "../src/lib/tiers";
 import { applyViewReading } from "../src/lib/views";
 
@@ -44,8 +44,32 @@ async function newFan(db: Db, phone: string, name: string) {
   return fan;
 }
 
+/** Test kits: copies of the first kit, title starting with this. Only the test database gets them, never the app. */
+const TEST_KIT = "Test kit ";
+
+/**
+ * The steps need three kits. The app seeds only the material whose video is on this machine (one to three kits),
+ * so the test tops up with copies of the first kit, moments included.
+ */
+async function topUpKits(db: Db, need = 3) {
+  const have = await db.query<{ id: number }>("select id from kits where status='approved' order by id");
+  for (let i = have.length; i < need; i++) {
+    const k = await q<{ id: number }>(db,
+      `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
+                         kind,duration_s,orientation,sound_url,hashtag,poster_url,assets)
+       select artist_id,song_id,$2,$2,video_url,caption_options,lyric_options,status,
+              kind,duration_s,orientation,sound_url,hashtag,poster_url,assets from kits where id=$1 returning id`,
+      [have[0].id, `${TEST_KIT}${i + 1}`]);
+    await db.query(
+      `insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort,kind,why,score,layout)
+       select $2,start_s,end_s,label,lyric,sort,kind,why,score,layout from kit_moments where kit_id=$1`,
+      [have[0].id, k.id]);
+  }
+}
+
 export async function runLoop(db: Db) {
   const antonia = await q<{ id: number }>(db, "select id from artists where slug='antonia'");
+  await topUpKits(db);
   const kits = await db.query<{ id: number }>("select id from kits where status='approved' order by id");
   /** Submits through the real flow: connected TikTok account, a freshly issued caption code, a valid 10 s range. */
   const submit = async (fanId: number, kitId: number, url: string, poolId?: number) => {
@@ -570,15 +594,16 @@ export async function runLoop(db: Db) {
   assert.equal((await q<{ n: number }>(db, "select count(*)::int n from caption_codes where fan_id=$1 and clip_id is null", [mf.id])).n, 2);
   // The material depends on which source videos are on this machine (seed.ts: materialOnThisMachine).
   const here = materialOnThisMachine();
-  const plan = [
-    ...here.material.map((k) => ({ kind: k.kind, n: k.moments.length })),
-    ...(here.missingLong ? placeholderKits().map((k) => ({ kind: k.kind, n: k.moments.length })) : []),
-  ];
+  const plan = here.material.map((k) => ({ kind: k.kind, n: k.moments.length }));
   assert.ok(plan.some((k) => k.kind === "song"), "the music video (in git) is always seeded");
-  const kitList = await db.query<{ id: number; kind: string }>("select id, kind from kits where status='approved' order by id");
+  const seeded = "status='approved' and title not like $1";
+  const kitList = await db.query<{ id: number; kind: string }>(`select id, kind from kits where ${seeded} order by id`, [`${TEST_KIT}%`]);
   assert.deepEqual(kitList.map((k) => k.kind), plan.map((k) => k.kind));
   assert.deepEqual(
-    (await db.query<{ n: number }>("select count(*)::int n from kit_moments group by kit_id order by kit_id")).map((r) => r.n), plan.map((k) => k.n));
+    (await db.query<{ n: number }>(`select count(*)::int n from kit_moments m join kits k on k.id=m.kit_id where ${seeded} group by m.kit_id order by m.kit_id`, [`${TEST_KIT}%`])).map((r) => r.n),
+    plan.map((k) => k.n));
+  assert.equal(
+    (await q<{ n: number }>(db, "select count(*)::int n from kits where kind in ('studio','bts')")).n, 0, "no placeholder material is seeded");
   say(`codes ${c1.code} and ${c2.code} issued, ${c1.hashtag}, 3 suggestions; kits ${plan.map((k) => `${k.kind} (${k.n})`).join(", ")}`);
 
   step("Wrong code: someone else's code and an unknown one give CODE_INVALID; no connected account gives ACCOUNT_NOT_CONNECTED; another account's TikTok handle gives ACCOUNT_MISMATCH; foreign host gives BAD_URL");

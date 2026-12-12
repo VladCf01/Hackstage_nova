@@ -1,10 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Crown, Lock, PackageCheck, Ticket } from "lucide-react";
-import { api } from "@/lib/client";
+import { Check, ChevronLeft, ChevronRight, Crown, Lock, PackageCheck, Ticket } from "lucide-react";import { api } from "@/lib/client";
 import { Sheet } from "./Sheet";
 import { Progress } from "./Progress";
-import { btnGhost, btnPink, btnPrimary, Card, chipOff, chipOn, ErrorLine, SectionTitle, TierTag } from "./ui";
+import { btnGhost, btnPink, btnPrimary, ErrorLine } from "./ui";
 import { dateTime, errText, num, shortDay } from "./ro";
 import type { MemberData } from "./FanApp";
 import type { Act, Reward, RewardKind } from "./types";
@@ -107,7 +106,7 @@ function ChipRow({ chips, filter, onPick }: { chips: { id: Filter; label: string
             key={c.id}
             onClick={(e) => pick(c.id, e.currentTarget)}
             aria-pressed={filter === c.id}
-            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? chipOn : chipOff}`}
+            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? "bg-accent text-black" : "bg-panel text-foreground hover:bg-raise"}`}
           >
             {c.label} <span className={filter === c.id ? "text-black/60" : "text-dim"}>{c.n}</span>
           </button>
@@ -178,12 +177,14 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">Recompense</h1>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[14px] text-dim">Ai <b className="font-display text-[17px] text-foreground">{num(balance)}</b> puncte</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-end justify-between gap-3">
+          <p className="font-display text-[30px] font-extrabold leading-none tabular-nums">
+            {num(balance)}<span className="ml-1.5 text-[14px] font-semibold text-dim">puncte</span>
+          </p>
           {redemptions.length > 0 && (
-            <button onClick={() => setCodesOpen(true)} className={`${btnGhost} !min-h-11 !px-3.5 !text-[14px]`}>
-              <Ticket size={16} aria-hidden /> Codurile mele ({redemptions.length})
+            <button onClick={() => setCodesOpen(true)} className="flex min-h-10 items-center gap-1.5 rounded-full bg-panel px-3.5 text-[14px] font-semibold transition-colors duration-150 hover:bg-raise">
+              <Ticket size={16} aria-hidden className="text-accent" /> Coduri <span className="text-dim">{redemptions.length}</span>
             </button>
           )}
         </div>
@@ -199,70 +200,68 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
         const list = rewards.rewards.filter((r) => r.shelf === shelf && (filter !== "can" || canTake(r)));
         if (list.length === 0) return null;
         return (
-      <section key={shelf}>
-        <SectionTitle>{title}</SectionTitle>
-      <div className="flex flex-col gap-3">
-        {list.map((r) => {
-          const unlimited = r.stock_left === null;
-          const soldOut = !unlimited && (r.stock_left ?? 0) <= 0;
-          const locked = r.tier_only && !rewards.hasTier;
-          const missing = Math.max(0, r.cost_points - balance);
-          const taken = !!r.limitReached;
-          const can = !soldOut && !locked && !taken && missing === 0;
-          return (
-            <Card key={r.id} tone={locked ? "pink" : undefined} className={`!p-3.5 ${soldOut ? "opacity-60" : ""}`}>
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <h3 className="font-display text-[17px] font-extrabold leading-tight">{r.title}</h3>
-                  {r.event_date && <p className="mt-1 text-[13px] text-dim">{r.venue ? `${r.venue} · ` : ""}{shortDay(r.event_date)}</p>}
-                  {(r.tier_only || r.sponsor_name) && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      {r.tier_only && <TierTag>Doar membri</TierTag>}
-                      {r.sponsor_name && <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-dim">{r.sponsor_name}</span>}
+          <section key={shelf}>
+            <h2 className="text-[13px] font-semibold text-dim">{title}</h2>
+            <ul className="flex flex-col divide-y divide-line">
+              {list.map((r) => {
+                const unlimited = r.stock_left === null;
+                const soldOut = !unlimited && (r.stock_left ?? 0) <= 0;
+                const locked = r.tier_only && !rewards.hasTier;
+                const missing = Math.max(0, r.cost_points - balance);
+                const taken = !!r.limitReached;
+                const can = !soldOut && !locked && !taken && missing === 0;
+                // One quiet line under the title: place and date, sponsor, stock.
+                const meta = [
+                  r.event_date ? `${r.venue ? `${r.venue} · ` : ""}${shortDay(r.event_date)}` : null,
+                  r.sponsor_name,
+                  soldOut ? "Epuizat" : unlimited ? null : `${num(r.stock_left)} ${r.stock_left === 1 ? "rămasă" : "rămase"}`,
+                ].filter(Boolean).join(" · ");
+                return (
+                  <li key={r.id} className={`flex flex-col gap-3 py-4 ${soldOut ? "opacity-50" : ""}`}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <h3 className="flex items-center gap-1.5 text-[16px] font-semibold leading-snug">
+                          {r.tier_only && <Lock size={14} aria-label="Doar membri" className="shrink-0 text-pink" />}
+                          {r.title}
+                        </h3>
+                        {meta && <p className="mt-0.5 text-[13px] text-dim">{meta}</p>}
+                      </div>
+                      <p className="shrink-0 pt-0.5 font-display text-[17px] font-extrabold leading-none tabular-nums text-accent">{num(r.cost_points)}</p>
                     </div>
-                  )}
-                </div>
-                <p className="shrink-0 text-right font-display text-[20px] font-extrabold leading-none text-accent">
-                  {num(r.cost_points)}
-                  <span className="ml-1 text-[12px] font-semibold text-dim">pct</span>
-                </p>
-              </div>
-              {!soldOut && !locked && !taken && (
-                <div className="mt-3"><Progress value={balance} max={r.cost_points} label="Cât ai din cât costă" /></div>
-              )}
-              <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
-                <p className="text-[13px] text-dim">
-                  {soldOut ? <b className="text-foreground">Epuizat</b> : unlimited ? null : <>{num(r.stock_left)} {r.stock_left === 1 ? "rămasă" : "rămase"}</>}
-                </p>
-                {locked && !soldOut && (
-                  <button onClick={goPass} className={`${btnPink} !min-h-11 !px-4 !text-[14px]`}><Lock size={16} aria-hidden /> Deblochează</button>
-                )}
-                {!locked && !soldOut && !taken && missing > 0 && <p className="text-[13px] font-semibold text-foreground">încă {num(missing)}</p>}
-                {taken && <p className="text-[14px] font-semibold text-foreground">Luată</p>}
-                {can && (
-                  <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} fan-shine !min-h-11 !px-4 !text-[14px]`}>Ia recompensa</button>
-                )}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-      </section>
+                    {/* How close you are, only while you're still short. */}
+                    {!soldOut && !locked && !taken && missing > 0 && (
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1"><Progress value={balance} max={r.cost_points} label="Cât ai din cât costă" /></div>
+                        <span className="shrink-0 text-[13px] tabular-nums text-dim">încă {num(missing)}</span>
+                      </div>
+                    )}
+                    {locked && !soldOut && (
+                      <button onClick={goPass} className={`${btnPink} !min-h-10 self-start !px-4 !text-[14px]`}>Deblochează</button>
+                    )}
+                    {taken && <p className="flex items-center gap-1.5 text-[14px] text-dim"><Check size={16} aria-hidden className="text-accent" /> Luată</p>}
+                    {can && (
+                      <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} !min-h-10 self-start !px-4 !text-[14px]`}>Ia recompensa</button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         );
       })}
 
       <Sheet open={codesOpen} onClose={() => setCodesOpen(false)} title="Codurile mele">
-        <div className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y divide-line">
           {redemptions.map((d) => (
-            <Card key={d.id}>
+            <li key={d.id} className="py-3.5 first:pt-0">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[15px] font-semibold leading-snug">{d.reward_title}</p>
-                <p className="shrink-0 font-display text-[20px] font-extrabold tracking-[.12em] text-accent">{d.code}</p>
+                <p className="shrink-0 select-all font-display text-[18px] font-extrabold tracking-[.12em] text-accent">{d.code}</p>
               </div>
-              <p className="mt-1.5 text-[13px] text-dim">{STATUS[d.status] ?? d.status} · −{num(d.points_spent)} puncte · {dateTime(d.created_at)}</p>
-            </Card>
+              <p className="mt-0.5 text-[13px] text-dim">{STATUS[d.status] ?? d.status} · −{num(d.points_spent)} · {dateTime(d.created_at)}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </Sheet>
 
       <Sheet open={!!sel} onClose={close} title={result ? "Gata, e a ta" : "Confirmă"}>
@@ -272,7 +271,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
               <h3 className="font-display text-[20px] font-bold leading-tight">{sel.title}</h3>
               {sel.description && sel.description !== sel.title && <p className="mt-1.5 text-[14px] text-dim">{sel.description}</p>}
             </div>
-            <dl className="divide-y divide-line rounded-xl border border-line bg-black text-[15px]">
+            <dl className="divide-y divide-line rounded-3xl bg-panel text-[15px]">
               <div className="flex justify-between px-4 py-3"><dt className="text-dim">Costă</dt><dd className="font-display font-bold">{num(sel.cost_points)} puncte</dd></div>
               <div className="flex justify-between px-4 py-3"><dt className="text-dim">Ai acum</dt><dd className="font-display font-bold">{num(balance)}</dd></div>
               <div className="flex justify-between px-4 py-3"><dt className="text-dim">Rămâi cu</dt><dd className="font-display font-bold text-accent">{num(balance - sel.cost_points)}</dd></div>
@@ -287,8 +286,8 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
         {result && (
           <div className="flex flex-col gap-5">
             <p className="flex items-center gap-2 text-[15px] text-dim"><Check size={18} aria-hidden className="text-accent" /> {result.title}</p>
-            <div className="rounded-3xl border border-accent bg-tint px-4 py-8 text-center">
-              <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Codul tău</p>
+            <div className="rounded-3xl bg-panel px-4 py-8 text-center">
+              <p className="text-[13px] text-dim">Codul tău</p>
               <p className="mt-3 font-display text-[52px] font-extrabold leading-none tracking-[.14em] text-accent">{result.code}</p>
             </div>
             {result.member ? (
