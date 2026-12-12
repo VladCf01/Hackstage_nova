@@ -7,6 +7,11 @@ export function Leaderboard({ data }: { data: MemberData }) {
   const { me, extras, leaderboard } = data;
   const inList = leaderboard.some((r) => r.fanId === me.fan.id);
   return (
+    <>
+    {/* The header shows the balance (after rewards); the ranking counts confirmed points earned, so say so. */}
+    <p className="border-b border-line px-5 py-3 text-[13px] leading-snug text-dim">
+      După punctele câștigate. Recompensele luate nu te coboară în clasament.
+    </p>
     <ol className="divide-y divide-line">
       {leaderboard.map((r) => {
         const you = r.fanId === me.fan.id;
@@ -29,5 +34,6 @@ export function Leaderboard({ data }: { data: MemberData }) {
         </li>
       )}
     </ol>
+    </>
   );
 }
