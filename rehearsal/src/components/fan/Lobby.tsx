@@ -64,7 +64,7 @@ function Inner() {
             <span><b className="font-display text-[14px] font-semibold text-foreground">{num(data.me.balance)}</b> pct</span>
           </button>
         ) : data ? (
-          <Link href="/antonia" className="-mr-2 flex min-h-11 items-center px-2 hover:text-foreground">Intră</Link>
+          <Link href="/antonia" className="-mr-2 flex min-h-11 items-center px-2 hover:text-foreground">Intră în cont</Link>
         ) : null}
       </div>
 
