@@ -156,13 +156,19 @@ export default function StaffPage() {
         {queue?.kits.length ? (
           <table className="w-full">
             <tbody>
-              {queue.kits.map((k: any) => (
-                <tr key={k.id} className="border-t border-line">
-                  <td className={td}>{k.title}</td>
-                  <td className={`${td} text-dim`}>{k.hook_label}</td>
-                  <td className={td}><button className={btnAccent} onClick={() => act(() => api(`/api/staff/kits/${k.id}/approve`, "POST", {}))}>Approve</button></td>
-                </tr>
-              ))}
+              {queue.kits.map((k: any) => {
+                const moments: any[] = (data?.material?.kits ?? []).find((x: any) => x.id === k.id)?.moments ?? [];
+                return (
+                  <tr key={k.id} className="border-t border-line">
+                    <td className={td}>
+                      <p>{k.source === "ai" && <span className="mr-1 bg-accent px-1 font-semibold text-black">AI</span>}{k.title} <span className="text-dim">{moments.length} momente</span></p>
+                      {k.source === "ai" && <p className="mt-0.5 text-dim">Ales de AI. Scoate ce nu se potrivește cu artistul, apoi aprobă: fanii văd doar ce rămâne.</p>}
+                      <MomentRows moments={moments} act={act} />
+                    </td>
+                    <td className={`${td} w-24`}><button className={btnAccent} disabled={moments.length === 0} onClick={() => act(() => api(`/api/staff/kits/${k.id}/approve`, "POST", {}))}>Approve</button></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         ) : (
@@ -423,6 +429,93 @@ function Reach({ clips, totals }: { clips: any[]; totals: any }) {
   );
 }
 
+/** Import the AI clipper's manifest.json (ai-clipper/) as a pending kit; the team then reviews the moments and approves. */
+function AiImport({ act }: { act: <T>(fn: () => Promise<T>) => Promise<T | undefined> }) {
+  const [file, setFile] = useState<{ name: string; text: string; info: string } | null>(null);
+  const [videoUrl, setVideoUrl] = useState("/material/dabravo-82.mp4");
+  const [orientation, setOrientation] = useState("landscape");
+  const [video, setVideo] = useState<"checking" | "ok" | "missing" | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  // Tell the team before the demo if the source video is not in public/material yet (it is not in git).
+  useEffect(() => {
+    const url = videoUrl.trim();
+    if (!url) return;
+    let live = true;
+    const t = setTimeout(() => {
+      setVideo("checking");
+      fetch(url, { method: "HEAD" }).then((r) => live && setVideo(r.ok ? "ok" : "missing"), () => live && setVideo("missing"));
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [videoUrl]);
+
+  async function pick(f: File | undefined) {
+    setDone(null);
+    if (!f) return setFile(null);
+    const text = await f.text();
+    let info: string;
+    try {
+      const j = JSON.parse(text);
+      const list = Array.isArray(j.clips) ? j.clips : Array.isArray(j.moments) ? j.moments : null;
+      info = list ? `${j.source?.title ?? "fără titlu"}: ${list.length} momente${j.source?.duration_s ? `, sursă ${Math.round(j.source.duration_s / 60)} min` : ""}` : "nu are clips/moments";
+    } catch {
+      info = "nu e JSON valid";
+    }
+    setFile({ name: f.name, text, info });
+  }
+
+  return (
+    <form className="flex flex-col gap-2 border border-dashed border-accent/50 p-3" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!file) return;
+      const r = await act(() => api<{ kit: { id: number; title: string }; moments: number }>("/api/staff/kits/import", "POST", { artistSlug: ARTIST, manifest: file.text, videoUrl, orientation }));
+      if (r) setDone(`Importat: „${r.kit.title}”, ${r.moments} momente, în așteptare. Verifică momentele la Approval queue → Pending kits, apoi Approve.`);
+    }}>
+      <p className="font-semibold text-accent">Import din AI clipper</p>
+      <p className="text-dim">Fișierul manifest.json scos de ai-clipper (sau moments-*.json). Momentele intră în așteptare, cu scorul și motivul AI-ului, până le aprobi.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="file" accept=".json,application/json" aria-label="Manifest AI" className="text-xs file:mr-2 file:border file:border-line file:bg-panel file:px-2 file:py-1 file:text-xs file:text-foreground" onChange={(e) => pick(e.target.files?.[0])} />
+        <input className={`${input} w-56`} aria-label="Video sursă" placeholder="/material/sursa.mp4" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />
+        <select className={input} aria-label="Orientare sursă" value={orientation} onChange={(e) => setOrientation(e.target.value)}>
+          <option value="landscape">orizontal</option><option value="portrait">vertical</option>
+        </select>
+        <button className={btnAccent} disabled={!file || !videoUrl.trim()}>Importă</button>
+      </div>
+      {file && <p>{file.name}: <span className="text-dim">{file.info}</span></p>}
+      {videoUrl.trim() && video === "ok" && <p className="text-accent">Video sursă găsit.</p>}
+      {videoUrl.trim() && video === "missing" && <p className="text-yellow-400">Video sursă lipsă la {videoUrl.trim()}. Pune fișierul în rehearsal/public/material/ (nu în git), altfel fanii nu au din ce tăia.</p>}
+      {done && <p className="text-accent">{done}</p>}
+    </form>
+  );
+}
+
+/** A kit's moments; AI-picked ones show the AI's score and reason so the team can drop the ones that don't fit. */
+function MomentRows({ moments, act }: { moments: any[]; act: <T>(fn: () => Promise<T>) => Promise<T | undefined> }) {
+  return (
+    <table className="mt-1"><tbody>
+      {moments.map((mo: any) => (
+        <tr key={mo.id} className="border-t border-line/50">
+          <td className="whitespace-nowrap py-1 pr-4 align-top text-dim">{fmtS(mo.start_s)}–{fmtS(mo.end_s)}</td>
+          <td className="py-1 pr-4 align-top">
+            {mo.label}
+            {mo.ai_why && <p className="mt-0.5 text-dim">AI: {mo.ai_why}</p>}
+          </td>
+          <td className="py-1 pr-4 align-top text-dim">{mo.lyric}</td>
+          <td className="whitespace-nowrap py-1 pr-4 align-top">{mo.ai_score != null && <span className="border border-accent/60 px-1 text-accent">AI {Math.round(mo.ai_score * 100)}</span>}</td>
+          <td className="py-1 align-top"><button className={btn} onClick={() => act(() => api(`/api/staff/moments/${mo.id}`, "DELETE", {}))}>Șterge</button></td>
+        </tr>
+      ))}
+    </tbody></table>
+  );
+}
+
+/** 672.32 -> "11:12" (long sources: AI moments sit deep in an hour-long video). */
+const fmtS = (s: number) => {
+  const t = Math.round(Number(s));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
 function MaterialAdmin({ kits, act }: { kits: any[]; act: <T>(fn: () => Promise<T>) => Promise<T | undefined> }) {
   const [f, setF] = useState({ title: "", kind: "concert", videoUrl: "", durationS: "", orientation: "landscape", soundUrl: "", hashtag: "#AntoniaLevitate", posterUrl: "" });
   const [m, setM] = useState({ kitId: "", startS: "", endS: "", label: "", lyric: "" });
@@ -430,17 +523,11 @@ function MaterialAdmin({ kits, act }: { kits: any[]; act: <T>(fn: () => Promise<
   const kitId = kits.some((k) => String(k.id) === m.kitId) ? m.kitId : String(kits[0]?.id ?? "");
   return (
     <div className="flex flex-col gap-4">
+      <AiImport act={act} />
       {kits.map((k) => (
-        <div key={k.id} className="border-t border-line pt-2 first:border-0 first:pt-0">
-          <p>{k.title} <span className="text-dim">#{k.id}, {k.kind}, {k.orientation === "portrait" ? "vertical" : "orizontal"}, {k.duration_s ?? "?"} s, {k.hashtag}, {k.status}</span></p>
-          <table className="mt-1"><tbody>
-            {k.moments.map((mo: any) => (
-              <tr key={mo.id}>
-                <td className="pr-4 text-dim">{mo.start_s}–{mo.end_s} s</td><td className="pr-4">{mo.label}</td><td className="pr-4 text-dim">{mo.lyric}</td>
-                <td><button className={btn} onClick={() => act(() => api(`/api/staff/moments/${mo.id}`, "DELETE", {}))}>Șterge</button></td>
-              </tr>
-            ))}
-          </tbody></table>
+        <div key={k.id} className="border-t border-line pt-2">
+          <p>{k.source === "ai" && <span className="mr-1 bg-accent px-1 font-semibold text-black">AI</span>}{k.title} <span className="text-dim">#{k.id}, {k.kind}, {k.orientation === "portrait" ? "vertical" : "orizontal"}, {k.duration_s ?? "?"} s, {k.hashtag}, {k.status}</span></p>
+          <MomentRows moments={k.moments} act={act} />
         </div>
       ))}
       <form className="flex flex-wrap items-center gap-2 border-t border-line pt-3" onSubmit={async (e) => {
