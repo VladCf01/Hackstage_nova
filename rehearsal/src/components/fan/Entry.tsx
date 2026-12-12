@@ -90,7 +90,7 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
         <AccountSteps
           onBack={() => setStep("landing")}
           onDone={join}
-          doneLabel="Intru în cameră"
+          doneLabel="Intră în cameră"
           busyLabel="Te băgăm în cameră..."
         />
       )}
