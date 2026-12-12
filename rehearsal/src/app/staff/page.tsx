@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState, type ReactNode } from "react";
 import { api, fmt, usePoll, when } from "@/lib/client";
+import { ClipPreview } from "./ClipPreview";
 
 const ARTIST = "antonia";
 
@@ -65,6 +66,7 @@ export default function StaffPage() {
   const [ffFan, setFfFan] = useState("all");
   const [partyRes, setPartyRes] = useState<string | null>(null);
   const [simRes, setSimRes] = useState<any>(null);
+  const [previewId, setPreviewId] = useState<number | null>(null);
 
   /** Runs an action; shows an error in the top bar; always refreshes. */
   async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
@@ -137,6 +139,7 @@ export default function StaffPage() {
                   <td className={td}>{when(c.submitted_at)}</td>
                   <td className={td}>{c.disclosed ? "yes" : "no"}</td>
                   <td className={`${td} whitespace-nowrap`}>
+                    <button className={btn} onClick={() => setPreviewId(c.id)}>Preview</button>{" "}
                     <button className={btnAccent} onClick={() => act(() => api(`/api/staff/clips/${c.id}/approve`, "POST", {}))}>Approve</button>{" "}
                     <button className={btn} onClick={() => act(() => api(`/api/staff/clips/${c.id}/reject`, "POST", {}))}>Reject</button>
                   </td>
@@ -337,6 +340,23 @@ export default function StaffPage() {
           </div>
         )}
       </Section>
+
+      {(() => {
+        // The clip is looked up on every poll: approved/rejected elsewhere, it leaves the queue and the preview closes.
+        const pc = previewId === null ? undefined : queue?.clips.find((c: any) => c.id === previewId);
+        if (!pc) return null;
+        const kit = (data?.material?.kits ?? []).find((k: any) => k.id === pc.kit_id);
+        return (
+          <ClipPreview
+            clip={pc}
+            kit={kit}
+            error={msg}
+            onClose={() => setPreviewId(null)}
+            onApprove={() => act(() => api(`/api/staff/clips/${pc.id}/approve`, "POST", {}))}
+            onReject={() => act(() => api(`/api/staff/clips/${pc.id}/reject`, "POST", {}))}
+          />
+        );
+      })()}
 
       <Section title="9. Reset demo">
         <div className="flex flex-wrap gap-2">
