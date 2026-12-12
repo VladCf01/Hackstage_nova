@@ -236,7 +236,7 @@ export async function seedDemo(db: Db) {
     const [name, city] = FANS[i];
     const handle = name.toLowerCase().normalize("NFD").replace(/[^a-z]+/g, "_");
     const fan = await createFan(db, {
-      phone: `+4070000${String(1000 + i)}`, name, city, age: 16 + ((i * 7) % 20), tiktokHandle: `@${handle}`, isSeed: true,
+      phone: `+4070000${String(1000 + i)}`, name, city, age: 18 + ((i * 7) % 20), tiktokHandle: `@${handle}`, isSeed: true,
     });
     await joinArtist(db, fan.id, antonia.id);
     // a connected (mocked) TikTok account: Andrei's is the demo login's, the rest are the seed handles on their posts
