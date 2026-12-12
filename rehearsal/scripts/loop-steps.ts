@@ -6,7 +6,7 @@ import { approveClip, submitClip } from "../src/lib/clips";
 import {
   connectAccount, disconnectAccount, issueCaptionCode, listAccounts, potentialViews, setCodeStatus, simulateViews, viewsAt,
 } from "../src/lib/material";
-import { roomInfo, fanExtras } from "../src/lib/fan-extras";
+import { roomInfo, fanExtras, phoneCheck } from "../src/lib/fan-extras";
 import { revealPresale } from "../src/lib/presale";
 import { closePoll, createPoll, roomPoll, staffPolls, vote } from "../src/lib/polls";
 import { answerQuestion, askQuestion, endQa, roomQa, staffQa, startQa, upvote } from "../src/lib/qa";
@@ -680,6 +680,24 @@ export async function runLoop(db: Db) {
   assert.equal(again1.simDay, 37);
   assert.equal(await code(simulateViews(db, 0)), "BAD_REQUEST");
   say("day 36: stage 28 confirmed, fast/slow fans have pending 0; day 37 reads nothing");
+
+  step("Phone formats: 0722 333 444, +40 722-333-444, 0040722333444 and 0722.333.444 are one fan, saved as +40722333444; phone-check agrees; a fan saved earlier as 0733111222 still logs in; a junk age is left empty");
+  assert.equal(await code(phoneCheck(db, "0722 333 444", "9999")), "INVALID_CODE");
+  assert.deepEqual(await phoneCheck(db, "0722 333 444", "0000"), { exists: false });
+  const phoneFan = await loginFan(db, { phone: "0722 333 444", code: "0000", name: "Format Fan", age: 999 });
+  assert.equal(phoneFan.created, true);
+  assert.equal(phoneFan.fan.phone, "+40722333444");
+  assert.equal(phoneFan.fan.age, null);
+  for (const p of ["+40722333444", "+40 722-333-444", "0040722333444", "0722.333.444", "40722333444"]) {
+    assert.deepEqual(await phoneCheck(db, p, "0000"), { exists: true });
+    const again = await loginFan(db, { phone: p, code: "0000" });
+    assert.deepEqual([again.created, again.fan.id], [false, phoneFan.fan.id]);
+  }
+  const legacy = (await db.query<{ id: number }>("insert into fans (phone, name) values ('0733111222', 'Old Format') returning id"))[0];
+  assert.deepEqual(await phoneCheck(db, "0733 111 222", "0000"), { exists: true });
+  const oldFan = await loginFan(db, { phone: "0733 111 222", code: "0000" });
+  assert.deepEqual([oldFan.created, oldFan.fan.id], [false, legacy.id]);
+  say(`fan ${phoneFan.fan.id} reached by 6 spellings; legacy fan ${legacy.id} found by its old spelling`);
 
   console.log(`\nALL ${n} STEPS PASSED`);
 }
