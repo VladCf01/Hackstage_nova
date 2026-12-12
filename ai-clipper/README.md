@@ -2,9 +2,7 @@
 
 Din un video lung (podcast, concert, videoclip) face clipuri verticale 9:16 (720×1280) cu subtitrări karaoke arse în video. Pentru fiecare clip scrie un `manifest.json` cu start/end față de video-ul original, etichetă, motivul alegerii și un scor. Asta e partea „AI moments + auto captions” din Clip Studio.
 
-Totul rulează local, gratis, fără chei API.
-
-> **Important: pasul 3 (alegerea momentelor) nu e încă automat.** Download-ul, transcrierea, detecția fețelor și randarea sunt scripturi. Momentele le alege acum un agent AI (Claude, în Claude Code) sau un om, pe baza transcrierii și a foii de analiză, și le scrie în `moments-<slug>.json`. Pasul automat (Claude API → JSON) e descris mai jos, la „Ce lipsește”.
+Download-ul, transcrierea, încadrarea și randarea rulează local, gratis. Singurul pas care cheamă un API e alegerea momentelor (`pick_moments.py`, Claude), care costă ~$0.14 pe un podcast de o oră.
 
 ## Pipeline
 
@@ -13,8 +11,9 @@ Totul rulează local, gratis, fără chei API.
 | 1. Ingest | descarcă video din link (sau folosești un fișier local) | `yt-dlp` | `media/raw/<id>.h264.mp4` |
 | 2. Transcriere | text cu timp pe fiecare cuvânt | `mlx_whisper` (local) | `<id>.words.json` |
 | 2b. Analiză | foaie cu energie audio (LUFS) + replici repetate | `pipeline/analyze.py` | text în terminal |
-| 3. Momente | alege 7–60 s per moment, cu etichetă, motiv, scor | **agent AI / om** (vezi sus) | `moments-<slug>.json` |
+| 3. Momente | alege 7–60 s per moment, cu etichetă, motiv, scor | `pipeline/pick_moments.py` (Claude API) sau manual | `moments-<slug>.json` |
 | 4. Randare | taie 9:16, reîncadrează, arde subtitrările | `pipeline/make_clips.py` (ffmpeg + libass, OpenCV pentru `track`) | `*.mp4` + `*.ass` + `manifest.json` |
+| 5. Import în aplicație | manifest → SQL pentru `kits` + `kit_moments` | `pipeline/to_app_sql.py` | `import.sql` |
 
 ## Instalare (macOS, Apple Silicon)
 
@@ -48,12 +47,24 @@ mlx_whisper media/work/audio.wav --model mlx-community/whisper-large-v3-turbo --
 # 2b. foaia de analiză pentru alegerea momentelor
 python3 pipeline/analyze.py media/raw/<id>.h264.mp4 media/work/<id>.words.json > media/work/analysis.txt
 
-# 3. scrie media/work/moments-<slug>.json (agent AI / om; formatul e mai jos)
+# 3. momentele, automat cu Claude (cere ANTHROPIC_API_KEY; --media adaugă loudness, util la concerte)
+python3 pipeline/pick_moments.py media/work/<id>.words.json media/work/moments-<slug>.json \
+  --type podcast --title "<titlu>" --artist "<artist>" --youtube-id <id>
+#    (sau scrii fișierul de mână; formatul e mai jos)
 
 # 4. randare
 python3 pipeline/make_clips.py media/raw/<id>.h264.mp4 media/work/<id>.words.json \
   media/work/moments-<slug>.json media/clips-<slug> --layout track
+
+# 5. import în aplicație (SQL; video-ul sursă trebuie urcat întâi, apoi dai URL-ul lui)
+python3 pipeline/to_app_sql.py media/clips-<slug>/manifest.json --artist-slug antonia --song "Levitate" \
+  --video-url <URL video sursă> --words media/work/<id>.words.json > import.sql
+psql "$DATABASE_URL" -f import.sql
 ```
+
+**Alegerea automată a momentelor** (`pick_moments.py`): trimite transcrierea numerotată la Claude (`claude-sonnet-5-5` implicit, `--model` pentru altul) cu rubrica din playbook (refren/hype la muzică, replici citabile de 20–45 s la podcast). Primește înapoi JSON structurat: segmentele de început/sfârșit, primele/ultimele cuvinte (ca să taie cât mai aproape de început/sfârșit de propoziție; nu iese mereu perfect, verifică marginile), etichetă, motiv, scor și corecturi de cuvinte. Scriptul aliniază pe timpii cuvintelor, păstrează 7–60 s (taie la sfârșit de propoziție dacă depășește) și scrie `moments-<slug>.json`. Pe podcastul de 1 h: ~35 s, ~51k tokeni input + ~4k output, **~$0.14**. Exemplu real de output: `samples/antonia-dabravo/moments-auto-claude.json`. Rezultatul e o propunere: echipa artistului aprobă sau scoate momente în aplicație. Atenție: rubrica nu are încă reguli de brand safety, deci poate propune și subiecte sensibile (în exemplu: povești despre fani agresivi sau mesaje cu tentă sexuală). Filtrarea o face omul, la aprobare.
+
+**Importul** (`to_app_sql.py`): creează un `kit` (status `pending`, ca echipa să-l aprobe) cu momentele în `kit_moments`, sortate după scor, totul într-o tranzacție. `kind`: `podcast` → `bts`, `music_video` → `song` (sau `--kind`). `lyric` = începutul subtitrării, corectat, pe un rând. `why`/`score` nu au coloane, așa că apar ca comentarii în SQL. Testat pe schema reală din `rehearsal/src/db/schema.sql`; exemplu: `samples/antonia-dabravo/import-example.sql`.
 
 **Layout** (flag global sau `"layout"` per moment, care are prioritate):
 - `crop` (implicit): crop fix pe centru. Bun pentru videoclipuri și prim-planuri.
@@ -143,14 +154,19 @@ Față de `manifest.json` din `docs/superurzi/SUPERURZI-CLIPPING-PLAYBOOK.md` (F
 |---|---|---|
 | Download 1 h, 1080p (~500 MB) | ~5 min (depinde de net) | 0 |
 | Transcriere Whisper large-v3-turbo | 7 min 45 s | 0 |
-| Alegere momente (agent) | câteva minute | inclus în abonamentul Claude |
+| Alegere momente (`pick_moments.py`, Claude Sonnet 5.5) | ~35 s | ~$0.14 (măsurat: 51k tokeni input, 4k output) |
 | Randare 8 clipuri cu `track` | ~65–75 s | 0 |
 
 **În cloud (estimare, nemăsurat)**, pentru 1 h → 8–9 clipuri: transcriere API ~$0.15 + alegere momente cu Claude Sonnet 5.5 (~36k tokeni input + ~10k output) ~$0.17 + randare în sandbox ~$0.10 ≈ **$0.40 (~1,80 lei)**.
 
 ## Variabile de mediu / chei
 
-**Niciuna.** Vezi `.env.example`. Când se face pasul 3 automat, va fi nevoie de `ANTHROPIC_API_KEY`.
+| Variabilă | Pentru | Obligatorie |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | `pick_moments.py` (pasul 3 automat) | doar dacă folosești alegerea automată; restul pipeline-ului nu are nevoie de chei |
+| `DATABASE_URL` | doar pentru a rula `import.sql` cu `psql` | nu (scriptul doar scrie SQL) |
+
+Vezi `.env.example`. Nu pune chei în cod.
 
 ## Exemplu: `samples/antonia-dabravo/`
 
@@ -163,15 +179,17 @@ Sursă: *DA BRAVO! Podcast #82 cu Antonia* (`g_TOuKsXbRs`, 1 h, 1080p). Video-ul
 | `02-bad-cop.mp4` (31 s, 5.8 MB), `07-buna-seara-timisoara.mp4` (34 s, 7.8 MB) | **doar 2 din cele 8** clipuri randate, ca să nu umflăm repo-ul |
 | `moments-antonia-dabravo.json` | intrarea pasului 4 (momentele alese) |
 | `g_TOuKsXbRs.words.json` | transcrierea completă cu timpi pe cuvânt (Whisper brut) |
+| `moments-auto-claude.json` | 8 momente alese **automat** de `pick_moments.py` pe același podcast, pentru comparație cu cele alese manual. Se suprapun parțial (5 din 8 la primul test) și diferă puțin de la o rulare la alta: e o propunere pe care echipa o filtrează, nu o listă finală. |
+| `import-example.sql` | SQL-ul generat de `to_app_sql.py` pentru acest podcast |
 | `snap_moments_dabravo.py` | cum s-a generat fișierul de momente: aliniere pe timpii cuvintelor + corecturile Whisper. Momentele sunt scrise de mână în el, deci e un exemplu, nu un tool general. |
 
 **Drepturi:** material terț (© DA BRAVO! / Mihai Bobonete, Antonia), doar pentru demo intern HACKSTAGE. **Repo-ul trebuie să rămână privat.** Clipurile rămân în istoricul git chiar dacă sunt șterse ulterior. În produs, footage-ul vine uploadat de echipa artistului, nu descărcat de pe YouTube (descărcarea încalcă ToS-ul YouTube).
 
 ## Ce lipsește / următorii pași
 
-1. **Pasul 3 automat:** `analysis.txt` + transcrierea trimise la Claude API (`claude-sonnet-5-5`), cu răspuns structurat (JSON) în formatul `moments-<slug>.json` de mai sus. Asta e singura bucată care lipsește ca tool-ul să meargă de la link la clipuri fără om.
+1. **Coloane în aplicație pentru `why`/`score`** și `podcast` în `kits.kind`, ca echipa artistului să vadă de ce a ales AI-ul un moment.
 2. **Versuri oficiale:** forced alignment pe versurile de la label, ca subtitrările să nu mai aibă greșeli Whisper.
-3. **Import în aplicație:** un script care citește `manifest.json` și inserează `kits` + `kit_moments` (vezi tabelul de mapare), după ce se rezolvă `kind = podcast`.
+3. **Un singur buton:** pașii 1–5 legați într-o comandă / un job în cloud (Vercel Sandbox), pornit când echipa urcă un video.
 
 ## Documentație extinsă
 

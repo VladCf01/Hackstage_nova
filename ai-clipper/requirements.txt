@@ -4,3 +4,4 @@ yt-dlp[default]>=2026.12.6        # ingest from YouTube/TikTok/IG links (keep it
 mlx-whisper>=0.4                  # word-level transcription, Apple Silicon only; elsewhere use: openai-whisper
 opencv-python-headless>=4.10      # only for --layout track (face-tracked reframe)
 numpy
+anthropic>=2.0                    # only for pick_moments.py (step 3, automatic moments)
