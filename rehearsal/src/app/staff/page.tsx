@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { GlobalNav } from "@/components/global/GlobalNav";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, fmt, usePoll, when } from "@/lib/client";
 import { ClipPreview } from "./ClipPreview";
@@ -101,10 +102,12 @@ export default function StaffPage() {
   }
 
   return (
+    <>
+    <GlobalNav />
     <main className="mx-auto w-full max-w-7xl p-4 flex flex-col gap-4">
       <header className="flex items-baseline justify-between">
         <h1 className="text-base font-semibold">
-          Staff <span className="text-dim">/ {d?.artist?.name ?? ARTIST}</span> <a href="/label" className="ml-3 text-xs text-accent underline">Material pentru clipperi (Global) →</a>
+          Staff <span className="text-dim">/ {d?.artist?.name ?? ARTIST}</span>
         </h1>
         <span className="text-xs text-dim">
           {error ? <span className="text-red-400">{error}</span> : data ? "live, refreshes every 3 s" : "loading"}
@@ -367,6 +370,7 @@ export default function StaffPage() {
         </div>
       </Section>
     </main>
+    </>
   );
 }
 

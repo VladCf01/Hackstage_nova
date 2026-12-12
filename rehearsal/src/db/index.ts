@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import fs from "node:fs";
 import path from "node:path";
 import { seed } from "./seed";
+import { ensureStaffUsers } from "../lib/staffAuth";
 import { joinArtist } from "../lib/fans";
 import { SETTINGS_CACHE, stats } from "./shared";
 
@@ -56,6 +57,7 @@ export async function ensureSchema(db: Db) {
   const t = await db.one<{ t: string | null }>("select to_regclass('public.artists')::text as t");
   if (!t?.t) {
     await db.exec(fs.readFileSync(schemaPath(), "utf8"));
+    await ensureStaffUsers(db);
     return;
   }
   // songs.length_s (added with the party screen reading the song length from the server)
@@ -219,6 +221,8 @@ export async function ensureSchema(db: Db) {
       step text, pct real, message text, error text,
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now())`);
+  // Global staff accounts (zone /global, /label, /staff)
+  await ensureStaffUsers(db);
 }
 
 /** No dataDir = in-memory (tests). Applies schema.sql when tables are missing. Does not seed. */
@@ -237,7 +241,7 @@ const g = globalThis as unknown as { __superurziDb?: Promise<Db>; __superurziPoo
 
 // Bump when ensureSchema gains a step. A singleton opened by an older revision (a dev server that hot-reloaded)
 // runs the new steps once, instead of waiting for a restart.
-const SCHEMA_REV = 13;
+const SCHEMA_REV = 14;
 
 // Held for the length of a transaction: two instances starting at once (or a reset during a start) take turns.
 const BOOTSTRAP_LOCK = 7305130401;

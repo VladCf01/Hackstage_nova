@@ -7,6 +7,7 @@ import { btnGhost, btnPrimary, field } from "@/components/fan/ui";
 import { ClipCanvas } from "@/components/fan/ClipCanvas";
 import { useKitAssets } from "@/components/fan/kitAssets";
 import { wordsFromTimings } from "@/components/fan/captions";
+import { GlobalNav } from "@/components/global/GlobalNav";
 
 /**
  * Label zone (Global Records team): add long-form material by upload or link; the pipeline prepares it in the
@@ -49,6 +50,8 @@ export default function LabelPage() {
   const published = (data?.kits ?? []).filter((k) => k.status === "approved" && !jobKitIds.has(k.id));
 
   return (
+    <>
+    <GlobalNav />
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-5 py-8">
       <header className="flex flex-col gap-1">
         <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Global Records · Antonia</p>
@@ -85,6 +88,7 @@ export default function LabelPage() {
         </section>
       )}
     </main>
+    </>
   );
 }
 
