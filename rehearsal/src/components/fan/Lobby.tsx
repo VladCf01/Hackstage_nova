@@ -90,7 +90,7 @@ function Inner() {
         ) : null}
       </div>
 
-      <h1 className="mt-5 font-display text-[36px] font-extrabold leading-[1.08]">Alege o <span className="text-accent">cameră</span></h1>
+      <h1 className="mt-5 font-display text-[36px] font-extrabold leading-[1.08]">Alege <span className="text-accent">artistul</span></h1>
 
       {!data ? (
         <p className={`mt-10 font-display text-[15px] font-semibold uppercase tracking-wide ${error ? "text-red-300" : "text-dim fan-pulse"}`}>
