@@ -1,10 +1,12 @@
 /** In-browser export of a vertical clip: the source video's cropped frames + text on a 720x1280 canvas,
  * recorded in real time together with the video's audio. Same-origin media only (a cross-origin file would taint the canvas). */
 
-import { drawCaptions, type CapWord, type CaptionStyleId } from "./captions";
+import { CW, drawCaptions, type CapWord, type CaptionStyleId } from "./captions";
+import { centreAt, shotAt, type ReframePlan } from "./kitAssets";
 
-export const OUT_W = 720;
-export const OUT_H = 1280;
+// 1080p vertical: the sources are 1080p, so the exported clip keeps that quality for posting.
+export const OUT_W = 1080;
+export const OUT_H = 1920;
 // Where the text sits, as fractions of the frame. The preview (Cutter.tsx) uses the same numbers.
 export const TEXT = { fontW: 0.064, topY: 0.22, lyricY: 0.78, maxW: 0.84, lineH: 1.2 };
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -20,6 +22,9 @@ export interface ExportSpec {
   /** styled captions (replace the plain lyric line); words are relative to startS */
   captionStyle?: CaptionStyleId | null;
   captionWords?: CapWord[];
+  /** automatic framing from the pipeline (face crop / pan / blur per shot); used when autoFrame is on */
+  reframe?: ReframePlan | null;
+  autoFrame?: boolean;
 }
 export interface ExportResult { blob: Blob; mime: string; ext: "mp4" | "webm" }
 
@@ -59,18 +64,49 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, cyFrac: number) {
   ctx.shadowColor = "transparent";
 }
 
-/** Draws the video "cover"-cropped into the frame, the way CSS object-fit: cover + object-position does. */
-export function drawFrame(
-  ctx: CanvasRenderingContext2D, v: HTMLVideoElement,
-  spec: Pick<ExportSpec, "posX" | "topText" | "lyricText" | "captionStyle" | "captionWords"> & { startS?: number },
-) {
+let blurBuf: HTMLCanvasElement | null = null;
+/** A cheap, cross-browser blur: draw tiny, scale up smoothed (canvas filter support varies). */
+function drawBlurred(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, vw: number, vh: number) {
+  if (!blurBuf) { blurBuf = document.createElement("canvas"); blurBuf.width = 36; blurBuf.height = 64; }
+  const b = blurBuf.getContext("2d")!;
+  const s = Math.max(36 / vw, 64 / vh);
+  b.drawImage(v, (36 - vw * s) / 2, (64 - vh * s) / 2, vw * s, vh * s);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(blurBuf, 0, 0, OUT_W, OUT_H);
+  ctx.restore();
+}
+
+type FrameSpec = Pick<ExportSpec, "posX" | "topText" | "lyricText" | "captionStyle" | "captionWords" | "reframe" | "autoFrame"> & { startS?: number };
+
+/**
+ * One output frame at OUT_W x OUT_H (the caller may scale the context for a smaller preview):
+ * the video framed for 9:16, then the fan's text and the styled captions on top.
+ * Framing: with the pipeline's plan (autoFrame) it follows ai-clipper's --layout track: crop on the face of the shot,
+ * pan when the face moves, full frame over a blurred copy on wide shots. Otherwise a manual cover-crop at posX.
+ */
+export function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, spec: FrameSpec) {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, OUT_W, OUT_H);
   const vw = v.videoWidth, vh = v.videoHeight;
   if (vw && vh) {
-    const s = Math.max(OUT_W / vw, OUT_H / vh);
-    const dw = vw * s, dh = vh * s;
-    ctx.drawImage(v, (OUT_W - dw) * (spec.posX / 100), (OUT_H - dh) / 2, dw, dh);
+    const shot = spec.autoFrame && spec.reframe ? shotAt(spec.reframe, v.currentTime) : null;
+    if (shot && shot.mode === "blur") {
+      drawBlurred(ctx, v, vw, vh);
+      const h = (vh * OUT_W) / vw;
+      ctx.drawImage(v, 0, (OUT_H - h) / 2, OUT_W, h);
+    } else if (shot) {
+      const s = OUT_H / vh, sw = vw * s;
+      const cx = centreAt(shot, v.currentTime) ?? 0.5;
+      const x = Math.min(Math.max(cx * sw - OUT_W / 2, 0), sw - OUT_W);
+      ctx.drawImage(v, -x, 0, sw, OUT_H);
+    } else {
+      const s = Math.max(OUT_W / vw, OUT_H / vh);
+      const dw = vw * s, dh = vh * s;
+      ctx.drawImage(v, (OUT_W - dw) * (spec.posX / 100), (OUT_H - dh) / 2, dw, dh);
+    }
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -78,7 +114,10 @@ export function drawFrame(
   // the POV style draws the fan's text itself (in its white box), so the plain top line is skipped there
   if (style !== "06-pov-hook") drawText(ctx, spec.topText, TEXT.topY);
   if (style) {
+    ctx.save();
+    ctx.scale(OUT_W / CW, OUT_W / CW); // caption styles are specified on a 720x1280 canvas
     drawCaptions(ctx, style, spec.captionWords ?? [], v.currentTime - (spec.startS ?? 0), spec.topText);
+    ctx.restore();
   } else {
     drawText(ctx, spec.lyricText, TEXT.lyricY);
   }
@@ -158,7 +197,7 @@ export async function exportClip(
     ac.createMediaElementSource(v).connect(dest);
     dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
 
-    const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 6_000_000 });
+    const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14_000_000 });
     const chunks: BlobPart[] = [];
     rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
     const stopped = new Promise<void>((res, rej) => { rec.onstop = () => res(); rec.onerror = () => rej(new Error("REC")); });

@@ -42,15 +42,20 @@ function sampleWords(words: CapWord[]): { words: CapWord[]; loop: number } {
  * Style picker: one card per style the label approved, each playing the clip's own words in that style over the
  * kit poster, so the fan compares looks before choosing. Plus "Fără" (no styled captions).
  */
-export function CaptionPicker({ value, onChange, words, poster, hook, timed }: {
+export function CaptionPicker({ value, onChange, words, poster, hook, timed, allowed }: {
   value: CaptionStyleId | null; onChange: (s: CaptionStyleId | null) => void; words: CapWord[]; poster: string | null; hook: string;
+  /** the styles that fit this material (stylesForKind) */
+  allowed?: CaptionStyleId[];
   /** true when the words carry real timings (vs a lyric line spread evenly) */
   timed: boolean;
 }) {
   const refs = useRef<(HTMLCanvasElement | null)[]>([]);
   const sample = useMemo(() => sampleWords(words), [words]);
   // without words only the POV style (the fan's own text in a box) makes sense
-  const styles = useMemo(() => CAPTION_STYLES.filter((s) => words.length > 0 || !needsWords(s.id)), [words.length]);
+  const styles = useMemo(
+    () => CAPTION_STYLES.filter((s) => (!allowed || allowed.includes(s.id)) && (words.length > 0 || !needsWords(s.id))),
+    [words.length, allowed],
+  );
   useEffect(() => {
     const img = new Image();
     let ready = false;

@@ -30,6 +30,15 @@ export const CAPTION_STYLES: { id: CaptionStyleId; name: string; hint: string }[
   { id: "21-outline-accent", name: "Color", hint: "contur alb, galben, cyan" },
 ];
 
+/**
+ * Which styles fit which material. Podcasts get the quieter, readable ones (the karaoke the podcast clips were rendered
+ * with, minimal, typewriters, POV); music videos and concerts get the whole set, including the big animated words.
+ */
+const PODCAST_STYLES: CaptionStyleId[] = ["01-karaoke", "04-minimal", "07-typewriter", "15-typewriter-soft", "18-typewriter-letters", "06-pov-hook"];
+export function stylesForKind(kind: string | null | undefined): CaptionStyleId[] {
+  return kind === "podcast" ? PODCAST_STYLES : CAPTION_STYLES.map((s) => s.id);
+}
+
 /** A caption word, times in seconds relative to the clip start. */
 export interface CapWord { w: string; s: number; e: number }
 

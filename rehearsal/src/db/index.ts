@@ -4,7 +4,6 @@ import type { Pool } from "pg";
 import fs from "node:fs";
 import path from "node:path";
 import { seed } from "./seed";
-import { backfillCaptionWords } from "./captionWords";
 import { joinArtist } from "../lib/fans";
 import { SETTINGS_CACHE, stats } from "./shared";
 
@@ -200,7 +199,13 @@ export async function ensureSchema(db: Db) {
   // Styled captions: word timings per kit (design-lab).
   await db.exec("alter table kits add column if not exists caption_words jsonb not null default '[]'");
   await db.exec("alter table clips add column if not exists caption_style text");
-  await backfillCaptionWords(db);
+  // Clip Studio v2 (design-lab): podcasts, precomputed assets per kit, moment kind/why/score from the picker
+  await db.exec(`alter table kits add column if not exists assets text;
+    alter table kits drop constraint if exists kits_kind_check;
+    alter table kits add constraint kits_kind_check check (kind in ('concert','studio','bts','song','podcast'));
+    alter table kit_moments add column if not exists kind text;
+    alter table kit_moments add column if not exists why text;
+    alter table kit_moments add column if not exists score real`);
 }
 
 /** No dataDir = in-memory (tests). Applies schema.sql when tables are missing. Does not seed. */
@@ -219,7 +224,7 @@ const g = globalThis as unknown as { __superurziDb?: Promise<Db>; __superurziPoo
 
 // Bump when ensureSchema gains a step. A singleton opened by an older revision (a dev server that hot-reloaded)
 // runs the new steps once, instead of waiting for a restart.
-const SCHEMA_REV = 10;
+const SCHEMA_REV = 11;
 
 // Held for the length of a transaction: two instances starting at once (or a reset during a start) take turns.
 const BOOTSTRAP_LOCK = 7305130401;

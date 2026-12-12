@@ -423,6 +423,29 @@ function Reach({ clips, totals }: { clips: any[]; totals: any }) {
   );
 }
 
+/** Re-marks a kit's moments with AI (Claude + the pipeline's rubric by kind). Replaces the existing moments. */
+function AiMomentsButton({ kitId, act }: { kitId: number; act: <T>(fn: () => Promise<T>) => Promise<T | undefined> }) {
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+  return (
+    <span className="flex items-center gap-2">
+      <button
+        className={btn}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          const r = await act(() => api<{ moments: number; costUsd: number; model: string }>(`/api/staff/kits/${kitId}/ai-moments`, "POST", {}));
+          setBusy(false);
+          if (r) setLast(`${r.moments} momente · ${r.model} · $${r.costUsd}`);
+        }}
+      >
+        {busy ? "AI-ul caută momentele…" : "Marchează momente cu AI"}
+      </button>
+      {last && <span className="text-dim">{last}</span>}
+    </span>
+  );
+}
+
 function MaterialAdmin({ kits, act }: { kits: any[]; act: <T>(fn: () => Promise<T>) => Promise<T | undefined> }) {
   const [f, setF] = useState({ title: "", kind: "concert", videoUrl: "", durationS: "", orientation: "landscape", soundUrl: "", hashtag: "#AntoniaLevitate", posterUrl: "" });
   const [m, setM] = useState({ kitId: "", startS: "", endS: "", label: "", lyric: "" });
@@ -432,11 +455,17 @@ function MaterialAdmin({ kits, act }: { kits: any[]; act: <T>(fn: () => Promise<
     <div className="flex flex-col gap-4">
       {kits.map((k) => (
         <div key={k.id} className="border-t border-line pt-2 first:border-0 first:pt-0">
-          <p>{k.title} <span className="text-dim">#{k.id}, {k.kind}, {k.orientation === "portrait" ? "vertical" : "orizontal"}, {k.duration_s ?? "?"} s, {k.hashtag}, {k.status}</span></p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p>{k.title} <span className="text-dim">#{k.id}, {k.kind}, {k.orientation === "portrait" ? "vertical" : "orizontal"}, {k.duration_s ?? "?"} s, {k.hashtag}, {k.status}</span></p>
+            {k.assets && <AiMomentsButton kitId={k.id} act={act} />}
+          </div>
           <table className="mt-1"><tbody>
             {k.moments.map((mo: any) => (
               <tr key={mo.id}>
-                <td className="pr-4 text-dim">{mo.start_s}–{mo.end_s} s</td><td className="pr-4">{mo.label}</td><td className="pr-4 text-dim">{mo.lyric}</td>
+                <td className="pr-4 text-dim">{mo.start_s}–{mo.end_s} s</td>
+                <td className="pr-4">{mo.kind && <span className="mr-1 rounded bg-raise px-1 text-[10px] uppercase text-accent">{mo.kind}</span>}{mo.label}</td>
+                <td className="pr-4 text-dim">{mo.score != null ? Number(mo.score).toFixed(2) : ""}</td>
+                <td className="max-w-[360px] pr-4 text-dim" title={mo.why ?? ""}>{mo.why ?? mo.lyric}</td>
                 <td><button className={btn} onClick={() => act(() => api(`/api/staff/moments/${mo.id}`, "DELETE", {}))}>Șterge</button></td>
               </tr>
             ))}

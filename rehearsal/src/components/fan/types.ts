@@ -31,14 +31,18 @@ export interface ArtistInfo {
   drops: Drop[];
 }
 export interface TierOffer { priceLei: number; months: number; mocked?: boolean }
-export interface Moment { id: number; kit_id: number; start_s: number; end_s: number; label: string; lyric: string | null; sort: number }
-export type KitKind = "concert" | "studio" | "bts" | "song";
+export interface Moment {
+  id: number; kit_id: number; start_s: number; end_s: number; label: string; lyric: string | null; sort: number;
+  /** from the moment picker: chorus | intro | loop | verse | hype | exclusive | outro | quote | story | reaction */
+  kind?: string | null; why?: string | null; score?: number | null;
+}
+export type KitKind = "concert" | "studio" | "bts" | "song" | "podcast";
 export interface Kit {
   id: number; title: string; video_url: string; poster_url: string | null; kind: KitKind; duration_s: number | null;
   orientation: "landscape" | "portrait"; sound_url: string | null; hashtag: string | null;
   caption_options: string[]; lyric_options: string[]; moments: Moment[];
-  /** [[word, start_s, end_s], ...] on the source timeline; empty when the kit has no word timings */
-  caption_words?: [string, number, number][];
+  /** base URL of the precomputed ai-clipper assets (<assets>.words.json, .reframe.json); null = none */
+  assets?: string | null;
 }
 export type RewardKind =
   | "room_month" | "early_listen" | "shop_credit" | "day_pass" | "signed" | "ticket" | "experience" | "access" | "upgrade" | "merch"

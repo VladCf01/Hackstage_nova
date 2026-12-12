@@ -73,5 +73,9 @@ export function errText(e: unknown): string {
 }
 export const PLATFORMS: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" };
 /** 75 -> "1:15" */
-export const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
+/** 2:14, or 1:00:03 for videos of an hour and more. */
+export const mmss = (s: number) => {
+  const t = Math.floor(Math.max(0, s)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+};
 export const platformLabel = (p: string) => PLATFORMS[p] ?? p;

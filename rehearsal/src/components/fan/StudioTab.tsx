@@ -79,7 +79,7 @@ export function StudioTab({ data, act, onHow }: { data: MemberData; act: Act; on
 }
 
 const shortDay = (d: string) => new Date(d).toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
-const KIND: Record<Kit["kind"], string> = { concert: "Concert", studio: "Studio", bts: "Backstage", song: "Piesa" };
+const KIND: Record<Kit["kind"], string> = { concert: "Concert", studio: "Studio", bts: "Backstage", song: "Videoclip", podcast: "Podcast" };
 
 function MaterialCard({ kit, disabled, onOpen }: { kit: Kit; disabled: boolean; onOpen: () => void }) {
   const n = kit.moments.length;

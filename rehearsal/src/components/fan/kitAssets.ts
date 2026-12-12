@@ -1,0 +1,76 @@
+"use client";
+import { useEffect, useState } from "react";
+
+/**
+ * Precomputed per-kit assets from the ai-clipper pipeline (pipeline/gen_kit_assets.py), served next to the video:
+ *   <assets>.words.json    [[word, start_s, end_s], ...] on the source timeline (lyric fixes applied)
+ *   <assets>.reframe.json  face-tracked 9:16 plan: per camera shot, crop on a face, pan with it, or blur a wide shot
+ */
+export type Shot =
+  | { t0: number; t1: number; mode: "crop"; cx: number }
+  | { t0: number; t1: number; mode: "pan"; keys: [number, number][] }
+  | { t0: number; t1: number; mode: "blur" };
+export interface ReframePlan { src: [number, number]; shots: Shot[] }
+export interface KitAssets { words: [string, number, number][] | null; reframe: ReframePlan | null; loading: boolean }
+
+const cache = new Map<string, Promise<Omit<KitAssets, "loading">>>();
+
+async function getJson<T>(url: string): Promise<T | null> {
+  try {
+    const r = await fetch(url);
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadKitAssets(base: string | null | undefined): Promise<Omit<KitAssets, "loading">> {
+  if (!base) return Promise.resolve({ words: null, reframe: null });
+  let p = cache.get(base);
+  if (!p) {
+    p = Promise.all([getJson<[string, number, number][]>(`${base}.words.json`), getJson<ReframePlan>(`${base}.reframe.json`)])
+      .then(([words, reframe]) => ({ words, reframe }));
+    cache.set(base, p);
+  }
+  return p;
+}
+
+export function useKitAssets(base: string | null | undefined): KitAssets {
+  const [state, setState] = useState<KitAssets>({ words: null, reframe: null, loading: !!base });
+  useEffect(() => {
+    let live = true;
+    loadKitAssets(base).then((a) => live && setState({ ...a, loading: false }));
+    return () => { live = false; };
+  }, [base]);
+  return state;
+}
+
+/** The shot at source time t (binary search; shots are sorted and contiguous). */
+export function shotAt(plan: ReframePlan, t: number): Shot | null {
+  const s = plan.shots;
+  let lo = 0, hi = s.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (t < s[mid].t0) hi = mid - 1;
+    else if (t >= s[mid].t1) lo = mid + 1;
+    else return s[mid];
+  }
+  return s.length ? s[Math.min(Math.max(lo, 0), s.length - 1)] : null;
+}
+
+/** Face centre (0..1 of the source width) for a crop/pan shot at time t. */
+export function centreAt(shot: Shot, t: number): number | null {
+  if (shot.mode === "crop") return shot.cx;
+  if (shot.mode === "pan") {
+    const k = shot.keys;
+    if (t <= k[0][0]) return k[0][1];
+    for (let i = 1; i < k.length; i++) {
+      if (t <= k[i][0]) {
+        const [a, ca] = k[i - 1], [b, cb] = k[i];
+        return b > a ? ca + ((cb - ca) * (t - a)) / (b - a) : cb;
+      }
+    }
+    return k[k.length - 1][1];
+  }
+  return null;
+}

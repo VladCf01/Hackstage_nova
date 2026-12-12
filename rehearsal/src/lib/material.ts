@@ -7,7 +7,7 @@ import { applyViewReading } from "./views";
 
 export type Platform = "tiktok" | "instagram" | "youtube";
 export const PLATFORMS: Platform[] = ["tiktok", "instagram", "youtube"];
-export const KIT_KINDS = ["concert", "studio", "bts", "song"] as const;
+export const KIT_KINDS = ["concert", "studio", "bts", "song", "podcast"] as const;
 
 /* ------------------------------------------------------------------ material (kits) and moments */
 

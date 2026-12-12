@@ -1,28 +1,11 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TEXT } from "@/components/fan/ClipExport";
 import { CAPTION_STYLES, isCaptionStyle, wordsFromTimings, type CaptionStyleId } from "@/components/fan/captions";
-import { CaptionOverlay } from "@/components/fan/CaptionPicker";
+import { ClipCanvas } from "@/components/fan/ClipCanvas";
+import { useKitAssets } from "@/components/fan/kitAssets";
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
-
-/** Text over the 9:16 frame, placed and sized like Clip Studio's (container-relative units). */
-function Overlay({ text, y }: { text: string; y: number }) {
-  if (!text.trim()) return null;
-  return (
-    <div
-      className="pointer-events-none absolute text-center font-extrabold text-white"
-      style={{
-        left: "50%", top: `${y * 100}%`, width: `${TEXT.maxW * 100}%`, transform: "translate(-50%,-50%)",
-        fontSize: `${TEXT.fontW * 100}cqw`, lineHeight: TEXT.lineH, fontFamily: FONT, textShadow: "0 0.3cqw 1.2cqw rgba(0,0,0,.7)",
-      }}
-    >
-      {text.trim()}
-    </div>
-  );
-}
 
 /**
  * The fan's cut, rebuilt from what the clip stores: the kit's footage from start_s to end_s, looping,
@@ -33,7 +16,7 @@ export function ClipPreview({
   clip, kit, error, onClose, onApprove, onReject,
 }: { clip: any; kit: any | undefined; error?: string | null; onClose: () => void; onApprove: () => Promise<unknown>; onReject: () => Promise<unknown> }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [missing, setMissing] = useState(false);
+  const missing = false; // ClipCanvas shows black when the file is missing
   const [muted, setMuted] = useState(true);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false); // the last Approve/Reject from this window failed: show the page's error here
@@ -52,10 +35,6 @@ export function ClipPreview({
     v.currentTime = start;
     void v.play().catch(() => {});
   };
-  const onTime = () => {
-    const v = video.current;
-    if (v && end > start && v.currentTime >= end) toStart();
-  };
   /** The staff page's act() resolves to undefined when the call failed (the error shows in its top bar): stay open then. */
   const decide = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -71,7 +50,12 @@ export function ClipPreview({
   const src: string | undefined = kit?.video_url;
   const lyric = clip.lyrics_on ? (clip.lyric_line ?? "") : "";
   const style: CaptionStyleId | null = clip.caption_style && isCaptionStyle(clip.caption_style) ? clip.caption_style : null;
-  const capWords = useMemo(() => wordsFromTimings(kit?.caption_words, start, end), [kit?.caption_words, start, end]);
+  const assets = useKitAssets(kit?.assets);
+  const capWords = useMemo(() => wordsFromTimings(assets.words ?? undefined, start, end), [assets.words, start, end]);
+  const spec = useMemo(() => ({
+    posX: 50, topText: clip.overlay_text ?? "", lyricText: lyric, captionStyle: style, captionWords: capWords,
+    reframe: assets.reframe, autoFrame: !!assets.reframe,
+  }), [clip.overlay_text, lyric, style, capWords, assets.reframe]);
   const codeText = clip.code_status === "found" ? "found" : clip.code_status === "missing" ? "missing" : "pending";
 
   return (
@@ -86,22 +70,7 @@ export function ClipPreview({
         <div className="relative aspect-[9/16] w-[270px] shrink-0 overflow-hidden border border-line bg-black" style={{ containerType: "inline-size" }}>
           {src && !missing ? (
             <>
-              <video
-                ref={video}
-                src={src}
-                poster={kit?.poster_url ?? undefined}
-                muted={muted}
-                playsInline
-                autoPlay
-                preload="auto"
-                onLoadedMetadata={toStart}
-                onTimeUpdate={onTime}
-                onError={() => setMissing(true)}
-                className="absolute inset-0 size-full object-cover"
-              />
-              {style !== "06-pov-hook" && <Overlay text={clip.overlay_text ?? ""} y={TEXT.topY} />}
-              {!style && <Overlay text={lyric} y={TEXT.lyricY} />}
-              <CaptionOverlay video={video} style={style} words={capWords} start={start} hook={clip.overlay_text ?? ""} />
+              <ClipCanvas src={src} start={start} end={end > start ? end : start + 15} spec={spec} muted={muted} className="absolute inset-0 size-full" />
             </>
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-1 p-4 text-center text-dim">

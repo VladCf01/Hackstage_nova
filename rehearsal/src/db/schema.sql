@@ -66,7 +66,9 @@ create table kits (
   lyric_options jsonb not null default '[]',
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   -- source material the artist uploads (rev 5)
-  kind text not null default 'song' check (kind in ('concert','studio','bts','song')),
+  kind text not null default 'song' check (kind in ('concert','studio','bts','song','podcast')),
+  -- base URL of the precomputed assets (ai-clipper): <assets>.words.json, .reframe.json, .energy.json
+  assets text,
   duration_s int,
   orientation text not null default 'landscape' check (orientation in ('landscape','portrait')),
   sound_url text,
@@ -83,7 +85,11 @@ create table kit_moments (
   end_s numeric not null,
   label text not null,
   lyric text,
-  sort int not null default 0
+  sort int not null default 0,
+  -- what the picker found (chorus, hype, quote, story...), why it picked it, and how good it is (0-1)
+  kind text,
+  why text,
+  score real
 );
 
 create table clips (

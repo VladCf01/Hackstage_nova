@@ -8,21 +8,35 @@ import { useToast } from "./Toast";
 import { btnGhost, btnPink, btnPrimary, ErrorLine, field } from "./ui";
 import { errText, mmss, platformLabel } from "./ro";
 import { ConnectForm } from "./Accounts";
-import { exportClip, pickMime, primeExport, TEXT, type ExportResult } from "./ClipExport";
+import { exportClip, pickMime, primeExport, type ExportResult } from "./ClipExport";
 import type { MemberData } from "./FanApp";
 import type { Act, Kit, Moment, PlatformId } from "./types";
-import { realLyric, wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
+import { realLyric, stylesForKind, wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
+import { CaptionPicker } from "./CaptionPicker";
+import { ClipCanvas } from "./ClipCanvas";
+import { useKitAssets, type ReframePlan } from "./kitAssets";
 type CapWordList = CapWord[];
-import { CaptionOverlay, CaptionPicker } from "./CaptionPicker";
 
 // TODO: read from settings (clip_min_s / clip_max_s) once the room endpoint exposes them. The server enforces the same 7-60.
 const MIN_S = 7;
 const MAX_S = 60;
 const STEPS = ["Alege momentul", "Fă-l al tău", "Descarcă", "Pune linkul"];
-const TEXT_IDEAS = ["POV: refrenul ăsta la 3 dimineața", "când intră refrenul…", "primul rând la GalaXia", "nu sunt pregătit pentru asta"];
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+/** Ready-made top lines per kind of material (the fan can always type their own). */
+function textIdeas(kind: Kit["kind"]): string[] {
+  if (kind === "podcast") return ["POV: Antonia spune lucrurile pe nume", "partea asta din podcast 😂", "nu știam asta despre ea", "cea mai sinceră replică"];
+  if (kind === "concert") return ["primul rând la GalaXia", "când intră refrenul…", "atmosfera asta 🔥", "nu sunt pregătit pentru asta"];
+  return ["POV: refrenul ăsta la 3 dimineața", "când intră refrenul…", "piesa asta pe repeat", "nu sunt pregătit pentru asta"];
+}
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+const MOMENT_KIND: Record<string, string> = {
+  chorus: "Refren", intro: "Intro", loop: "Loop", verse: "Strofă", hype: "Atmosferă", exclusive: "Exclusiv", outro: "Final",
+  quote: "Citat", story: "Poveste", reaction: "Funny",
+};
+const KIND_TONE: Record<string, string> = {
+  chorus: "bg-accent text-black", hype: "bg-pink text-black", exclusive: "bg-pink text-black", intro: "bg-raise text-accent",
+  loop: "bg-raise text-accent", quote: "bg-accent text-black", story: "bg-raise text-pink", reaction: "bg-pink text-black",
+};
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -69,35 +83,40 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   const [topText, setTopText] = useState("");
   const [lyricsOn, setLyricsOn] = useState(false);
   const [lyricPick, setLyricPick] = useState(kit.lyric_options[0] ?? "");
-  const [captionStyle, setCaptionStyle] = useState<CaptionStyleId | null>(null);
+  // undefined = not chosen yet: karaoke when the material has word timings (like the clips the pipeline renders)
+  const [styleChoice, setCaptionStyle] = useState<CaptionStyleId | null | undefined>(undefined);
+  const [autoFrame, setAutoFrame] = useState(true);
+  const assets = useKitAssets(kit.assets);
   const [start, end] = range;
 
   const moment: Moment | undefined = kit.moments.find((m) => Math.abs(m.start_s - start) < 0.05 && Math.abs(m.end_s - end) < 0.05);
   const lyricText = lyricsOn ? (moment?.lyric ?? lyricPick) : "";
   const lenOk = end - start >= MIN_S - 0.01 && end - start <= MAX_S + 0.01;
   // styled captions: real word timings when the kit has them, else the moment's line spread over the clip
-  const timed = !!kit.caption_words?.length;
+  const timed = !!assets.words?.length;
   const captionWords = useMemo(
     () => {
-      if (timed) return wordsFromTimings(kit.caption_words, start, end);
+      if (timed) return wordsFromTimings(assets.words ?? undefined, start, end);
       const l = realLyric(moment?.lyric); // a line the team typed: spread it; the song-tag placeholder never becomes captions
       return l ? wordsFromText(l, end - start) : [];
     },
-    [timed, kit.caption_words, start, end, moment?.lyric],
+    [timed, assets.words, start, end, moment?.lyric],
   );
+  const captionStyle: CaptionStyleId | null = styleChoice === undefined ? (timed ? "01-karaoke" : null) : styleChoice;
+  const frameAuto = autoFrame && !!assets.reframe;
 
   // step 3
   const [exp, setExp] = useState<{ phase: "working" | "done" | "error"; done: number; total: number; result?: ExportResult; url?: string; sig: string }>({ phase: "working", done: 0, total: end - start, sig: "" });
   const [codeInfo, setCodeInfo] = useState<{ code: string; hashtag: string | null; captionSuggestions: string[] } | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
   const [capIdx, setCapIdx] = useState(0);
-  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}|${captionStyle ?? ""}`;
+  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}|${captionStyle ?? ""}|${frameAuto}`;
   const urlRef = useRef<string | undefined>(undefined);
 
   const runExport = useCallback((signal: { aborted: boolean }) => {
     setExp({ phase: "working", done: 0, total: end - start, sig });
     exportClip(
-      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText, captionStyle, captionWords },
+      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText, captionStyle, captionWords, reframe: assets.reframe, autoFrame: frameAuto },
       (done, total) => !signal.aborted && setExp((x) => ({ ...x, done, total })),
       signal,
     ).then((result) => {
@@ -112,7 +131,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
       toast(e.message === "NO_RECORDER" ? "Browserul ăsta nu poate exporta video." : "Nu am putut pregăti clipul. Încearcă din nou.", "error");
       setExp((x) => ({ ...x, phase: "error" }));
     });
-  }, [kit.video_url, start, end, posX, topText, lyricText, captionStyle, captionWords, sig, toast]);
+  }, [kit.video_url, start, end, posX, topText, lyricText, captionStyle, captionWords, assets.reframe, frameAuto, sig, toast]);
 
   const [retry, setRetry] = useState(0);
   const expSig = useRef("");
@@ -166,6 +185,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
             topText={topText} setTopText={setTopText} lyricsOn={lyricsOn} setLyricsOn={setLyricsOn}
             moment={moment} lyricPick={lyricPick} setLyricPick={setLyricPick} lyricText={lyricText}
             captionStyle={captionStyle} setCaptionStyle={setCaptionStyle} captionWords={captionWords} timed={timed}
+            reframe={assets.reframe} autoFrame={autoFrame} setAutoFrame={setAutoFrame}
           />
         )}
         {step === 2 && (
@@ -267,6 +287,29 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
         <p className="font-display text-[18px] font-bold tabular-nums">
           {mmss(start)} – {mmss(end)} <span className="text-[14px] font-semibold text-dim">· {Math.round(end - start)}s</span>
         </p>
+        <div className="mt-2 flex flex-wrap gap-2 text-[13px] font-semibold">
+          {([["Început", 0], ["Sfârșit", 1]] as const).map(([label, which]) => (
+            <span key={label} className="flex items-center gap-1 rounded-full border border-line pl-3">
+              {label}
+              {[-1, -0.2, 0.2, 1].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-label={`${label} ${d > 0 ? "+" : ""}${d}s`}
+                  onClick={() => {
+                    let s = start, e = end;
+                    if (which === 0) s = clamp(r1(start + d), Math.max(0, end - MAX_S), end - MIN_S);
+                    else e = clamp(r1(end + d), start + MIN_S, Math.min(dur, start + MAX_S));
+                    setRange([s, e]);
+                  }}
+                  className="min-h-9 min-w-9 rounded-full px-1.5 tabular-nums text-dim hover:text-foreground"
+                >
+                  {d > 0 ? "+" : "−"}{Math.abs(d)}
+                </button>
+              ))}
+            </span>
+          ))}
+        </div>
         <div className="relative mt-3 h-14 select-none">
           <div ref={setTrack} className="absolute inset-x-0 top-5 h-4 rounded-full bg-raise">
             {kit.moments.map((m) => (
@@ -303,7 +346,8 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
       </div>
 
       {kit.moments.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] text-dim">Momentele alese de AI pentru {kit.kind === "podcast" ? "podcastul ăsta" : kit.kind === "concert" ? "concertul ăsta" : "piesa asta"}. Poți și să-ți tragi singur secvența mai sus.</p>
           {kit.moments.map((m) => {
             const on = Math.abs(m.start_s - start) < 0.05 && Math.abs(m.end_s - end) < 0.05;
             return (
@@ -312,9 +356,14 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setRange([m.start_s, m.end_s])}
-                className={`min-h-11 rounded-full border px-3.5 text-[14px] font-semibold ${on ? "border-accent bg-[#10150a] text-accent" : "border-line text-foreground"}`}
+                className={`flex min-h-12 flex-col gap-1 rounded-2xl border px-3.5 py-2.5 text-left ${on ? "border-accent bg-[#10150a]" : "border-line"}`}
               >
-                {m.label} <span className="text-dim tabular-nums">{mmss(m.start_s)}</span>
+                <span className="flex items-center gap-2">
+                  {m.kind && <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${KIND_TONE[m.kind] ?? "bg-raise text-foreground"}`}>{MOMENT_KIND[m.kind] ?? m.kind}</span>}
+                  <span className={`min-w-0 flex-1 truncate text-[14px] font-semibold ${on ? "text-accent" : ""}`}>{m.label}</span>
+                  <span className="shrink-0 text-[12px] tabular-nums text-dim">{mmss(m.start_s)} · {Math.round(m.end_s - m.start_s)}s</span>
+                </span>
+                {on && m.why && <span className="text-[12px] leading-snug text-dim">{m.why}</span>}
               </button>
             );
           })}
@@ -326,74 +375,59 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
 
 /* ------------------------------------------------------------------ step 2 */
 
-function Overlay({ text, y }: { text: string; y: number }) {
-  if (!text.trim()) return null;
-  return (
-    <div
-      className="pointer-events-none absolute text-center font-extrabold text-white"
-      style={{
-        left: "50%", top: `${y * 100}%`, width: `${TEXT.maxW * 100}%`, transform: "translate(-50%,-50%)",
-        fontSize: `${TEXT.fontW * 100}cqw`, lineHeight: TEXT.lineH, fontFamily: FONT, textShadow: "0 0.3cqw 1.2cqw rgba(0,0,0,.7)",
-      }}
-    >
-      {text.trim()}
-    </div>
-  );
-}
-
 function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopText, lyricsOn, setLyricsOn, moment, lyricPick, setLyricPick, lyricText,
-  captionStyle, setCaptionStyle, captionWords, timed }: {
+  captionStyle, setCaptionStyle, captionWords, timed, reframe, autoFrame, setAutoFrame }: {
   kit: Kit; range: [number, number]; muted: boolean; setMuted: (m: boolean) => void; posX: number; setPosX: (n: number) => void;
   topText: string; setTopText: (s: string) => void; lyricsOn: boolean; setLyricsOn: (b: boolean) => void;
   moment?: Moment; lyricPick: string; setLyricPick: (s: string) => void; lyricText: string;
   captionStyle: CaptionStyleId | null; setCaptionStyle: (s: CaptionStyleId | null) => void; captionWords: CapWordList; timed: boolean;
+  reframe: ReframePlan | null; autoFrame: boolean; setAutoFrame: (b: boolean) => void;
 }) {
   const [start, end] = range;
-  const vref = useRef<HTMLVideoElement>(null);
-  const [ready, setReady] = useState(false);
-  useLoop(vref, start, end, false);
-  useEffect(() => {
-    const v = vref.current;
-    if (!v || !ready) return;
-    v.currentTime = start;
-    v.play().catch(() => {});
-  }, [start, ready]);
   const hasLyrics = !!moment?.lyric || kit.lyric_options.length > 0;
+  const spec = useMemo(() => ({ posX, topText, lyricText, captionStyle, captionWords, reframe, autoFrame: autoFrame && !!reframe }),
+    [posX, topText, lyricText, captionStyle, captionWords, reframe, autoFrame]);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex justify-center">
-        <div className="relative aspect-[9/16] w-[200px] overflow-hidden rounded-2xl border border-line bg-black" style={{ containerType: "inline-size" }}>
-          <video
-            ref={vref}
-            src={kit.video_url}
-            muted={muted}
-            playsInline
-            preload="auto"
-            onLoadedMetadata={() => setReady(true)}
-            className="size-full object-cover"
-            style={{ objectPosition: `${posX}% 50%` }}
-          />
-          {captionStyle !== "06-pov-hook" && <Overlay text={topText} y={TEXT.topY} />}
-          {!captionStyle && <Overlay text={lyricText} y={TEXT.lyricY} />}
-          <CaptionOverlay video={vref} style={captionStyle} words={captionWords} start={start} hook={topText} />
+        <ClipCanvas src={kit.video_url} start={start} end={end} spec={spec} muted={muted} className="w-[240px] rounded-2xl border border-line">
           <MuteBtn muted={muted} onToggle={() => setMuted(!muted)} />
-        </div>
+        </ClipCanvas>
       </div>
 
       {kit.orientation === "landscape" && (
-        <label className="flex items-center gap-3 text-[14px] font-semibold">
-          <span className="w-20 shrink-0">Încadrare</span>
-          <input type="range" aria-label="Încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 flex-1 accent-[var(--accent,#c6ff3d)]" />
-        </label>
+        <div className="flex flex-col gap-2">
+          {reframe && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoFrame}
+              onClick={() => setAutoFrame(!autoFrame)}
+              className="flex min-h-12 items-center justify-between rounded-xl border border-line px-4 text-left text-[15px] font-semibold"
+            >
+              <span>Încadrare automată <span className="block text-[12px] font-medium text-dim">urmărește fața, cadrele largi intră întregi</span></span>
+              <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${autoFrame ? "bg-accent" : "bg-raise"}`}>
+                <span className={`size-5 rounded-full transition-transform ${autoFrame ? "translate-x-5 bg-black" : "bg-dim"}`} />
+              </span>
+            </button>
+          )}
+          {(!reframe || !autoFrame) && (
+            <label className="flex items-center gap-3 text-[14px] font-semibold">
+              <span className="w-20 shrink-0">Încadrare</span>
+              <input type="range" aria-label="Încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 flex-1 accent-[var(--accent,#c6ff3d)]" />
+            </label>
+          )}
+        </div>
       )}
 
-      <CaptionPicker value={captionStyle} onChange={setCaptionStyle} words={captionWords} poster={kit.poster_url} hook={topText} timed={timed} />
+      <CaptionPicker value={captionStyle} onChange={setCaptionStyle} words={captionWords} poster={kit.poster_url} hook={topText} timed={timed}
+        allowed={stylesForKind(kit.kind)} />
 
       <div className="flex flex-col gap-2">
-        {captionStyle === "06-pov-hook" && <p className="text-[13px] text-dim">Textul de mai jos apare în cutia albă de sus.</p>}
+        <p className="text-[15px] font-semibold">Textul tău {captionStyle === "06-pov-hook" && <span className="text-[13px] font-normal text-dim">· apare în cutia albă de sus</span>}</p>
         <div className="flex flex-wrap gap-2">
-          {TEXT_IDEAS.map((t) => (
+          {textIdeas(kit.kind).map((t) => (
             <button
               key={t}
               type="button"
@@ -405,7 +439,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
             </button>
           ))}
         </div>
-        <input className={field} value={topText} maxLength={60} onChange={(e) => setTopText(e.target.value)} placeholder="Textul tău" aria-label="Text sus" />
+        <input className={field} value={topText} maxLength={60} onChange={(e) => setTopText(e.target.value)} placeholder="Scrie ce vrei să apară sus" aria-label="Text sus" />
       </div>
 
       {hasLyrics && !captionStyle && (

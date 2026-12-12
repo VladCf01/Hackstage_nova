@@ -1,5 +1,5 @@
 import type { Db } from "./index";
-import { backfillCaptionWords } from "./captionWords";
+import MATERIAL from "./material.json";
 import { approveClip, submitClip } from "../lib/clips";
 import {
   claimTicket, createFan, joinArtist, joinParty, notifyMe, postArtistMessage, postFanMessage,
@@ -62,45 +62,25 @@ export async function seedCore(db: Db) {
       [artist.id],
     );
 
-    // Kits are SOURCE MATERIAL; the team marks moments. The files are placeholders from scripts/make-material.sh
-    // (moments sit inside their louder sections). The sound link is a search URL, never an invented sound id.
+    // Kits are SOURCE MATERIAL: three long-form videos at 1080p (music video, podcast, concert), with the moments
+    // the ai-clipper pipeline picked (src/db/material.json, built by pipeline/build_app_material.py). The videos are
+    // local files (not in git); words / reframe / energy are precomputed next to them (kits.assets).
     const SOUND = "https://www.tiktok.com/search?q=Antonia%20Levitate";
-    // The lyric line is a song tag, not the song's words: the team types real lines when it re-marks moments.
     const lyricsOld = ["♪ Levitate · Gran Error x Antonia"];
-    type M = [number, number, string, string?]; // start, end, label, lyric
-    const kits: { title: string; kind: string; file: string; dur: number; orient: string; captions: string[]; moments: M[] }[] = [
-      // The full GalaXia set (real footage, 38:44; sound ends at 35:27). Moments: the loudest 20-second stretches by
-      // measured loudness; labels say only where they fall and which is loudest (the camera cuts, so no content labels).
-      { title: "Concert la GalaXia", kind: "concert", file: "concert-galaxia", dur: 2324, orient: "landscape",
-        captions: ["Antonia live la GalaXia 🔥", "Cine mai era în primul rând?", "Seara asta a fost a noastră #AntoniaLevitate"],
-        moments: [[90, 110, "Începutul"], [502, 522, "Prima parte"], [733, 753, "Mijlocul serii"], [1403, 1423, "Vârful serii"],
-          [1663, 1683, "Ultima parte"]] },
-      { title: "Din studio: Levitate", kind: "studio", file: "studio-levitate", dur: 60, orient: "landscape",
-        captions: ["Așa s-a născut Levitate", "Levitate pe repeat, cine mai e?", "Din studio, fără filtre #AntoniaLevitate"],
-        moments: [[10, 24, "Prima trecere"], [28, 44, "Refrenul în cabină"], [48, 58, "Ultima repriză"]] },
-      { title: "Backstage la GalaXia", kind: "bts", file: "backstage", dur: 45, orient: "portrait",
-        captions: ["Ce nu se vede de pe scenă", "Backstage cu Antonia 🔥", "Cele cinci minute dinainte #AntoniaLevitate"],
-        moments: [[4, 18, "Pregătirea"], [26, 42, "Drumul spre scenă"]] },
-      // The official music video (real footage, 2:14, 4:3); moments sit on its loudest stretches, found by measuring loudness per second.
-      { title: "Levitate, videoclipul oficial", kind: "song", file: "levitate-videoclip", dur: 134, orient: "landscape",
-        captions: ["Piesa asta nu mai iese din cap", "Videoclipul ăsta mă dă gata", "Cântă cu mine #AntoniaLevitate"],
-        moments: [[2, 16, "Începutul", "♪ Levitate · Gran Error x Antonia"], [47, 62, "Refrenul", "♪ Levitate · Gran Error x Antonia"],
-          [93, 108, "Refrenul, a doua oară", "♪ Levitate · Gran Error x Antonia"], [116, 131, "Finalul", "♪ Levitate · Gran Error x Antonia"]] },
-    ];
-    for (const k of kits) {
+    for (const k of MATERIAL) {
       const kit = (await t.one<{ id: number }>(
         `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
-                           kind,duration_s,orientation,sound_url,hashtag,poster_url)
-         values ($1,$2,$3,$3,$4,$5::jsonb,$6::jsonb,'approved',$7,$8,$9,$10,'#AntoniaLevitate',$11) returning id`,
+                           kind,duration_s,orientation,sound_url,hashtag,poster_url,assets)
+         values ($1,$2,$3,$3,$4,$5::jsonb,$6::jsonb,'approved',$7,$8,'landscape',$9,'#AntoniaLevitate',$10,$11) returning id`,
         [artist.id, song.id, k.title, `/material/${k.file}.mp4`, JSON.stringify(k.captions), JSON.stringify(lyricsOld),
-          k.kind, k.dur, k.orient, SOUND, `/material/${k.file}.jpg`],
+          k.kind, k.dur, SOUND, `${k.assets}.jpg`, k.assets],
       ))!;
       let sort = 0;
-      for (const [st, en, label, lyric] of k.moments) {
-        await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort) values ($1,$2,$3,$4,$5,$6)", [kit.id, st, en, label, lyric ?? null, sort++]);
+      for (const m of k.moments) {
+        await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort,kind,why,score) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+          [kit.id, m.start, m.end, m.label, m.lyric, sort++, m.kind, m.why, m.score]);
       }
     }
-    await backfillCaptionWords(t);
 
     // One short code per event, shared by everyone who was there (each fan claims it once). The date is shown on the stamp.
     const events: [string, string, string][] = [
