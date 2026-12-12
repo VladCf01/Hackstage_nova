@@ -37,7 +37,7 @@ render() {
 }
 
 #      name                     size      s    bpm bass speed  colours                      loud windows (seconds)
-# concert-galaxia.mp4/.jpg is the real GalaXia set (from the 1080p60 original: scale=-2:720, fps=30, x264 veryfast crf 26,
+# concert-galaxia.mp4/.jpg is the real Galaxia set (from the 1080p60 original: scale=-2:720, fps=30, x264 veryfast crf 26,
 # aac 128k, faststart; poster = frame at 8:23), so it is no longer rendered here.
 render studio-levitate          1280x720  60   92  49  0.012  0x0b1f33 0x1f6f8b 0xe8b04a   "10-24,28-44,48-58"
 render backstage                720x1280  45   100 52  0.018  0x2b0f1e 0x7a3b69 0xf2c14e   "4-18,26-42"

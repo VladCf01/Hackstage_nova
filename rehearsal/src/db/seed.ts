@@ -22,7 +22,7 @@ const hasVideo = (f: string) => fs.existsSync(path.join(process.cwd(), "public",
 /**
  * Which long-form material this machine can serve. The 1080p sources are local files (not in git). Without them, a
  * source falls back to its 720p copy when that is here (same video, same timings): the music video's copy is in git,
- * the GalaXia set's (689 MB) is not, so it is only on machines that have it. Anything else is left out: no
+ * the Galaxia set's (689 MB) is not, so it is only on machines that have it. Anything else is left out: no
  * placeholder material is seeded in its place. The loop test reads the same answer, so it passes on every machine.
  */
 export function materialOnThisMachine() {
@@ -104,7 +104,7 @@ export async function seedCore(db: Db) {
     const events: [string, string, string][] = [
       ["BP25", "Beach, Please! 2025", "2025-07-09"],
       ["BP26", "Beach, Please! 2026", "2026-07-08"],
-      ["GALAXIA26", "Antonia · GalaXia", "2026-07-18"],
+      ["GALAXIA26", "Antonia · Galaxia", "2026-07-18"],
       ["NIBIRU26", "Antonia · Nibiru Center Stage", "2026-08-23"],
     ];
     for (const [code, name, date] of events) {
@@ -293,8 +293,8 @@ export async function seedDemo(db: Db) {
   await postArtistMessage(db, antonia.id, "Levitate, acum pe toate platformele", false);
   await postArtistMessage(db, antonia.id, "Doar pentru membri: o secvență din videoclip, înaintea tuturor", true);
   await postArtistMessage(db, antonia.id, "Povestea refrenului din Levitate", true, { kind: "voice", durationS: 38 });
-  // Real media: 24 s cut vertically from the GalaXia set (25:20–25:44), and the artist photo from the front page.
-  await postArtistMessage(db, antonia.id, "De pe scena GalaXia, doar pentru voi", true, { kind: "video", durationS: 24, mediaUrl: "/material/room-galaxia-live.mp4" });
+  // Real media: 24 s cut vertically from the Galaxia set (25:20–25:44), and the artist photo from the front page.
+  await postArtistMessage(db, antonia.id, "De pe scena Galaxia, doar pentru voi", true, { kind: "video", durationS: 24, mediaUrl: "/material/room-galaxia-live.mp4" });
   await postArtistMessage(db, antonia.id, "Gata de lansare", false, { kind: "photo", mediaUrl: "/artists/antonia.jpg" });
 
   // live poll: the paying members vote, unevenly (5 / 3 / 2); fan 0, the demo login, has not voted yet

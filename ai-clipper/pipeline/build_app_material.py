@@ -39,9 +39,9 @@ KITS = [
     {"title": "DA BRAVO! Podcast #82 cu Antonia", "kind": "podcast", "name": "dabravo-82", "dur": 3603,
      "words": "g_TOuKsXbRs.words.json", "moments": "moments-antonia-dabravo.json", "global_fix": {},
      "captions": ["Antonia fără filtre la DA BRAVO", "Partea asta din podcast 😂", "Nu știam asta despre Antonia #AntoniaLevitate"]},
-    {"title": "Antonia LIVE la GalaXia · NIBIRU 2026", "kind": "concert", "name": "galaxia", "dur": 2324,
+    {"title": "Antonia LIVE la Galaxia · NIBIRU 2026", "kind": "concert", "name": "galaxia", "dur": 2324,
      "words": "JuPk9VTSpcU.words.json", "moments": "moments-antonia-nibiru.json", "global_fix": {},
-     "captions": ["Antonia live la GalaXia 🔥", "Cine mai era în primul rând?", "Seara asta a fost a noastră #AntoniaLevitate"]},
+     "captions": ["Antonia live la Galaxia 🔥", "Cine mai era în primul rând?", "Seara asta a fost a noastră #AntoniaLevitate"]},
 ]
 
 

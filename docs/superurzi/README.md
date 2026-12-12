@@ -15,7 +15,7 @@ Next.js 16 + PGlite. `npm install`, then `npm run dev -- -p 3200`; acceptance te
 Fan app at `/antonia`, staff page at `/staff`. Demo login: `+40700001000`, code `0000`.
 
 Left out of the repo:
-- `public/material/concert-galaxia.mp4`: the full GalaXia concert (689 MB, over GitHub's 100 MB limit). Ask Tudor for the file and put it back in `public/material/`.
+- `public/material/concert-galaxia.mp4`: the full Galaxia concert (689 MB, over GitHub's 100 MB limit). Ask Tudor for the file and put it back in `public/material/`.
 - `.env*` files (database credentials), `node_modules`, `.next`, the local database.
 
 The music video and concert footage are for the internal demo only; don't publish them.

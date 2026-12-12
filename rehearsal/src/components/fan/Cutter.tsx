@@ -26,7 +26,7 @@ const STEPS = ["Alege momentul", "Fă-l al tău", "Descarcă", "Pune linkul"];
 /** Ready-made top lines per kind of material (the fan can always type their own). */
 function textIdeas(kind: Kit["kind"]): string[] {
   if (kind === "podcast") return ["POV: Antonia spune lucrurile pe nume", "partea asta din podcast 😂", "nu știam asta despre ea", "cea mai sinceră replică"];
-  if (kind === "concert") return ["primul rând la GalaXia", "când intră refrenul…", "atmosfera asta 🔥", "nu sunt pregătit pentru asta"];
+  if (kind === "concert") return ["primul rând la Galaxia", "când intră refrenul…", "atmosfera asta 🔥", "nu sunt pregătit pentru asta"];
   return ["POV: refrenul ăsta la 3 dimineața", "când intră refrenul…", "piesa asta pe repeat", "nu sunt pregătit pentru asta"];
 }
 

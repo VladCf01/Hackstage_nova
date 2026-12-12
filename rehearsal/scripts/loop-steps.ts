@@ -492,12 +492,12 @@ export async function runLoop(db: Db) {
   const stamps = (await fanExtras(db, tf.id, antonia.id)).tickets as { code: string; event_name: string; event_date: string }[];
   assert.deepEqual(stamps.map((t) => [t.code, t.event_name, t.event_date]), [
     ["NIBIRU26", "Antonia · Nibiru Center Stage", "2026-08-23"],
-    ["GALAXIA26", "Antonia · GalaXia", "2026-07-18"],
+    ["GALAXIA26", "Antonia · Galaxia", "2026-07-18"],
     ["BP26", "Beach, Please! 2026", "2026-07-08"],
   ]);
   assert.equal(await recCount(tf.id), 0);
   assert.equal(((await buildMe(db, tf.id)).tickets as { event_date: string }[]).length, 3);
-  say("3 stamps, newest first: Nibiru 2026-08-23, GalaXia 2026-07-18, Beach Please 2026-07-08; 0 points records");
+  say("3 stamps, newest first: Nibiru 2026-08-23, Galaxia 2026-07-18, Beach Please 2026-07-08; 0 points records");
 
   step("Voice note: a member-only voice post is locked for a follower (no body, no file) and complete for a member; bad kinds are refused");
   assert.equal(await code(postArtistMessage(db, antonia.id, "fără durată", true, { kind: "voice" })), "BAD_REQUEST");
