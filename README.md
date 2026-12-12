@@ -1,6 +1,6 @@
 # Nova · HackStage 2026
 
-Aplicația de superfani pentru artiștii Global Records. Echipa **Urzisoft**.
+Aplicația de superfani pentru artiștii Global Records.
 
 Fanii intră în camera artistului, fac clipuri din material oficial și primesc puncte din vizualizări, pe care le schimbă pe recompense reale. Labelul vede, aprobă și măsoară totul din aceeași aplicație.
 
