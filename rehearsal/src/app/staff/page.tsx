@@ -436,6 +436,7 @@ function AiImport({ act }: { act: <T>(fn: () => Promise<T>) => Promise<T | undef
   const [orientation, setOrientation] = useState("landscape");
   const [video, setVideo] = useState<"checking" | "ok" | "missing" | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   // Tell the team before the demo if the source video is not in public/material yet (it is not in git).
   useEffect(() => {
@@ -451,6 +452,7 @@ function AiImport({ act }: { act: <T>(fn: () => Promise<T>) => Promise<T | undef
 
   async function pick(f: File | undefined) {
     setDone(null);
+    setErr(null);
     if (!f) return setFile(null);
     const text = await f.text();
     let info: string;
@@ -468,7 +470,17 @@ function AiImport({ act }: { act: <T>(fn: () => Promise<T>) => Promise<T | undef
     <form className="flex flex-col gap-2 border border-dashed border-accent/50 p-3" onSubmit={async (e) => {
       e.preventDefault();
       if (!file) return;
-      const r = await act(() => api<{ kit: { id: number; title: string }; moments: number }>("/api/staff/kits/import", "POST", { artistSlug: ARTIST, manifest: file.text, videoUrl, orientation }));
+      setErr(null);
+      setDone(null);
+      // Errors show here, next to the button (the page-wide error line is far up the page).
+      const r = await act(async () => {
+        try {
+          return await api<{ kit: { id: number; title: string }; moments: number }>("/api/staff/kits/import", "POST", { artistSlug: ARTIST, manifest: file.text, videoUrl, orientation });
+        } catch (e) {
+          setErr((e as Error).message);
+          return null;
+        }
+      });
       if (r) setDone(`Importat: „${r.kit.title}”, ${r.moments} momente, în așteptare. Verifică momentele la Approval queue → Pending kits, apoi Approve.`);
     }}>
       <p className="font-semibold text-accent">Import din AI clipper</p>
@@ -485,6 +497,7 @@ function AiImport({ act }: { act: <T>(fn: () => Promise<T>) => Promise<T | undef
       {videoUrl.trim() && video === "ok" && <p className="text-accent">Video sursă găsit.</p>}
       {videoUrl.trim() && video === "missing" && <p className="text-yellow-400">Video sursă lipsă la {videoUrl.trim()}. Pune fișierul în rehearsal/public/material/ (nu în git), altfel fanii nu au din ce tăia.</p>}
       {done && <p className="text-accent">{done}</p>}
+      {err && <p className="text-red-300">Nu s-a importat: {err}</p>}
     </form>
   );
 }

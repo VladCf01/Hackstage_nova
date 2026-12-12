@@ -40,13 +40,19 @@ async function main() {
   assert.equal((await listKits(db, artist.id)).length, fanKitsBefore + 1, "approved AI kit visible to fans");
   console.log("[2] hidden from fans while pending, visible after approve");
 
-  // 3. the automatic picks file (moments[] instead of clips[]) imports too
-  const auto = sample("moments-auto-claude.json");
-  const r2 = await importAiManifest(db, { artistId: artist.id, manifest: JSON.stringify(auto), videoUrl: "/material/dabravo-82.mp4" });
-  assert.equal(r2.moments, auto.moments.length);
-  console.log(`[3] moments-auto-claude.json (as text): ${r2.moments} moments`);
+  // 3. the same manifest again is refused (double click), nothing written
+  const kitsNow = (await db.one<{ n: number }>("select count(*)::int as n from kits"))!.n;
+  assert.equal(await code(importAiManifest(db, { artistId: artist.id, manifest: man, videoUrl: "/material/dabravo-82.mp4" })), "ALREADY_IMPORTED");
+  assert.equal((await db.one<{ n: number }>("select count(*)::int as n from kits"))!.n, kitsNow);
+  console.log("[3] same manifest again: ALREADY_IMPORTED, nothing written");
 
-  // 4. bad input is refused and writes nothing
+  // 4. the automatic picks file (moments[] instead of clips[]) imports too (it has its own title)
+  const auto = sample("moments-auto-claude.json");
+  const r2 = await importAiManifest(db, { artistId: artist.id, manifest: JSON.stringify(auto), videoUrl: "/material/dabravo-82-auto.mp4" });
+  assert.equal(r2.moments, auto.moments.length);
+  console.log(`[4] moments-auto-claude.json (as text): ${r2.moments} moments`);
+
+  // 5. bad input is refused and writes nothing
   const kitsBefore = (await db.one<{ n: number }>("select count(*)::int as n from kits"))!.n;
   assert.equal(await code(importAiManifest(db, { artistId: artist.id, manifest: "{not json", videoUrl: "/x.mp4" })), "BAD_MANIFEST");
   assert.equal(await code(importAiManifest(db, { artistId: artist.id, manifest: { source: {}, clips: [] }, videoUrl: "/x.mp4" })), "BAD_MANIFEST");
@@ -54,7 +60,7 @@ async function main() {
   assert.equal(await code(importAiManifest(db, { artistId: artist.id, manifest: { clips: [{ label: "", start: 1, end: 9 }] }, videoUrl: "/x.mp4" })), "BAD_MANIFEST");
   assert.equal(await code(importAiManifest(db, { artistId: artist.id, manifest: man, videoUrl: " " })), "BAD_REQUEST");
   assert.equal((await db.one<{ n: number }>("select count(*)::int as n from kits"))!.n, kitsBefore, "nothing written");
-  console.log("[4] bad JSON, empty, out of range, no label, no video: refused, nothing written");
+  console.log("[5] bad JSON, empty, out of range, no label, no video: refused, nothing written");
 
   console.log("\nAI IMPORT CHECK PASSED");
 }

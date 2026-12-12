@@ -70,6 +70,12 @@ export async function importAiManifest(db: Db, i: AiImportInput) {
   if (!songId) throw new AppError("BAD_REQUEST", "The artist has no song");
   const hashtag = i.hashtag?.trim() ? `#${i.hashtag.trim().replace(/^#+/, "")}` : null;
   return db.tx(async (t) => {
+    // The same manifest twice (a double click on stage) would give two identical kits: refuse, name the one that exists.
+    const dup = await t.one<{ id: number; status: string }>(
+      "select id, status from kits where artist_id=$1 and source='ai' and title=$2 and video_url=$3 and status<>'rejected' order by id limit 1",
+      [i.artistId, p.title, i.videoUrl.trim()],
+    );
+    if (dup) throw new AppError("ALREADY_IMPORTED", `Already imported as kit #${dup.id} (${dup.status}). To import it again, use another video path.`, 409);
     const kit = await t.one<{ id: number }>(
       `insert into kits (artist_id, song_id, title, hook_label, video_url, status, kind, duration_s, orientation, hashtag, poster_url, source)
        values ($1,$2,$3,$4,$5,'pending',$6,$7,$8,$9,$10,'ai') returning *`,
