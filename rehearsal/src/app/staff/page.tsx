@@ -112,6 +112,8 @@ export default function StaffPage() {
       </header>
       {msg && <div className="border border-red-500 px-3 py-2 text-xs text-red-300">{msg}</div>}
 
+      <Reach clips={clips} totals={d?.rewardEconomy?.totals} />
+
       <Section title="1. Approval queue">
         <h3 className="mb-1 text-dim">Submitted clips ({queue?.clips.length ?? 0})</h3>
         {queue?.clips.length ? (
@@ -365,6 +367,59 @@ export default function StaffPage() {
         </div>
       </Section>
     </main>
+  );
+}
+
+/**
+ * The label's headline: what the fans' clips brought and what it costs. Views come from the approved clips
+ * (latest reading each); the cost per 1,000 views is the dashboard's estimate (shelf value of points issued x the
+ * redeemed rewards' real-cost ratio), so it shows only once something has been redeemed.
+ */
+function Reach({ clips, totals }: { clips: any[]; totals: any }) {
+  const views = clips.reduce((a, c) => a + (c.latest_views ?? 0), 0);
+  // The clips list carries the fan's name and city, not their id: name + city tells the fans apart.
+  const fans = new Set(clips.map((c) => `${c.fan_name}|${c.fan_city}`)).size;
+  const top = clips.reduce<any>((best, c) => ((c.latest_views ?? 0) > (best?.latest_views ?? -1) ? c : best), null);
+  const lo = totals?.costPer1000ViewsLow;
+  const hi = totals?.costPer1000ViewsHigh;
+  const cost = lo == null || hi == null ? "—" : lo.toFixed(1) === hi.toFixed(1) ? `${lo.toFixed(1)} lei` : `${lo.toFixed(1)}–${hi.toFixed(1)} lei`;
+  const stat = "flex min-w-0 flex-col gap-1 border-line px-4 py-3 [&:not(:first-child)]:border-l";
+  return (
+    <section aria-label="Reach" className="border border-line bg-panel">
+      <h2 className="border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-wider text-accent">
+        Reach <Mocked />
+      </h2>
+      <div className="grid grid-cols-2 md:grid-cols-5">
+        <div className={stat}>
+          <span className="text-xs text-dim">Total views</span>
+          <b className="text-2xl font-semibold text-accent">{fmt(views)}</b>
+        </div>
+        <div className={stat}>
+          <span className="text-xs text-dim">Approved clips</span>
+          <b className="text-2xl font-semibold">{fmt(clips.length)}</b>
+        </div>
+        <div className={stat}>
+          <span className="text-xs text-dim">Fans making clips</span>
+          <b className="text-2xl font-semibold">{fmt(fans)}</b>
+        </div>
+        <div className={stat}>
+          <span className="text-xs text-dim">Real cost per 1,000 views</span>
+          <b className="text-2xl font-semibold">{cost}</b>
+          {totals?.shelfPer1000Views != null && <span className="text-xs text-dim">shelf value {totals.shelfPer1000Views.toFixed(1)} lei</span>}
+        </div>
+        <div className={stat}>
+          <span className="text-xs text-dim">Top clip</span>
+          {top ? (
+            <>
+              <b className="text-2xl font-semibold">{fmt(top.latest_views)}</b>
+              <span className="truncate text-xs text-dim">{top.fan_name} · {top.kit_title}</span>
+            </>
+          ) : (
+            <b className="text-2xl font-semibold">—</b>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
