@@ -103,7 +103,7 @@ export function PassTab({
 
       {data.points.length > 0 && (
       <Card>
-        <SectionTitle aside={<button onClick={onSeeAll} className="min-h-11 text-[13px] font-semibold text-accent">Vezi tot</button>}>Ultimele puncte</SectionTitle>
+        <SectionTitle aside={<button onClick={onSeeAll} className="-my-3 min-h-11 text-[14px] font-semibold text-accent">Vezi tot →</button>}>Ultimele puncte</SectionTitle>
         <PointsList points={data.points.slice(0, 3)} />
       </Card>
       )}
@@ -116,7 +116,7 @@ function MemberCard({
   name, number, since, months, endsAt, onHow,
 }: { name: string; number: number | null; since: string | null; months: number | null; endsAt: string; onHow: () => void }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-pink/70 bg-gradient-to-br from-[#2b0f20] via-[#150a10] to-black p-5">
+    <section className="relative overflow-hidden rounded-3xl border border-pink/70 bg-gradient-to-br from-[#2b0f20] via-[#150a10] to-black p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-pink">{name}</p>
         <Crown size={22} aria-hidden className="text-pink" />

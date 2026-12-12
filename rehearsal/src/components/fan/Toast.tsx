@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={`fan-toast-in flex items-center gap-2.5 rounded-xl border px-4 py-3 text-[15px] font-medium shadow-[0_8px_30px_rgba(0,0,0,.6)] ${
-              t.kind === "error" ? "border-red-500/60 bg-[#1a0c0c] text-red-200" : "border-accent/60 bg-[#10150a] text-foreground"
+              t.kind === "error" ? "border-red-500/60 bg-[#1a0c0c] text-red-200" : "border-accent/60 bg-tint text-foreground"
             }`}
           >
             {t.kind === "error" ? <CircleAlert size={18} className="shrink-0 text-red-400" /> : <Check size={18} className="shrink-0 text-accent" />}

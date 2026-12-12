@@ -19,7 +19,7 @@ export function QaBanner({ qa, onOpen, member }: { qa: QaView | null; onOpen: ()
   const left = qaSecondsLeft(qa, now);
   if (!qa || left <= 0) return null;
   return (
-    <section className="rounded-2xl border border-accent bg-[#10150a] p-4">
+    <section className="rounded-3xl border border-accent bg-tint p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.14em] text-accent">
           <span className="size-2 rounded-full bg-accent fan-pulse" aria-hidden /> Q&amp;A live
@@ -81,7 +81,7 @@ export function QaSection({ qa, act, goPass, artistName }: { qa: QaView | null; 
         </form>
       )}
       {qa.questions.map((q) => (
-        <article key={q.id} className="rounded-2xl border border-line bg-panel p-4">
+        <article key={q.id} className="rounded-3xl border border-line bg-panel p-4">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <p className="break-words text-[16px] leading-snug">{q.body}</p>
@@ -105,7 +105,7 @@ export function QaSection({ qa, act, goPass, artistName }: { qa: QaView | null; 
             )}
           </div>
           {q.answer && (
-            <div className="mt-3 rounded-xl border border-accent/50 bg-[#10150a] px-3.5 py-3">
+            <div className="mt-3 rounded-xl border border-accent/50 bg-tint px-3.5 py-3">
               <p className="text-[12px] font-bold uppercase tracking-wide text-accent">{artistName}</p>
               <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-snug">{q.answer}</p>
             </div>

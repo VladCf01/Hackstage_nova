@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { api } from "@/lib/client";
-import { btnPrimary, ErrorLine, field } from "./ui";
+import { btnWhite, ErrorLine, field } from "./ui";
 import { errText } from "./ro";
 
 export interface AccountResult { created: boolean; name: string }
@@ -60,7 +60,7 @@ export function AccountSteps({ onBack, onDone, doneLabel, busyLabel }: {
 
       {step === "phone" && (
         <form className="fan-fade-in flex flex-1 flex-col pt-10" onSubmit={(e) => { e.preventDefault(); void phoneStep(); }}>
-          <h1 className="font-display text-[28px] font-bold uppercase leading-tight">Cum te găsim?</h1>
+          <h1 className="font-display text-[34px] font-extrabold leading-[1.08]">Cum te <span className="text-accent">găsim?</span></h1>
           <div className="mt-8 flex flex-col gap-4">
             <label className="flex flex-col gap-2 text-[13px] font-semibold uppercase tracking-wide text-dim">
               Telefon
@@ -73,7 +73,7 @@ export function AccountSteps({ onBack, onDone, doneLabel, busyLabel }: {
           </div>
           <div className="mt-auto flex flex-col gap-3 pt-8">
             {err && <ErrorLine>{err}</ErrorLine>}
-            <button className={btnPrimary} disabled={busy || !f.phone.trim() || !f.code.trim()}>
+            <button className={btnWhite} disabled={busy || !f.phone.trim() || !f.code.trim()}>
               {busy ? "Verificăm..." : "Continuă"} <ArrowRight size={18} />
             </button>
           </div>
@@ -82,7 +82,7 @@ export function AccountSteps({ onBack, onDone, doneLabel, busyLabel }: {
 
       {step === "details" && (
         <form className="fan-fade-in flex flex-1 flex-col pt-10" onSubmit={(e) => { e.preventDefault(); void detailsStep(); }}>
-          <h1 className="font-display text-[28px] font-bold uppercase leading-tight">Cine ești?</h1>
+          <h1 className="font-display text-[34px] font-extrabold leading-[1.08]">Cine <span className="text-accent">ești?</span></h1>
           <div className="mt-8 flex flex-col gap-4">
             <label className="flex flex-col gap-2 text-[13px] font-semibold uppercase tracking-wide text-dim">
               Nume
@@ -99,7 +99,7 @@ export function AccountSteps({ onBack, onDone, doneLabel, busyLabel }: {
           </div>
           <div className="mt-auto flex flex-col gap-3 pt-8">
             {err && <ErrorLine>{err}</ErrorLine>}
-            <button className={btnPrimary} disabled={busy || !f.name.trim() || !f.city.trim() || !f.age}>
+            <button className={btnWhite} disabled={busy || !f.name.trim() || !f.city.trim() || !f.age}>
               {busy ? busyLabel : doneLabel} <ArrowRight size={18} />
             </button>
           </div>

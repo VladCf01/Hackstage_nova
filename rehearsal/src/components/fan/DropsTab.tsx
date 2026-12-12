@@ -158,7 +158,7 @@ export function AlertList({ alerts, fresh }: { alerts: AlertItem[]; fresh: numbe
       {alerts.map((a) => {
         const isNew = fresh.includes(a.id);
         return (
-          <li key={a.id} className={`flex gap-3 rounded-xl border px-4 py-3 ${isNew ? "border-accent/60 bg-[#10150a]" : "border-line bg-panel"}`}>
+          <li key={a.id} className={`flex gap-3 rounded-xl border px-4 py-3 ${isNew ? "border-accent/60 bg-tint" : "border-line bg-panel"}`}>
             <span className={`mt-1.5 size-2 shrink-0 rounded-full ${isNew ? "bg-accent" : "bg-line"}`} />
             <div>
               <p className="text-[15px] leading-snug">{a.body}</p>

@@ -5,7 +5,7 @@ import { api, ApiError } from "@/lib/client";
 import { Sheet } from "./Sheet";
 import { Progress } from "./Progress";
 import { useToast } from "./Toast";
-import { btnGhost, btnPink, btnPrimary, ErrorLine, field } from "./ui";
+import { btnGhost, btnPink, btnPrimary, chipOff, chipOn, ErrorLine, field } from "./ui";
 import { errText, mmss, platformLabel } from "./ro";
 import { ConnectForm } from "./Accounts";
 import { exportClip, pickMime, TEXT, type ExportResult } from "./ClipExport";
@@ -164,7 +164,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
           />
         )}
 
-        <div className="sticky bottom-0 -mx-5 mt-auto flex gap-3 border-t border-line bg-[#0f0f0f] px-5 pb-1 pt-3">
+        <div className="sticky bottom-0 -mx-5 mt-auto flex gap-3 border-t border-line bg-sheet px-5 pb-1 pt-3">
           {step > 0 && (
             <button type="button" onClick={() => setStep(step - 1)} className={btnGhost} aria-label="Înapoi">
               <ArrowLeft size={18} aria-hidden /> Înapoi
@@ -231,7 +231,7 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className={`relative overflow-hidden rounded-2xl border border-line bg-black ${portrait ? "mx-auto aspect-[9/16] max-h-[38dvh]" : "aspect-video w-full"}`}>
+      <div className={`relative overflow-hidden rounded-3xl border border-line bg-black ${portrait ? "mx-auto aspect-[9/16] max-h-[38dvh]" : "aspect-video w-full"}`}>
         <video
           ref={vref}
           src={kit.video_url}
@@ -294,9 +294,9 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setRange([m.start_s, m.end_s])}
-                className={`min-h-11 rounded-full border px-3.5 text-[14px] font-semibold ${on ? "border-accent bg-[#10150a] text-accent" : "border-line text-foreground"}`}
+                className={`min-h-11 rounded-full border px-3.5 text-[14px] font-semibold ${on ? chipOn : chipOff}`}
               >
-                {m.label} <span className="text-dim tabular-nums">{mmss(m.start_s)}</span>
+                {m.label} <span className={`tabular-nums ${on ? "text-black/60" : "text-dim"}`}>{mmss(m.start_s)}</span>
               </button>
             );
           })}
@@ -343,7 +343,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
   return (
     <div className="flex flex-col gap-5">
       <div className="flex justify-center">
-        <div className="relative aspect-[9/16] w-[200px] overflow-hidden rounded-2xl border border-line bg-black" style={{ containerType: "inline-size" }}>
+        <div className="relative aspect-[9/16] w-[200px] overflow-hidden rounded-3xl border border-line bg-black" style={{ containerType: "inline-size" }}>
           <video
             ref={vref}
             src={kit.video_url}
@@ -363,7 +363,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
       {kit.orientation === "landscape" && (
         <label className="flex items-center gap-3 text-[14px] font-semibold">
           <span className="w-20 shrink-0">Încadrare</span>
-          <input type="range" aria-label="Încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 flex-1 accent-[var(--accent,#c6ff3d)]" />
+          <input type="range" aria-label="Încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 flex-1 accent-[var(--color-accent)]" />
         </label>
       )}
 
@@ -375,7 +375,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
               type="button"
               aria-pressed={topText === t}
               onClick={() => setTopText(topText === t ? "" : t)}
-              className={`min-h-11 rounded-full border px-3.5 text-left text-[13px] font-semibold ${topText === t ? "border-accent bg-[#10150a] text-accent" : "border-line"}`}
+              className={`min-h-11 rounded-full border px-3.5 text-left text-[13px] font-semibold ${topText === t ? chipOn : chipOff}`}
             >
               {t}
             </button>
@@ -407,7 +407,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
                   role="radio"
                   aria-checked={lyricPick === l}
                   onClick={() => setLyricPick(l)}
-                  className={`min-h-11 rounded-xl border px-4 text-left text-[14px] font-medium ${lyricPick === l ? "border-accent bg-[#10150a]" : "border-line"}`}
+                  className={`min-h-11 rounded-xl border px-4 text-left text-[14px] font-medium ${lyricPick === l ? "border-accent bg-tint" : "border-line"}`}
                 >
                   {l}
                 </button>
@@ -467,7 +467,7 @@ function DownloadStep({ kit, exp, start, codeInfo, codeBusy, getCode, caption, n
         )}
       </div>
 
-      <div className="rounded-2xl border border-pink/50 bg-panel p-4">
+      <div className="rounded-3xl border border-pink/50 bg-panel p-4">
         {codeInfo ? (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -551,7 +551,7 @@ function LinkStep({ kit, accounts, act, code, caption, start, end, momentId, top
       )}
       {bad && <ErrorLine>{errText(new ApiError("BAD_URL", ""))}</ErrorLine>}
       {platform && !connected && (
-        <div className="rounded-2xl border border-line bg-panel p-4">
+        <div className="rounded-3xl border border-line bg-panel p-4">
           <p className="mb-3 text-[14px] font-semibold">{platformLabel(platform)}</p>
           <ConnectForm platform={platform} act={act} />
         </div>

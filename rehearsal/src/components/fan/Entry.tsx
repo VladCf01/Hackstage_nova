@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, Disc3 } from "lucide-react";
 import { api } from "@/lib/client";
-import { btnPrimary, ErrorLine } from "./ui";
+import { btnWhite, ErrorLine } from "./ui";
 import { errText, num } from "./ro";
 import { AccountSteps } from "./AccountSteps";
 import type { FanData } from "./types";
@@ -46,9 +46,9 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
 
           <div className="fan-fade-in flex flex-1 flex-col justify-between pt-10 [container-type:inline-size]">
             <div>
-              <p className="mb-3 text-[13px] font-semibold uppercase tracking-[.14em] text-dim">Camera</p>
+              <p className="mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[.14em] text-accent"><span className="size-1.5 rounded-full bg-accent" aria-hidden /> Camera</p>
               <h1
-                className="font-display font-extrabold uppercase leading-[.88] tracking-tight break-words text-accent"
+                className="font-display font-extrabold uppercase leading-[.9] break-words text-foreground"
                 style={{ fontSize: nameSize(artistName) }}
               >
                 {artistName}
@@ -57,10 +57,10 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
                 <Disc3 size={26} className="shrink-0 text-foreground" />
                 <div>
                   <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Single nou</p>
-                  <p className="font-display text-[20px] font-semibold leading-tight">{song}</p>
+                  <p className="font-display text-[22px] font-extrabold leading-tight text-accent">{song}</p>
                 </div>
               </div>
-              <p className="mt-6 text-[18px] leading-snug text-foreground">
+              <p className="mt-6 text-[17px] leading-snug text-dim">
                 Postezi piesa, strângi puncte, le schimbi pe acces: guest list, soundcheck, merch.
               </p>
             </div>
@@ -71,13 +71,13 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
               </p>
               {data.me && !data.member ? (
                 <>
-                  <button className={btnPrimary} disabled={busy} onClick={() => guard(join)}>
+                  <button className={btnWhite} disabled={busy} onClick={() => guard(join)}>
                     Intră în cameră, {data.me.fan.name.split(" ")[0]} <ArrowRight size={18} />
                   </button>
                   {err && <ErrorLine>{err}</ErrorLine>}
                 </>
               ) : (
-                <button className={btnPrimary} onClick={() => setStep("account")}>
+                <button className={btnWhite} onClick={() => setStep("account")}>
                   Intră în cameră <ArrowRight size={18} />
                 </button>
               )}
@@ -101,9 +101,9 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
 /**
  * The artist's name is set big (84px) but must never run off the screen: the longest word decides the size, so
  * a short name stays big and a long one ("CARLA'S DREAMS") shrinks to fit the column. In the display font an
- * uppercase letter is about 0.86 of the font size wide; the container is the landing column (cqw).
+ * uppercase letter is about 0.68 of the font size wide; the container is the landing column (cqw).
  */
 function nameSize(name: string) {
   const longest = Math.max(4, ...name.split(/\s+/).map((w) => w.length));
-  return `min(84px, ${(100 / (0.86 * longest)).toFixed(2)}cqw)`;
+  return `min(84px, ${(100 / (0.68 * longest)).toFixed(2)}cqw)`;
 }

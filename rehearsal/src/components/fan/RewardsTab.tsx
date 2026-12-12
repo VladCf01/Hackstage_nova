@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Crown, Lock, PackageCheck, Ticket } f
 import { api } from "@/lib/client";
 import { Sheet } from "./Sheet";
 import { Progress } from "./Progress";
-import { btnGhost, btnPink, btnPrimary, Card, ErrorLine, SectionTitle, TierTag } from "./ui";
+import { btnGhost, btnPink, btnPrimary, Card, chipOff, chipOn, ErrorLine, SectionTitle, TierTag } from "./ui";
 import { dateTime, errText, num, shortDay } from "./ro";
 import type { MemberData } from "./FanApp";
 import type { Act, Reward, RewardKind } from "./types";
@@ -107,7 +107,7 @@ function ChipRow({ chips, filter, onPick }: { chips: { id: Filter; label: string
             key={c.id}
             onClick={(e) => pick(c.id, e.currentTarget)}
             aria-pressed={filter === c.id}
-            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? "border-accent bg-accent text-black" : "border-line text-dim hover:text-foreground"}`}
+            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? chipOn : chipOff}`}
           >
             {c.label} <span className={filter === c.id ? "text-black/60" : "text-dim"}>{c.n}</span>
           </button>
@@ -213,7 +213,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
             <Card key={r.id} tone={locked ? "pink" : undefined} className={`!p-3.5 ${soldOut ? "opacity-60" : ""}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h3 className="font-display text-[16px] font-bold leading-tight">{r.title}</h3>
+                  <h3 className="font-display text-[17px] font-extrabold leading-tight">{r.title}</h3>
                   {r.event_date && <p className="mt-1 text-[13px] text-dim">{r.venue ? `${r.venue} · ` : ""}{shortDay(r.event_date)}</p>}
                   {(r.tier_only || r.sponsor_name) && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -222,7 +222,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
                     </div>
                   )}
                 </div>
-                <p className="shrink-0 text-right font-display text-[20px] font-extrabold leading-none">
+                <p className="shrink-0 text-right font-display text-[20px] font-extrabold leading-none text-accent">
                   {num(r.cost_points)}
                   <span className="ml-1 text-[12px] font-semibold text-dim">pct</span>
                 </p>
@@ -287,7 +287,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
         {result && (
           <div className="flex flex-col gap-5">
             <p className="flex items-center gap-2 text-[15px] text-dim"><Check size={18} aria-hidden className="text-accent" /> {result.title}</p>
-            <div className="rounded-2xl border border-accent bg-[#10150a] px-4 py-8 text-center">
+            <div className="rounded-3xl border border-accent bg-tint px-4 py-8 text-center">
               <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Codul tău</p>
               <p className="mt-3 font-display text-[52px] font-extrabold leading-none tracking-[.14em] text-accent">{result.code}</p>
             </div>

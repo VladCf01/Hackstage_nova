@@ -22,10 +22,14 @@ import type { Act, Extras, FanData, Me, Tab } from "./types";
 
 export type MemberData = FanData & { me: Me; extras: Extras };
 
-const TABS: { id: Tab; label: string; Icon: typeof Ticket }[] = [
+/** Header buttons: a rounded square with a thin outline. */
+const iconBtn = "flex size-10 shrink-0 items-center justify-center rounded-xl border border-line text-foreground transition-colors duration-150 hover:border-white/60 max-[389px]:size-9";
+
+// `short` is what the pink pill of the open tab shows when the full name is too wide for the bar.
+const TABS: { id: Tab; label: string; short?: string; Icon: typeof Ticket }[] = [
   { id: "pass", label: "Pass", Icon: Ticket },
   { id: "room", label: "Cameră", Icon: MessagesSquare },
-  { id: "studio", label: "Clip Studio", Icon: Clapperboard },
+  { id: "studio", label: "Clip Studio", short: "Studio", Icon: Clapperboard },
   { id: "rewards", label: "Recompense", Icon: Gift },
   { id: "drops", label: "Drops", Icon: Zap },
 ];
@@ -142,30 +146,30 @@ function Inner({ slug }: { slug: string }) {
     <ClockOffset.Provider value={d.clockOffset}>
       <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line bg-background min-[431px]:border-x">
         {/* Below 375px (small Androids) the header tightens so the artist name is not cut; 375px+ is unchanged. */}
-        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-1 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)] max-[374px]:px-3">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)] max-[374px]:px-3">
           <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 min-w-0 items-center gap-1 pl-1 pr-1">
             <ChevronLeft size={18} aria-hidden className="shrink-0 text-dim" />
-            <span className="truncate font-display text-[17px] font-extrabold uppercase tracking-tight text-accent max-[374px]:text-[15px]">{d.artist.artist.name}</span>
+            <span className="truncate font-display text-[18px] font-extrabold uppercase text-foreground max-[389px]:text-[16px]">{d.artist.artist.name}</span>
           </Link>
-          <div className="flex shrink-0 items-center">
+          <div className="flex shrink-0 items-center gap-1.5 max-[389px]:gap-1">
             <button
               onClick={() => setProfileOpen(true)}
               aria-label={`Profilul tău, ${d.me.balance} puncte`}
-              className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full pl-0.5 pr-1.5 leading-none hover:bg-raise"
+              className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full pl-0.5 pr-1.5 leading-none hover:bg-raise"
             >
               <Avatar name={d.me.fan.name} size={26} />
-              <AnimatedNumber value={d.me.balance} className="font-display text-[15px] font-semibold text-foreground" />
+              <AnimatedNumber value={d.me.balance} className="font-display text-[16px] font-extrabold text-accent" />
             </button>
-            <button aria-label="Top fani" onClick={() => setTopOpen(true)} className="flex h-11 w-10 max-[374px]:w-9 items-center justify-center rounded-full text-accent hover:bg-raise">
-              <Trophy size={21} aria-hidden />
+            <button aria-label="Top fani" onClick={() => setTopOpen(true)} className={iconBtn}>
+              <Trophy size={20} aria-hidden />
             </button>
-            <button aria-label="Cum funcționează" onClick={() => setHow(true)} className="flex h-11 w-10 max-[374px]:w-9 max-[339px]:hidden items-center justify-center rounded-full text-foreground hover:bg-raise">
-              <Info size={22} aria-hidden />
+            <button aria-label="Cum funcționează" onClick={() => setHow(true)} className={`${iconBtn} max-[339px]:hidden`}>
+              <Info size={20} aria-hidden />
             </button>
-            <button aria-label={unread ? `Alerte, ${unread} necitite` : "Alerte"} onClick={openAlerts} className="relative flex h-11 w-10 max-[374px]:w-9 items-center justify-center rounded-full text-foreground hover:bg-raise">
-              <Bell size={22} aria-hidden />
+            <button aria-label={unread ? `Alerte, ${unread} necitite` : "Alerte"} onClick={openAlerts} className={`${iconBtn} relative`}>
+              <Bell size={20} aria-hidden />
               {unread > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[12px] font-bold leading-[18px] text-black">
+                <span className="absolute -right-1.5 -top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[12px] font-bold leading-[18px] text-black">
                   {unread}
                 </span>
               )}
@@ -173,7 +177,7 @@ function Inner({ slug }: { slug: string }) {
           </div>
         </header>
 
-        <main className="flex-1 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+104px)]">
+        <main className="flex-1 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+108px)]">
           {tab === "pass" && <PassTab data={d} slug={slug} act={act} onSeeAll={() => setAllPoints(true)} onHow={() => setHow(true)} />}
           {tab === "room" && <RoomTab data={d} slug={slug} act={act} goPass={() => changeTab("pass")} />}
           {tab === "studio" && <StudioTab data={d} act={act} onHow={() => setHow(true)} />}
@@ -183,20 +187,24 @@ function Inner({ slug }: { slug: string }) {
 
         <nav
           aria-label="Meniu"
-          className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[430px] border-t border-line bg-background pb-[env(safe-area-inset-bottom)] min-[431px]:border-x"
+          className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[430px] items-center border-t border-line bg-background px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+10px)] min-[431px]:border-x"
         >
-          {TABS.map(({ id, label, Icon }) => {
+          {/* The open tab is a pink pill with its name; the others are icons only (each keeps its name for screen readers). */}
+          {TABS.map(({ id, label, short, Icon }) => {
             const on = tab === id;
             return (
               <button
                 key={id}
                 onClick={() => changeTab(id)}
                 aria-current={on ? "page" : undefined}
-                className={`relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors duration-150 ${on ? "text-accent" : "text-dim hover:text-foreground"}`}
+                aria-label={label}
+                title={label}
+                className={`flex h-12 items-center justify-center gap-2 rounded-full transition-colors duration-150 ${
+                  on ? "shrink-0 bg-accent px-4 text-black max-[339px]:px-3.5" : "min-w-11 flex-1 text-foreground hover:text-accent"
+                }`}
               >
-                <span className={`absolute top-0 h-0.5 w-8 rounded-full bg-accent transition-opacity duration-150 ${on ? "opacity-100" : "opacity-0"}`} />
-                <Icon size={22} aria-hidden strokeWidth={on ? 2.4 : 1.8} />
-                {label}
+                <Icon size={23} aria-hidden strokeWidth={on ? 2.3 : 1.9} />
+                {on && <span className="whitespace-nowrap text-[13px] font-extrabold uppercase tracking-[.04em] max-[374px]:text-[12px] max-[339px]:hidden">{short ?? label}</span>}
               </button>
             );
           })}
@@ -248,8 +256,8 @@ function Welcome({ onDone }: { onDone: () => void }) {
   return (
     <button onClick={onDone} aria-label="Închide" className="fan-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-background/95 px-8 text-left">
       <div className="w-full max-w-[360px]">
-        <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Ești înăuntru</p>
-        <p className="mt-2 font-display text-[34px] font-extrabold uppercase leading-none text-foreground">Bun venit în cameră</p>
+        <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.14em] text-accent"><span className="size-1.5 rounded-full bg-accent" aria-hidden /> Ești înăuntru</p>
+        <p className="mt-2 font-display text-[40px] font-extrabold leading-[1.02] text-foreground">Bun venit în <span className="text-accent">cameră</span></p>
       </div>
     </button>
   );

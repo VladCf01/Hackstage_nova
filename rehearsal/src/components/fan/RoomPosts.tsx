@@ -120,7 +120,7 @@ function VideoTile({ m }: { m: Msg }) {
   const playing = file ? filePlaying : sim.playing;
   const progress = dur > 0 ? sim.elapsed / dur : 0;
   return (
-    <div className="relative mx-auto aspect-[9/16] w-[56%] overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-[#1d1d1d] via-[#101010] to-black">
+    <div className="relative mx-auto aspect-[9/16] w-[56%] overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#1d1d1d] via-[#101010] to-black">
       {file && filePlaying ? (
         <video src={m.mediaUrl!} autoPlay playsInline controls className="size-full object-cover" onError={() => { setFailed(true); setFilePlaying(false); }} onEnded={() => setFilePlaying(false)} />
       ) : (
@@ -150,7 +150,7 @@ function PhotoTile({ m }: { m: Msg }) {
   const [failed, setFailed] = useState(false);
   const showImg = !!m.mediaUrl && !failed;
   return (
-    <div className="relative mx-auto flex aspect-[4/5] w-[70%] items-center justify-center overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-[#1d1d1d] via-[#101010] to-black">
+    <div className="relative mx-auto flex aspect-[4/5] w-[70%] items-center justify-center overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#1d1d1d] via-[#101010] to-black">
       {showImg ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={m.mediaUrl!} alt={m.body ?? ""} className="size-full object-cover" onError={() => setFailed(true)} />
@@ -163,7 +163,7 @@ function PhotoTile({ m }: { m: Msg }) {
 
 export function ArtistPost({ m, name, hasTier, goPass }: { m: Msg; name: string; hasTier: boolean; goPass: () => void }) {
   return (
-    <article className={`rounded-2xl border p-4 ${m.locked ? "border-pink/50 bg-panel" : "border-accent/50 bg-[#10150a]"}`}>
+    <article className={`rounded-3xl border p-4 ${m.locked ? "border-pink/50 bg-panel" : "border-accent/50 bg-tint"}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2">
           <span className="rounded-md bg-accent px-2 py-0.5 font-display text-[12px] font-extrabold uppercase text-black">{name}</span>
