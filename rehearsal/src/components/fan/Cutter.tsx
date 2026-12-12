@@ -171,9 +171,14 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
     setStep(step + 1);
   };
 
-  const caption = codeInfo
-    ? [codeInfo.captionSuggestions[capIdx % Math.max(1, codeInfo.captionSuggestions.length)], codeInfo.code, codeInfo.hashtag ?? kit.hashtag].filter(Boolean).join(" ")
-    : "";
+  const caption = (() => {
+    if (!codeInfo) return "";
+    const line = codeInfo.captionSuggestions[capIdx % Math.max(1, codeInfo.captionSuggestions.length)] ?? "";
+    const tag = codeInfo.hashtag ?? kit.hashtag;
+    // a suggestion can already carry the hashtag: add it only once
+    const hasTag = !!tag && line.toLowerCase().includes(tag.toLowerCase());
+    return [line, codeInfo.code, hasTag ? null : tag].filter(Boolean).join(" ");
+  })();
 
   const canNext = step === 0 ? lenOk : step === 2 ? exp.phase === "done" && !!codeInfo : true;
 
