@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Check, Vote } from "lucide-react";
+import { Check, Lock, Vote } from "lucide-react";
 import { api } from "@/lib/client";
 import { Countdown } from "./Countdown";
-import { btnPink, Card, TierTag } from "./ui";
+import { btnPink } from "./ui";
 import { num } from "./ro";
 import type { Act, PollView } from "./types";
 
@@ -25,12 +25,12 @@ export function PollCard({ poll, act, goPass }: { poll: PollView; act: Act; goPa
   };
 
   return (
-    <Card tone={poll.locked ? "pink" : "lime"}>
-      <div className="flex items-center justify-between gap-3 text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
-        <span className="flex items-center gap-2">
-          <Vote size={16} aria-hidden className={poll.closed ? "" : "text-accent"} /> Sondaj
+    <section className="rounded-3xl bg-panel p-5">
+      <div className="flex items-center justify-between gap-3 text-[13px] text-dim">
+        <span className="flex items-center gap-1.5">
+          <Vote size={15} aria-hidden className={poll.closed ? "" : "text-accent"} /> Sondaj
         </span>
-        {poll.closed ? <span>Închis</span> : <Countdown to={poll.closesAt} className="text-foreground" liveText="Închis" />}
+        {poll.closed ? <span>Închis</span> : <Countdown to={poll.closesAt} className="tabular-nums" liveText="Închis" />}
       </div>
       <h3 className="mt-2 font-display text-[18px] font-bold leading-tight">{poll.question}</h3>
 
@@ -41,8 +41,8 @@ export function PollCard({ poll, act, goPass }: { poll: PollView; act: Act; goPa
               const pct = total > 0 ? Math.round((c / total) * 100) : 0;
               const mine = poll.myVote === i;
               return (
-                <div key={i} className={`relative overflow-hidden rounded-xl border ${mine ? "border-accent" : "border-line"}`}>
-                  <span className={`absolute inset-y-0 left-0 ${mine ? "bg-accent/30" : "bg-raise"}`} style={{ width: `${pct}%` }} />
+                <div key={i} className="relative overflow-hidden rounded-2xl bg-raise">
+                  <span className={`absolute inset-y-0 left-0 ${mine ? "bg-accent/35" : "bg-white/10"}`} style={{ width: `${pct}%` }} />
                   <div className="relative flex min-h-12 items-center justify-between gap-3 px-4 py-2">
                     <span className="flex min-w-0 items-center gap-2 text-[15px] font-semibold">
                       {mine && <Check size={16} aria-label="Votul tău" strokeWidth={3} className="shrink-0 text-accent" />}
@@ -58,8 +58,8 @@ export function PollCard({ poll, act, goPass }: { poll: PollView; act: Act; goPa
                 key={i}
                 onClick={() => choose(i)}
                 disabled={!canVote || busy}
-                className={`min-h-12 rounded-xl border px-4 py-2 text-left text-[15px] font-semibold transition-colors duration-150 ${
-                  canVote ? "border-line hover:border-accent active:scale-[.99]" : "border-line text-dim opacity-50"
+                className={`min-h-12 rounded-2xl bg-raise px-4 py-2 text-left text-[15px] font-semibold transition-colors duration-150 ${
+                  canVote ? "hover:bg-white/15 active:scale-[.99]" : "text-dim opacity-50"
                 }`}
               >
                 {o}
@@ -70,10 +70,10 @@ export function PollCard({ poll, act, goPass }: { poll: PollView; act: Act; goPa
       {showBars && <p className="mt-3 text-[13px] text-dim"><b className="font-display text-foreground">{num(total)}</b> {total === 1 ? "vot" : "voturi"}</p>}
       {poll.locked && (
         <div className="mt-4 flex items-center justify-between gap-3">
-          <TierTag>Doar membri</TierTag>
-          <button onClick={goPass} className={`${btnPink} !min-h-11 !px-4 !text-[14px]`}>Devino membru</button>
+          <span className="flex items-center gap-1.5 text-[13px] text-pink"><Lock size={14} aria-hidden /> Doar membri</span>
+          <button onClick={goPass} className={`${btnPink} !min-h-10 !px-4 !text-[14px]`}>Devino membru</button>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Lock, Pause, Play } from "lucide-react";
 import { clockText } from "./clock";
-import { btnPink, TierTag } from "./ui";
+import { btnPink } from "./ui";
 import type { Msg } from "./types";
 
 const dayTime = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -93,7 +93,7 @@ function VoiceNote({ m }: { m: Msg }) {
   const heights = bars(m.id);
   const progress = dur > 0 ? elapsed / dur : 0;
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-raise px-3 py-3">
+    <div className="flex items-center gap-3 rounded-full bg-panel py-2 pl-2 pr-4">
       <button
         onClick={toggle}
         aria-label={playing ? "Pauză" : "Redă mesajul vocal"}
@@ -120,7 +120,7 @@ function VideoTile({ m }: { m: Msg }) {
   const playing = file ? filePlaying : sim.playing;
   const progress = dur > 0 ? sim.elapsed / dur : 0;
   return (
-    <div className="relative mx-auto aspect-[9/16] w-[56%] overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#1d1d1d] via-[#101010] to-black">
+    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-panel">
       {file && filePlaying ? (
         <video src={m.mediaUrl!} autoPlay playsInline controls className="size-full object-cover" onError={() => { setFailed(true); setFilePlaying(false); }} onEnded={() => setFilePlaying(false)} />
       ) : (
@@ -134,11 +134,11 @@ function VideoTile({ m }: { m: Msg }) {
             aria-label={playing ? "Pauză" : "Redă videoclipul"}
             className="absolute inset-0 flex items-center justify-center"
           >
-            <span className="flex size-14 items-center justify-center rounded-full bg-accent text-black">
+            <span className="flex size-14 items-center justify-center rounded-full bg-white/90 text-black backdrop-blur">
               {playing ? <Pause size={26} aria-hidden fill="currentColor" /> : <Play size={26} aria-hidden fill="currentColor" className="ml-0.5" />}
             </span>
           </button>
-          <span className="pointer-events-none absolute bottom-3 right-3 rounded-md bg-black/70 px-1.5 py-0.5 font-display text-[12px] font-semibold tabular-nums">
+          <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold tabular-nums">
             {clockText(sim.playing || sim.elapsed > 0 ? sim.elapsed : dur)}
           </span>
           <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-line">
@@ -154,7 +154,7 @@ function PhotoTile({ m }: { m: Msg }) {
   const [failed, setFailed] = useState(false);
   const showImg = !!m.mediaUrl && !failed;
   return (
-    <div className="relative mx-auto flex aspect-[4/5] w-[70%] items-center justify-center overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#1d1d1d] via-[#101010] to-black">
+    <div className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-3xl bg-panel">
       {showImg ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={m.mediaUrl!} alt={m.body ?? ""} className="size-full object-cover" onError={() => setFailed(true)} />
@@ -165,35 +165,45 @@ function PhotoTile({ m }: { m: Msg }) {
   );
 }
 
-export function ArtistPost({ m, name, hasTier, goPass }: { m: Msg; name: string; hasTier: boolean; goPass: () => void }) {
+/** The artist's photo in a small circle; her initial when the photo is missing. */
+function Avatar({ slug, name }: { slug: string; name: string }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <article className={`rounded-3xl border p-4 ${m.locked ? "border-pink/50 bg-panel" : "border-accent/50 bg-tint"}`}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2">
-          <span className="rounded-md bg-accent px-2 py-0.5 font-display text-[12px] font-extrabold uppercase text-black">{name}</span>
-          {m.tierOnly && <TierTag>Doar membri</TierTag>}
+    <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raise font-display text-[14px] font-bold">
+      {failed ? (
+        name.slice(0, 1)
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/artists/${slug}.jpg`} alt="" className="size-full object-cover" onError={() => setFailed(true)} />
+      )}
+    </span>
+  );
+}
+
+export function ArtistPost({ m, name, slug, hasTier, goPass }: { m: Msg; name: string; slug: string; hasTier: boolean; goPass: () => void }) {
+  return (
+    <article className="flex flex-col gap-3 py-5 first:pt-1">
+      <header className="flex items-center gap-2.5">
+        <Avatar slug={slug} name={name} />
+        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+          {name}
+          <span className="ml-2 text-[13px] font-normal text-dim">{dayTime.format(new Date(m.createdAt))}</span>
         </p>
-        <span className="text-[12px] text-dim">{dayTime.format(new Date(m.createdAt))}</span>
-      </div>
+        {m.tierOnly && <Lock size={15} aria-label="Doar membri" className="shrink-0 text-pink" />}
+      </header>
       {m.locked ? (
-        <div className="mt-3 flex flex-col gap-3">
-          <div className="flex items-center gap-3 rounded-xl bg-raise px-4 py-4">
-            <Lock size={22} aria-hidden className="shrink-0 text-pink" />
-            <div className="flex-1 space-y-2" aria-hidden>
-              <div className="h-2 w-full rounded-full bg-line" />
-              <div className="h-2 w-2/3 rounded-full bg-line" />
-            </div>
-            {m.durationS ? <span className="font-display text-[13px] font-semibold tabular-nums text-dim">{clockText(m.durationS)}</span> : null}
-          </div>
-          {!hasTier && <button onClick={goPass} className={`${btnPink} !min-h-11 w-full`}>Deblochează</button>}
+        <div className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-3 rounded-3xl bg-panel">
+          <Lock size={22} aria-hidden className="text-pink" />
+          {m.durationS ? <span className="text-[13px] tabular-nums text-dim">{clockText(m.durationS)}</span> : null}
+          {!hasTier && <button onClick={goPass} className={`${btnPink} !min-h-10 !px-5 !text-[14px]`}>Deblochează</button>}
         </div>
       ) : (
-        <div className="mt-3 flex flex-col gap-3">
+        <>
           {m.kind === "voice" && <VoiceNote m={m} />}
           {m.kind === "video" && <VideoTile m={m} />}
           {m.kind === "photo" && <PhotoTile m={m} />}
-          <p className="whitespace-pre-wrap break-words text-[16px] leading-snug">{m.body}</p>
-        </div>
+          {m.body && <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body}</p>}
+        </>
       )}
     </article>
   );

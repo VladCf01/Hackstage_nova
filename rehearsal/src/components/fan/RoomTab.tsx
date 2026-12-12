@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Headphones, Lock, Send } from "lucide-react";
+import { Headphones, Send } from "lucide-react";
 import { api } from "@/lib/client";
 import { Countdown } from "./Countdown";
 import { clockText, useNow } from "./clock";
 import { PartyView, partyElapsed } from "./PartyView";
-import { btnPink, btnPrimary, Card, field } from "./ui";
+import { btnGhost, btnPrimary, field, MembersOnly } from "./ui";
 import { ArtistPost } from "./RoomPosts";
 import { PollCard } from "./PollCard";
 import { QaBanner, QaSection } from "./QaPanel";
@@ -68,58 +68,61 @@ export function RoomTab({ data, slug, act, goPass }: { data: MemberData; slug: s
   const live = !!party && elapsed >= 0 && elapsed < party.song_length_s;
   const over = !!party && elapsed >= party.song_length_s;
 
+  const partyFans = room.partyFans?.joined ?? 0;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <h1 className="sr-only">Cameră</h1>
 
-      {party && (
-        <section className={`rounded-3xl border p-4 ${live ? "border-accent bg-tint" : "border-line bg-panel"}`}>
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
-            <Headphones size={16} aria-hidden className={live ? "text-accent" : ""} />
-            {live ? <span className="text-accent">Live acum</span> : over ? "S-a încheiat" : "Listening party"}
+      {/* Live strip: one quiet line each for the party and the Q&A; a party that is over shows nothing. */}
+      {party && !over && (
+        <div className="flex items-center gap-3">
+          <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${live ? "bg-accent text-black" : "bg-raise text-foreground"}`}>
+            <Headphones size={18} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold">{party.song_title}</p>
+            <p className="text-[13px] text-dim">
+              {live ? (
+                <span className="text-accent">Live · <span className="tabular-nums">{clockText(elapsed)}</span></span>
+              ) : (
+                <Countdown to={party.starts_at} className="tabular-nums" />
+              )}
+              {" · "}
+              {num(partyFans)} {partyFans === 1 ? "fan" : "fani"}
+            </p>
           </div>
-          <p className="mt-2 font-display text-[19px] font-bold leading-tight">{party.song_title}</p>
-          <p className="mt-1 text-[14px] text-dim">
-            {live ? (
-              <>Suntem la <b className="tabular-nums text-foreground">{clockText(elapsed)}</b></>
-            ) : over ? (
-              "Mulțumim că ai ascultat cu noi."
-            ) : (
-              <>Începe în <Countdown to={party.starts_at} className="font-semibold text-foreground" /></>
-            )}
-            {" · "}
-            {num(room.partyFans?.joined ?? 0)} {(room.partyFans?.joined ?? 0) === 1 ? "fan" : "fani"}
-          </p>
-          {!over && (
-            <button onClick={joinParty} className={`${btnPrimary} mt-4 w-full`}>
-              {extras.partyJoined ? "Deschide party-ul" : "Intră în party"}
-            </button>
-          )}
-        </section>
+          <button onClick={joinParty} className={`${live ? btnPrimary : btnGhost} !min-h-10 shrink-0 !px-4 !text-[14px]`}>
+            {extras.partyJoined ? "Deschide" : "Intră"}
+          </button>
+        </div>
       )}
 
       <QaBanner qa={qa} member={hasTier} onOpen={() => setSection("qa")} />
 
-      <div role="group" aria-label="Secțiuni" className="grid grid-cols-3 gap-1 rounded-full border border-line bg-panel p-1">
+      <div role="group" aria-label="Secțiuni" className="flex gap-1 border-b border-line">
         {SECTIONS.map(({ id, label }) => (
           <button
             key={id}
             onClick={() => setSection(id)}
             aria-pressed={section === id}
-            className={`min-h-11 rounded-full text-[14px] font-bold transition-colors duration-150 ${section === id ? "bg-accent text-black" : "text-dim hover:text-foreground"}`}
+            className={`relative min-h-11 px-3 text-[15px] font-semibold transition-colors duration-150 ${section === id ? "text-foreground" : "text-dim hover:text-foreground"}`}
           >
             {label}
+            {section === id && <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-accent" />}
           </button>
         ))}
       </div>
 
       {section === "posts" && (
-        <section className="flex flex-col gap-3">
-          {poll && <PollCard poll={poll} act={act} goPass={goPass} />}
-          {shownPosts.map((m) => <ArtistPost key={m.id} m={m} name={artist.artist.name} hasTier={hasTier} goPass={goPass} />)}
+        <section className="flex flex-col">
+          {poll && <div className="pb-6"><PollCard poll={poll} act={act} goPass={goPass} /></div>}
+          <div className="flex flex-col divide-y divide-line">
+            {shownPosts.map((m) => <ArtistPost key={m.id} m={m} name={artist.artist.name} slug={slug} hasTier={hasTier} goPass={goPass} />)}
+          </div>
           {posts.length > 3 && (
-            <button onClick={() => setOlder(!older)} className="min-h-11 self-start text-[13px] font-semibold text-accent">
-              {older ? "Arată mai puține" : `Vezi încă ${posts.length - 3}`}
+            <button onClick={() => setOlder(!older)} className="min-h-11 self-center text-[14px] font-semibold text-dim hover:text-foreground">
+              {older ? "Mai puține" : `Încă ${posts.length - 3}`}
             </button>
           )}
         </section>
@@ -127,37 +130,28 @@ export function RoomTab({ data, slug, act, goPass }: { data: MemberData; slug: s
 
       {section === "qa" && <QaSection qa={qa} act={act} goPass={goPass} artistName={artist.artist.name} />}
 
-      {section === "chat" && (
-        <div>
-        {!hasTier ? (
-          <Card tone="pink" className="!p-4">
-            <div className="flex items-center gap-3">
-              <Lock size={20} aria-hidden className="shrink-0 text-pink" />
-              <p className="min-w-0 flex-1 font-display text-[16px] font-bold leading-tight">Chatul e pentru membri</p>
-              <button onClick={goPass} className={`${btnPink} !min-h-11 shrink-0 !px-4 !text-[14px]`}>Devino membru</button>
-            </div>
-          </Card>
+      {section === "chat" &&
+        (!hasTier ? (
+          <MembersOnly goPass={goPass} />
         ) : (
-        <Card className="!p-0">
-          <div ref={chatBox} className="flex max-h-[340px] min-h-32 flex-col gap-3 overflow-y-auto overscroll-contain p-4">
-            {chat.map((m) => {
-              const mine = m.author === me.fan.name;
-              return (
-                <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-                  <p className="mb-0.5 text-[12px] text-dim">{mine ? "Tu" : m.author} · {timeFmt.format(new Date(m.createdAt))}</p>
-                  <p className={`max-w-[85%] break-words rounded-3xl px-3.5 py-2 text-[15px] leading-snug ${mine ? "bg-accent text-black" : "bg-raise text-foreground"}`}>{m.body}</p>
-                </div>
-              );
-            })}
+          <div className="flex flex-col gap-3">
+            <div ref={chatBox} className="flex max-h-[360px] min-h-32 flex-col gap-3 overflow-y-auto overscroll-contain">
+              {chat.map((m) => {
+                const mine = m.author === me.fan.name;
+                return (
+                  <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
+                    <p className="mb-1 px-1 text-[12px] text-dim">{mine ? "Tu" : m.author} · {timeFmt.format(new Date(m.createdAt))}</p>
+                    <p className={`max-w-[80%] break-words rounded-3xl px-4 py-2.5 text-[15px] leading-snug ${mine ? "bg-accent text-black" : "bg-panel text-foreground"}`}>{m.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+            <form onSubmit={send} className="flex items-center gap-2">
+              <input className={`${field} !rounded-full !border-transparent !bg-panel focus:!border-accent`} aria-label="Mesaj" placeholder="Scrie ceva" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
+              <button className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-black transition-opacity duration-150 active:scale-95 disabled:opacity-40" disabled={!text.trim()} aria-label="Trimite"><Send size={19} aria-hidden /></button>
+            </form>
           </div>
-          <form onSubmit={send} className="flex gap-2 border-t border-line p-3">
-            <input className={field} aria-label="Mesaj" placeholder="Scrie ceva" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
-            <button className={`${btnPrimary} shrink-0 !px-4`} disabled={!text.trim()} aria-label="Trimite"><Send size={20} aria-hidden /></button>
-          </form>
-        </Card>
-        )}
-        </div>
-      )}
+        ))}
 
       {partyOpen && party && (
         <PartyView party={party} joined={room.partyFans?.joined ?? 0} artistName={artist.artist.name} onClose={() => setPartyOpen(false)} />

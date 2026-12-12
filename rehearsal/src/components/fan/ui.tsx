@@ -51,6 +51,17 @@ export function LockedLine({ children }: { children: ReactNode }) {
   );
 }
 
+/** One quiet line for a members-only section: lock, label, a small pink pill. */
+export function MembersOnly({ goPass, label = "Doar pentru membri" }: { goPass: () => void; label?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 rounded-3xl bg-panel p-3 pl-4">
+      <Lock size={18} aria-hidden className="shrink-0 text-pink" />
+      <p className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">{label}</p>
+      <button onClick={goPass} className={`${btnPink} !min-h-10 shrink-0 !px-4 !text-[14px]`}>Devino membru</button>
+    </div>
+  );
+}
+
 /** Small accent text button, 44px tall hit area. */
 export const linkBtn = "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-accent after:content-['→'] hover:underline underline-offset-2";
 
