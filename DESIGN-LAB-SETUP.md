@@ -1,0 +1,40 @@
+# design-lab: Clip Studio v2 + zona Global (setup local)
+
+Branch de lucru pentru design și integrarea tool-ului de clipping în platformă. **Nu e pentru `main`** și nu se
+deployează (vezi `rehearsal/vercel.json`, `git.deploymentEnabled.design-lab = false`).
+
+## Ce conține
+- **Clip Studio v2** (fani): 3 video-uri lungi la 1080p (videoclip, podcast, concert) cu momentele alese de pipeline
+  (tip, motiv, scor, încadrare aprobată), preview pe canvas identic cu exportul (încadrare automată, text, 14 stiluri
+  de subtitrare filtrate pe format), export 1080×1920.
+- **Zona Global** (`/global`, login): `/label` (material nou prin upload sau link → procesare automată → verificare →
+  publicare) și `/staff` (aprobări, campanie, cifre).
+- **AI moments**: Claude API dacă e setat `ANTHROPIC_API_KEY`, altfel Claude Code local (`claude -p`, abonamentul Claude).
+
+## Instalare pe alt laptop (macOS, Apple Silicon)
+```bash
+brew install ffmpeg node && pip install -r ai-clipper/requirements.txt   # yt-dlp, mlx-whisper, opencv, anthropic
+cd rehearsal && npm ci
+cp .env.example .env.local    # completează STAFF_SESSION_SECRET (orice șir lung); ANTHROPIC_API_KEY e opțional
+```
+
+### Video-urile sursă (nu sunt în git, sunt prea mari)
+Pune-le în `rehearsal/public/material/` cu exact aceste nume (transcrierile, încadrarea și posterele sunt deja în repo):
+
+| Fișier | Sursă |
+|---|---|
+| `levitate-1080.mp4` | Gran Error x ANTONIA – Levitate, `https://www.youtube.com/watch?v=X60I9C0zTK0` (1440×1080) |
+| `dabravo-82-1080.mp4` | DA BRAVO! Podcast #82 cu Antonia, `https://www.youtube.com/watch?v=g_TOuKsXbRs` (1080p) |
+| `galaxia-1080.mp4` | Antonia – LIVE @ GALAXIA Festival / NIBIRU 2026 (FULL), `https://www.youtube.com/watch?v=JuPk9VTSpcU` (1080p) |
+
+```bash
+yt-dlp --js-runtimes node -S "vcodec:h264,res:1080,acodec:m4a" -f "bv*+ba/b" --merge-output-format mp4 -o levitate-1080.mp4 <link>
+```
+(Material de la terți, doar pentru demo intern; repo-ul trebuie să rămână privat.)
+
+```bash
+npm run dev        # http://localhost:3000
+```
+- Fani: `/antonia` → Clip Studio. Zona Global: `/global` (contul demo din `src/lib/staffAuth.ts`; schimbați parola
+  înainte de orice folosire reală).
+- Procesarea unui video nou rulează local (`ai-clipper/pipeline/ingest.py`): un podcast de 1 h ≈ 14 minute.

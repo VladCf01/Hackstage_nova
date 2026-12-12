@@ -3,5 +3,10 @@
   "regions": [
     "fra1"
   ],
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "design-lab": false
+    }
+  }
 }

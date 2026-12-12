@@ -7,6 +7,15 @@ import { useKitAssets } from "@/components/fan/kitAssets";
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 
+/** The framing the fan most likely exported with: the moment's approved layout, else the default for the kind. */
+function staffFrame(kit: any, momentId: number | null, hasPlan: boolean): "auto" | "center" | "full" {
+  const m = kit?.moments?.find((x: any) => x.id === momentId);
+  const l = m?.layout ?? (kit?.kind === "song" ? "crop" : "track");
+  if (l === "blur") return "full";
+  if (l === "track" && hasPlan) return "auto";
+  return "center";
+}
+
 /**
  * The fan's cut, rebuilt from what the clip stores: the kit's footage from start_s to end_s, looping,
  * with their top text (and the lyric line if they turned lyrics on). Framing is centred: the clip does
@@ -54,8 +63,8 @@ export function ClipPreview({
   const capWords = useMemo(() => wordsFromTimings(assets.words ?? undefined, start, end), [assets.words, start, end]);
   const spec = useMemo(() => ({
     posX: 50, topText: clip.overlay_text ?? "", lyricText: lyric, captionStyle: style, captionWords: capWords,
-    reframe: assets.reframe, frame: (assets.reframe ? "auto" : "center") as "auto" | "center",
-  }), [clip.overlay_text, lyric, style, capWords, assets.reframe]);
+    reframe: assets.reframe, frame: staffFrame(kit, clip.moment_id, !!assets.reframe),
+  }), [clip.overlay_text, clip.moment_id, kit, lyric, style, capWords, assets.reframe]);
   const codeText = clip.code_status === "found" ? "found" : clip.code_status === "missing" ? "missing" : "pending";
 
   return (
