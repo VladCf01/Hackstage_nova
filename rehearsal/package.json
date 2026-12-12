@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "loop": "tsx scripts/loop.ts",
+    "ai-import-check": "tsx scripts/ai-import-check.ts",
     "type-parity": "tsx scripts/type-parity.ts",
     "pg-check": "tsx scripts/pg-check.ts"
   },

@@ -11,9 +11,12 @@ export const KIT_KINDS = ["concert", "studio", "bts", "song"] as const;
 
 /* ------------------------------------------------------------------ material (kits) and moments */
 
-export interface Moment { id: number; kit_id: number; start_s: number; end_s: number; label: string; lyric: string | null; sort: number }
+export interface Moment {
+  id: number; kit_id: number; start_s: number; end_s: number; label: string; lyric: string | null; sort: number;
+  ai_score: number | null; ai_why: string | null; // set only on moments imported from the AI clipper
+}
 
-const asMoment = (m: Moment): Moment => ({ ...m, start_s: Number(m.start_s), end_s: Number(m.end_s) });
+const asMoment = (m: Moment): Moment => ({ ...m, start_s: Number(m.start_s), end_s: Number(m.end_s), ai_score: m.ai_score == null ? null : Number(m.ai_score) });
 
 /** Kits with their moments (ordered by sort, then start). Fans: approved only. Staff: every status. */
 export async function listKits(db: Db, artistId: number, opts: { all?: boolean } = {}) {

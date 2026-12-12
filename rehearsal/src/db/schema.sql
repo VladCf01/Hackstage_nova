@@ -71,7 +71,8 @@ create table kits (
   orientation text not null default 'landscape' check (orientation in ('landscape','portrait')),
   sound_url text,
   hashtag text,
-  poster_url text
+  poster_url text,
+  source text not null default 'team' -- 'team' (made on the staff page) or 'ai' (imported from ai-clipper)
 );
 
 create table kit_moments (
@@ -81,7 +82,9 @@ create table kit_moments (
   end_s numeric not null,
   label text not null,
   lyric text,
-  sort int not null default 0
+  sort int not null default 0,
+  ai_score numeric, -- 0-1, only for moments picked by the AI clipper
+  ai_why text       -- why the AI picked it
 );
 
 create table clips (
