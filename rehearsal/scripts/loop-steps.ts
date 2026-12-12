@@ -19,7 +19,7 @@ import { balance, fastForward, pendingPoints } from "../src/lib/points";
 import { addConcertTickets, redeem, updateRewardStaff } from "../src/lib/rewards";
 import { buildDashboard, rewardEconomy } from "../src/lib/dashboard";
 import { createDb } from "../src/db";
-import { seedCore } from "../src/db/seed";
+import { materialOnThisMachine, placeholderKits, seedCore } from "../src/db/seed";
 import { hasActiveTier, payTier } from "../src/lib/tiers";
 import { applyViewReading } from "../src/lib/views";
 
@@ -568,11 +568,18 @@ export async function runLoop(db: Db) {
   assert.equal(c1.captionSuggestions.length, 3);
   assert.notEqual(c1.code, c2.code);
   assert.equal((await q<{ n: number }>(db, "select count(*)::int n from caption_codes where fan_id=$1 and clip_id is null", [mf.id])).n, 2);
+  // The material depends on which source videos are on this machine (seed.ts: materialOnThisMachine).
+  const here = materialOnThisMachine();
+  const plan = [
+    ...here.material.map((k) => ({ kind: k.kind, n: k.moments.length })),
+    ...(here.missingLong ? placeholderKits().map((k) => ({ kind: k.kind, n: k.moments.length })) : []),
+  ];
+  assert.ok(plan.some((k) => k.kind === "song"), "the music video (in git) is always seeded");
   const kitList = await db.query<{ id: number; kind: string }>("select id, kind from kits where status='approved' order by id");
-  assert.deepEqual(kitList.map((k) => k.kind), ["concert", "studio", "bts", "song"]);
+  assert.deepEqual(kitList.map((k) => k.kind), plan.map((k) => k.kind));
   assert.deepEqual(
-    (await db.query<{ n: number }>("select count(*)::int n from kit_moments group by kit_id order by kit_id")).map((r) => r.n), [5, 3, 2, 4]);
-  say(`codes ${c1.code} and ${c2.code} issued, ${c1.hashtag}, 3 suggestions; kits concert/studio/bts/song with 5/3/2/4 moments`);
+    (await db.query<{ n: number }>("select count(*)::int n from kit_moments group by kit_id order by kit_id")).map((r) => r.n), plan.map((k) => k.n));
+  say(`codes ${c1.code} and ${c2.code} issued, ${c1.hashtag}, 3 suggestions; kits ${plan.map((k) => `${k.kind} (${k.n})`).join(", ")}`);
 
   step("Wrong code: someone else's code and an unknown one give CODE_INVALID; no connected account gives ACCOUNT_NOT_CONNECTED; another account's TikTok handle gives ACCOUNT_MISMATCH; foreign host gives BAD_URL");
   const stranger = await newFan(db, "+40788000002", "Stranger Fan");
