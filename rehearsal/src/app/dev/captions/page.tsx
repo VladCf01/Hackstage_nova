@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { CAPTION_STYLES, CH, CW, drawCaptions, type CapWord } from "@/components/fan/captions";
+import { CAPTION_STYLES, CW, drawCaptions, type CapWord } from "@/components/fan/captions";
 import ref from "./ref-words.json";
 
 /**
@@ -10,11 +10,10 @@ import ref from "./ref-words.json";
  */
 export default function CaptionsDev() {
   const refs = useRef<(HTMLCanvasElement | null)[]>([]);
-  const [t, setT] = useState(6.6);
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("t");
-    if (q) setT(Number(q));
-  }, []);
+  const [t, setT] = useState(() => {
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("t");
+    return q ? Number(q) : 6.6;
+  });
   useEffect(() => {
     CAPTION_STYLES.forEach((st, i) => {
       const c = refs.current[i];
