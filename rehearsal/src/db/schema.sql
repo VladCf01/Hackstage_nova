@@ -89,7 +89,9 @@ create table kit_moments (
   -- what the picker found (chorus, hype, quote, story...), why it picked it, and how good it is (0-1)
   kind text,
   why text,
-  score real
+  score real,
+  -- framing the clip was approved with: track (follow faces), crop (centre), blur (full frame over blur)
+  layout text
 );
 
 create table clips (

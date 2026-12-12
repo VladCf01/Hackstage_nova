@@ -77,8 +77,8 @@ export async function seedCore(db: Db) {
       ))!;
       let sort = 0;
       for (const m of k.moments) {
-        await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort,kind,why,score) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-          [kit.id, m.start, m.end, m.label, m.lyric, sort++, m.kind, m.why, m.score]);
+        await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort,kind,why,score,layout) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+          [kit.id, m.start, m.end, m.label, m.lyric, sort++, m.kind, m.why, m.score, m.layout]);
       }
     }
 

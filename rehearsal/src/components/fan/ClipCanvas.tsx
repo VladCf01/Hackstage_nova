@@ -30,16 +30,23 @@ export function ClipCanvas({ src, start, end, spec, muted, className, children }
     const ctx = c?.getContext("2d");
     if (!v || !c || !ctx) return;
     let raf = 0;
+    let frameTime: number | undefined; // media time of the last decoded frame (requestVideoFrameCallback)
+    type RVFC = HTMLVideoElement & { requestVideoFrameCallback?: (cb: (n: number, m: { mediaTime: number }) => void) => number; cancelVideoFrameCallback?: (h: number) => void };
+    const rv = v as RVFC;
+    let vfc = 0;
+    const onFrame = (_n: number, m: { mediaTime: number }) => { frameTime = m.mediaTime; vfc = rv.requestVideoFrameCallback!(onFrame); };
+    if (rv.requestVideoFrameCallback) vfc = rv.requestVideoFrameCallback(onFrame);
     const tick = () => {
-      if (v.currentTime >= end || v.currentTime < start - 0.5) v.currentTime = start;
+      if (v.currentTime >= end || v.currentTime < start - 0.5) { v.currentTime = start; frameTime = undefined; }
       if (v.readyState >= 2) {
         ctx.setTransform(c.width / OUT_W, 0, 0, c.height / OUT_H, 0, 0);
-        drawFrame(ctx, v, { ...specRef.current, startS: start });
+        // draw with the decoded frame's own time, so framing and captions match the picture exactly
+        drawFrame(ctx, v, { ...specRef.current, startS: start }, frameTime !== undefined && Math.abs(frameTime - v.currentTime) < 0.25 ? frameTime : undefined);
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); if (vfc && rv.cancelVideoFrameCallback) rv.cancelVideoFrameCallback(vfc); };
   }, [start, end]);
 
   return (

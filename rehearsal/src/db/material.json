@@ -18,7 +18,8 @@
     "lyric": "Le-le-le-le-le-le-le Le-le-le-le-le-le…",
     "kind": "intro",
     "why": "Începe direct cu hook-ul din titlu, de două ori; se recunoaște instant și se pune pe loop ușor.",
-    "score": 0.86
+    "score": 0.86,
+    "layout": "crop"
    },
    {
     "start": 30.8,
@@ -27,7 +28,8 @@
     "lyric": "La la la love me, love me, love me, kiss me…",
     "kind": "loop",
     "why": "Cea mai cântabilă replică din piesă; destul de scurtă pentru un trend sau un dans.",
-    "score": 0.93
+    "score": 0.93,
+    "layout": "crop"
    },
    {
     "start": 30.8,
@@ -36,7 +38,8 @@
     "lyric": "La la la love me, love me, love me, kiss me…",
     "kind": "chorus",
     "why": "Pre-refrenul care intră în refren: partea cea mai puternică a piesei.",
-    "score": 0.9
+    "score": 0.9,
+    "layout": "crop"
    },
    {
     "start": 59.3,
@@ -45,7 +48,8 @@
     "lyric": "Let me take it around you Time, I ain't got no…",
     "kind": "verse",
     "why": "Versuri bune pentru POV și edituri („I feel butterflies”).",
-    "score": 0.78
+    "score": 0.78,
+    "layout": "crop"
    },
    {
     "start": 85.3,
@@ -54,7 +58,8 @@
     "lyric": "Le-le-le-le-le-le-le Le-le-le-le-le Levitate…",
     "kind": "chorus",
     "why": "Ultimul refren, la energie maximă, cu dansul de grup.",
-    "score": 0.82
+    "score": 0.82,
+    "layout": "crop"
    }
   ]
  },
@@ -77,7 +82,8 @@
     "lyric": "Și aveam niște prietene nepotrivite. Da. Și ca…",
     "kind": "story",
     "why": "Poveste cu punchline din copilărie (l-a aruncat la gunoi de frică); ton confesiv, foarte share-uibil",
-    "score": 0.84
+    "score": 0.84,
+    "layout": "track"
    },
    {
     "start": 569.76,
@@ -86,7 +92,8 @@
     "lyric": "Întotdeauna mama: să fii femeie independentă…",
     "kind": "quote",
     "why": "Lecția mamei: independență + bani pentru zile negre; replică citabilă, empowerment",
-    "score": 0.93
+    "score": 0.93,
+    "layout": "track"
    },
    {
     "start": 672.32,
@@ -95,7 +102,8 @@
     "lyric": "Cum te descurci cu băieții? E mai greu decât…",
     "kind": "quote",
     "why": "Antonia despre educația băieților: 'nu sunt pe modern parenting' + punchline 'I'm bad cop'",
-    "score": 0.86
+    "score": 0.86,
+    "layout": "track"
    },
    {
     "start": 1369.7,
@@ -104,7 +112,8 @@
     "lyric": "Hai, bagă. Hai, că zici până când se face…",
     "kind": "reaction",
     "why": "Reacție vizuală + râs ('mi-au dat lacrimile'); format challenge, merge fără context",
-    "score": 0.9
+    "score": 0.9,
+    "layout": "track"
    },
    {
     "start": 1483.28,
@@ -113,7 +122,8 @@
     "lyric": "Dar îmi place asta că a venit ea drăguță…",
     "kind": "quote",
     "why": "Vulnerabilitate rară: timiditate și lipsă de încredere, apoi 'dar vorbesc'",
-    "score": 0.88
+    "score": 0.88,
+    "layout": "track"
    },
    {
     "start": 1950.19,
@@ -122,7 +132,8 @@
     "lyric": "După aia am avut un unde a falsificat pozele…",
     "kind": "story",
     "why": "Poveste incredibilă: fan a falsificat pașaportul și a sunat la poliție; hook puternic",
-    "score": 0.91
+    "score": 0.91,
+    "layout": "track"
    },
    {
     "start": 2784.24,
@@ -131,7 +142,8 @@
     "lyric": "Am zis eu ceva, eram nu știu unde, eram…",
     "kind": "story",
     "why": "Gafă pe scenă salvată din mers; relatable, amuzant",
-    "score": 0.85
+    "score": 0.85,
+    "layout": "track"
    },
    {
     "start": 2818.24,
@@ -140,7 +152,8 @@
     "lyric": "Am văzut că ți-ai făcut analizele și că ai…",
     "kind": "quote",
     "why": "Analize: vârstă biologică 69 din cauza stresului, acum terapie; subiect wellness cu discuții în comentarii",
-    "score": 0.87
+    "score": 0.87,
+    "layout": "track"
    }
   ]
  },
@@ -163,7 +176,8 @@
     "lyric": "Oh, oh, oh, oh. Now I feel I'm half alive…",
     "kind": "chorus",
     "why": "Cel mai puternic moment din prima parte a show-ului; hook în spaniolă, bun pentru dans.",
-    "score": 0.88
+    "score": 0.88,
+    "layout": "crop"
    },
    {
     "start": 545.0,
@@ -172,7 +186,8 @@
     "lyric": "It's such a beautiful life I see the fire…",
     "kind": "hype",
     "why": "Build-up care explodează în drop; vârf de volum, publicul sare.",
-    "score": 0.84
+    "score": 0.84,
+    "layout": "crop"
    },
    {
     "start": 700.5,
@@ -181,7 +196,8 @@
     "lyric": "When you're gone, I dream, follow me down to…",
     "kind": "chorus",
     "why": "Refrenul cântat de două ori la rând; cel mai cântat de public.",
-    "score": 0.8
+    "score": 0.8,
+    "layout": "blur"
    },
    {
     "start": 1061.0,
@@ -190,7 +206,8 @@
     "lyric": "happiness Singing a la-la-la-bye, bye, bye…",
     "kind": "chorus",
     "why": "Hook scurt, repetabil, cântat cu publicul.",
-    "score": 0.82
+    "score": 0.82,
+    "layout": "blur"
    },
    {
     "start": 1351.5,
@@ -199,7 +216,8 @@
     "lyric": "The cover make my body go Make my body go…",
     "kind": "chorus",
     "why": "Pauza de dans cu dansatorii; hook onomatopeic făcut pentru TikTok.",
-    "score": 0.9
+    "score": 0.9,
+    "layout": "crop"
    },
    {
     "start": 1433.0,
@@ -208,7 +226,8 @@
     "lyric": "Here we go. You're giving me that bing bing…",
     "kind": "hype",
     "why": "Piesa se termină cu publicul scandând „Hey! Hey!”: descărcare de energie.",
-    "score": 0.86
+    "score": 0.86,
+    "layout": "crop"
    },
    {
     "start": 1625.5,
@@ -217,7 +236,8 @@
     "lyric": "Dependent de tine, tu-i depended de mine Numai…",
     "kind": "chorus",
     "why": "Refren în română, în cel mai zgomotos bloc al concertului.",
-    "score": 0.92
+    "score": 0.92,
+    "layout": "blur"
    },
    {
     "start": 1904.0,
@@ -226,7 +246,8 @@
     "lyric": "Thank you, beautiful. Oh, first time we sing…",
     "kind": "exclusive",
     "why": "Piesă nouă cântată live în premieră; moment exclusiv, nu există altundeva.",
-    "score": 0.94
+    "score": 0.94,
+    "layout": "crop"
    },
    {
     "start": 2224.0,
@@ -235,7 +256,8 @@
     "lyric": "Let's go! Thank you very much! What do you…",
     "kind": "outro",
     "why": "Antonia mulțumește publicului și echipei; momentul de final.",
-    "score": 0.7
+    "score": 0.7,
+    "layout": "crop"
    }
   ]
  }

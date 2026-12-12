@@ -35,6 +35,8 @@ export interface Moment {
   id: number; kit_id: number; start_s: number; end_s: number; label: string; lyric: string | null; sort: number;
   /** from the moment picker: chorus | intro | loop | verse | hype | exclusive | outro | quote | story | reaction */
   kind?: string | null; why?: string | null; score?: number | null;
+  /** approved framing: track | crop | blur */
+  layout?: string | null;
 }
 export type KitKind = "concert" | "studio" | "bts" | "song" | "podcast";
 export interface Kit {

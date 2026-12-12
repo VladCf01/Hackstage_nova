@@ -198,3 +198,6 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     costUsd: Math.round(((res.usage.input_tokens * pin + res.usage.output_tokens * pout) / 1e6) * 1000) / 1000,
   };
 }
+
+/** exported for tests */
+export const __test = { toLines, snap, findSeq };

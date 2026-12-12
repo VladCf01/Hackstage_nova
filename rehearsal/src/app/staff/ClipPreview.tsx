@@ -54,7 +54,7 @@ export function ClipPreview({
   const capWords = useMemo(() => wordsFromTimings(assets.words ?? undefined, start, end), [assets.words, start, end]);
   const spec = useMemo(() => ({
     posX: 50, topText: clip.overlay_text ?? "", lyricText: lyric, captionStyle: style, captionWords: capWords,
-    reframe: assets.reframe, autoFrame: !!assets.reframe,
+    reframe: assets.reframe, frame: (assets.reframe ? "auto" : "center") as "auto" | "center",
   }), [clip.overlay_text, lyric, style, capWords, assets.reframe]);
   const codeText = clip.code_status === "found" ? "found" : clip.code_status === "missing" ? "missing" : "pending";
 

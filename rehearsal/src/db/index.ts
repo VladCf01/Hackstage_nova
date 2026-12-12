@@ -205,7 +205,8 @@ export async function ensureSchema(db: Db) {
     alter table kits add constraint kits_kind_check check (kind in ('concert','studio','bts','song','podcast'));
     alter table kit_moments add column if not exists kind text;
     alter table kit_moments add column if not exists why text;
-    alter table kit_moments add column if not exists score real`);
+    alter table kit_moments add column if not exists score real;
+    alter table kit_moments add column if not exists layout text`);
 }
 
 /** No dataDir = in-memory (tests). Applies schema.sql when tables are missing. Does not seed. */
@@ -224,7 +225,7 @@ const g = globalThis as unknown as { __superurziDb?: Promise<Db>; __superurziPoo
 
 // Bump when ensureSchema gains a step. A singleton opened by an older revision (a dev server that hot-reloaded)
 // runs the new steps once, instead of waiting for a restart.
-const SCHEMA_REV = 11;
+const SCHEMA_REV = 12;
 
 // Held for the length of a transaction: two instances starting at once (or a reset during a start) take turns.
 const BOOTSTRAP_LOCK = 7305130401;

@@ -8,7 +8,7 @@ import { useToast } from "./Toast";
 import { btnGhost, btnPink, btnPrimary, ErrorLine, field } from "./ui";
 import { errText, mmss, platformLabel } from "./ro";
 import { ConnectForm } from "./Accounts";
-import { exportClip, pickMime, primeExport, type ExportResult } from "./ClipExport";
+import { exportClip, pickMime, primeExport, type ExportResult, type FrameMode } from "./ClipExport";
 import type { MemberData } from "./FanApp";
 import type { Act, Kit, Moment, PlatformId } from "./types";
 import { realLyric, stylesForKind, wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
@@ -85,7 +85,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   const [lyricPick, setLyricPick] = useState(kit.lyric_options[0] ?? "");
   // undefined = not chosen yet: karaoke when the material has word timings (like the clips the pipeline renders)
   const [styleChoice, setCaptionStyle] = useState<CaptionStyleId | null | undefined>(undefined);
-  const [autoFrame, setAutoFrame] = useState(true);
+  const [frameChoice, setFrameChoice] = useState<{ sig: string; mode: FrameMode } | null>(null);
   const assets = useKitAssets(kit.assets);
   const [start, end] = range;
 
@@ -103,20 +103,30 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
     [timed, assets.words, start, end, moment?.lyric],
   );
   const captionStyle: CaptionStyleId | null = styleChoice === undefined ? (timed ? "01-karaoke" : null) : styleChoice;
-  const frameAuto = autoFrame && !!assets.reframe;
+  // framing: the moment's approved layout, else by kind (faces for podcast / concert, centre for the music video);
+  // the fan can switch it (kept until they pick another range)
+  const rangeSig = `${start}|${end}`;
+  const defaultFrame: FrameMode = (() => {
+    const l = moment?.layout ?? (kit.kind === "song" ? "crop" : "track");
+    if (l === "blur") return "full";
+    if (l === "track" && assets.reframe) return "auto";
+    return "center";
+  })();
+  const frame: FrameMode = frameChoice?.sig === rangeSig ? frameChoice.mode : defaultFrame;
+  const setFrame = (mode: FrameMode) => setFrameChoice({ sig: rangeSig, mode });
 
   // step 3
   const [exp, setExp] = useState<{ phase: "working" | "done" | "error"; done: number; total: number; result?: ExportResult; url?: string; sig: string }>({ phase: "working", done: 0, total: end - start, sig: "" });
   const [codeInfo, setCodeInfo] = useState<{ code: string; hashtag: string | null; captionSuggestions: string[] } | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
   const [capIdx, setCapIdx] = useState(0);
-  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}|${captionStyle ?? ""}|${frameAuto}`;
+  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}|${captionStyle ?? ""}|${frame}`;
   const urlRef = useRef<string | undefined>(undefined);
 
   const runExport = useCallback((signal: { aborted: boolean }) => {
     setExp({ phase: "working", done: 0, total: end - start, sig });
     exportClip(
-      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText, captionStyle, captionWords, reframe: assets.reframe, autoFrame: frameAuto },
+      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText, captionStyle, captionWords, reframe: assets.reframe, frame },
       (done, total) => !signal.aborted && setExp((x) => ({ ...x, done, total })),
       signal,
     ).then((result) => {
@@ -131,7 +141,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
       toast(e.message === "NO_RECORDER" ? "Browserul ăsta nu poate exporta video." : "Nu am putut pregăti clipul. Încearcă din nou.", "error");
       setExp((x) => ({ ...x, phase: "error" }));
     });
-  }, [kit.video_url, start, end, posX, topText, lyricText, captionStyle, captionWords, assets.reframe, frameAuto, sig, toast]);
+  }, [kit.video_url, start, end, posX, topText, lyricText, captionStyle, captionWords, assets.reframe, frame, sig, toast]);
 
   const [retry, setRetry] = useState(0);
   const expSig = useRef("");
@@ -185,7 +195,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
             topText={topText} setTopText={setTopText} lyricsOn={lyricsOn} setLyricsOn={setLyricsOn}
             moment={moment} lyricPick={lyricPick} setLyricPick={setLyricPick} lyricText={lyricText}
             captionStyle={captionStyle} setCaptionStyle={setCaptionStyle} captionWords={captionWords} timed={timed}
-            reframe={assets.reframe} autoFrame={autoFrame} setAutoFrame={setAutoFrame}
+            reframe={assets.reframe} frame={frame} setFrame={setFrame}
           />
         )}
         {step === 2 && (
@@ -311,11 +321,22 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
           ))}
         </div>
         <div className="relative mt-3 h-14 select-none">
-          <div ref={setTrack} className="absolute inset-x-0 top-5 h-4 rounded-full bg-raise">
+          <div
+            ref={setTrack}
+            className="absolute inset-x-0 top-3 h-8 cursor-pointer rounded-full"
+            onClick={(ev) => {
+              // jump: centre the current window on the clicked time, same length (useful on an hour-long video)
+              const len = end - start, t = timeAt(ev.clientX);
+              const s0 = clamp(r1(t - len / 2), 0, Math.max(0, dur - len));
+              setRange([s0, r1(s0 + len)]);
+            }}
+          >
+          <div className="pointer-events-none absolute inset-x-0 top-2 h-4 rounded-full bg-raise">
             {kit.moments.map((m) => (
               <span key={m.id} className="absolute inset-y-0 rounded-sm bg-pink/50" style={{ left: pct(m.start_s), width: pct(m.end_s - m.start_s) }} />
             ))}
             <span className="absolute inset-y-0 rounded-sm bg-accent/45 ring-1 ring-accent" style={{ left: pct(start), width: pct(end - start) }} />
+          </div>
           </div>
           <div
             {...handleProps("start")}
@@ -376,17 +397,21 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
 /* ------------------------------------------------------------------ step 2 */
 
 function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopText, lyricsOn, setLyricsOn, moment, lyricPick, setLyricPick, lyricText,
-  captionStyle, setCaptionStyle, captionWords, timed, reframe, autoFrame, setAutoFrame }: {
+  captionStyle, setCaptionStyle, captionWords, timed, reframe, frame, setFrame }: {
   kit: Kit; range: [number, number]; muted: boolean; setMuted: (m: boolean) => void; posX: number; setPosX: (n: number) => void;
   topText: string; setTopText: (s: string) => void; lyricsOn: boolean; setLyricsOn: (b: boolean) => void;
   moment?: Moment; lyricPick: string; setLyricPick: (s: string) => void; lyricText: string;
   captionStyle: CaptionStyleId | null; setCaptionStyle: (s: CaptionStyleId | null) => void; captionWords: CapWordList; timed: boolean;
-  reframe: ReframePlan | null; autoFrame: boolean; setAutoFrame: (b: boolean) => void;
+  reframe: ReframePlan | null; frame: FrameMode; setFrame: (m: FrameMode) => void;
 }) {
   const [start, end] = range;
   const hasLyrics = !!moment?.lyric || kit.lyric_options.length > 0;
-  const spec = useMemo(() => ({ posX, topText, lyricText, captionStyle, captionWords, reframe, autoFrame: autoFrame && !!reframe }),
-    [posX, topText, lyricText, captionStyle, captionWords, reframe, autoFrame]);
+  const spec = useMemo(() => ({ posX, topText, lyricText, captionStyle, captionWords, reframe, frame }),
+    [posX, topText, lyricText, captionStyle, captionWords, reframe, frame]);
+  const modes: [FrameMode, string][] = [
+    ...(reframe ? [["auto", "Automat"] as [FrameMode, string]] : []),
+    ["center", "Centru"], ["full", "Cadru întreg"], ["manual", "Manual"],
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -398,25 +423,20 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
 
       {kit.orientation === "landscape" && (
         <div className="flex flex-col gap-2">
-          {reframe && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={autoFrame}
-              onClick={() => setAutoFrame(!autoFrame)}
-              className="flex min-h-12 items-center justify-between rounded-xl border border-line px-4 text-left text-[15px] font-semibold"
-            >
-              <span>Încadrare automată <span className="block text-[12px] font-medium text-dim">urmărește fața, cadrele largi intră întregi</span></span>
-              <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${autoFrame ? "bg-accent" : "bg-raise"}`}>
-                <span className={`size-5 rounded-full transition-transform ${autoFrame ? "translate-x-5 bg-black" : "bg-dim"}`} />
-              </span>
-            </button>
-          )}
-          {(!reframe || !autoFrame) && (
-            <label className="flex items-center gap-3 text-[14px] font-semibold">
-              <span className="w-20 shrink-0">Încadrare</span>
-              <input type="range" aria-label="Încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 flex-1 accent-[var(--accent,#c6ff3d)]" />
-            </label>
+          <div className="flex items-baseline justify-between">
+            <p className="text-[15px] font-semibold">Încadrare</p>
+            <p className="text-[12px] text-dim">{frame === "auto" ? "urmărește fața, cadrele largi intră întregi" : frame === "full" ? "tot cadrul, peste fundal blurat" : frame === "center" ? "decupaj pe centru" : "tu alegi"}</p>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Încadrare">
+            {modes.map(([m, label]) => (
+              <button key={m} type="button" role="radio" aria-checked={frame === m} onClick={() => setFrame(m)}
+                className={`min-h-10 rounded-xl border px-1 text-[12px] font-semibold ${frame === m ? "border-accent bg-[#10150a] text-accent" : "border-line"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {frame === "manual" && (
+            <input type="range" aria-label="Poziție încadrare" min={0} max={100} value={posX} onChange={(e) => setPosX(Number(e.target.value))} className="h-11 w-full accent-[var(--accent,#c6ff3d)]" />
           )}
         </div>
       )}

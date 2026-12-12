@@ -22,10 +22,12 @@ export interface ExportSpec {
   /** styled captions (replace the plain lyric line); words are relative to startS */
   captionStyle?: CaptionStyleId | null;
   captionWords?: CapWord[];
-  /** automatic framing from the pipeline (face crop / pan / blur per shot); used when autoFrame is on */
+  /** framing: auto = the pipeline's plan (face crop / pan / blur per shot), center / manual = cover-crop at
+   *  50% / posX, full = the whole frame over a blurred copy (ai-clipper --layout blur) */
+  frame?: FrameMode;
   reframe?: ReframePlan | null;
-  autoFrame?: boolean;
 }
+export type FrameMode = "auto" | "center" | "full" | "manual";
 export interface ExportResult { blob: Blob; mime: string; ext: "mp4" | "webm" }
 
 export function pickMime(): { mime: string; ext: "mp4" | "webm" } | null {
@@ -79,7 +81,7 @@ function drawBlurred(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, vw: num
   ctx.restore();
 }
 
-type FrameSpec = Pick<ExportSpec, "posX" | "topText" | "lyricText" | "captionStyle" | "captionWords" | "reframe" | "autoFrame"> & { startS?: number };
+type FrameSpec = Pick<ExportSpec, "posX" | "topText" | "lyricText" | "captionStyle" | "captionWords" | "reframe" | "frame"> & { startS?: number };
 
 /**
  * One output frame at OUT_W x OUT_H (the caller may scale the context for a smaller preview):
@@ -87,25 +89,29 @@ type FrameSpec = Pick<ExportSpec, "posX" | "topText" | "lyricText" | "captionSty
  * Framing: with the pipeline's plan (autoFrame) it follows ai-clipper's --layout track: crop on the face of the shot,
  * pan when the face moves, full frame over a blurred copy on wide shots. Otherwise a manual cover-crop at posX.
  */
-export function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, spec: FrameSpec) {
+export function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, spec: FrameSpec, mediaTime?: number) {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, OUT_W, OUT_H);
   const vw = v.videoWidth, vh = v.videoHeight;
+  // the time of the frame actually drawn (requestVideoFrameCallback), so a camera cut never gets the previous shot's crop
+  const now = mediaTime ?? v.currentTime;
+  const mode = spec.frame ?? "manual";
   if (vw && vh) {
-    const shot = spec.autoFrame && spec.reframe ? shotAt(spec.reframe, v.currentTime) : null;
-    if (shot && shot.mode === "blur") {
+    const shot = mode === "auto" && spec.reframe ? shotAt(spec.reframe, now) : null;
+    if (mode === "full" || (shot && shot.mode === "blur")) {
       drawBlurred(ctx, v, vw, vh);
       const h = (vh * OUT_W) / vw;
       ctx.drawImage(v, 0, (OUT_H - h) / 2, OUT_W, h);
     } else if (shot) {
       const s = OUT_H / vh, sw = vw * s;
-      const cx = centreAt(shot, v.currentTime) ?? 0.5;
+      const cx = centreAt(shot, now) ?? 0.5;
       const x = Math.min(Math.max(cx * sw - OUT_W / 2, 0), sw - OUT_W);
       ctx.drawImage(v, -x, 0, sw, OUT_H);
     } else {
       const s = Math.max(OUT_W / vw, OUT_H / vh);
       const dw = vw * s, dh = vh * s;
-      ctx.drawImage(v, (OUT_W - dw) * (spec.posX / 100), (OUT_H - dh) / 2, dw, dh);
+      const px = mode === "manual" ? spec.posX : 50;
+      ctx.drawImage(v, (OUT_W - dw) * (px / 100), (OUT_H - dh) / 2, dw, dh);
     }
   }
   ctx.textAlign = "center";
@@ -116,7 +122,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, sp
   if (style) {
     ctx.save();
     ctx.scale(OUT_W / CW, OUT_W / CW); // caption styles are specified on a 720x1280 canvas
-    drawCaptions(ctx, style, spec.captionWords ?? [], v.currentTime - (spec.startS ?? 0), spec.topText);
+    drawCaptions(ctx, style, spec.captionWords ?? [], now - (spec.startS ?? 0), spec.topText);
     ctx.restore();
   } else {
     drawText(ctx, spec.lyricText, TEXT.lyricY);
@@ -205,13 +211,26 @@ export async function exportClip(
     rec.start(500);
     await v.play();
     await new Promise<void>((resolve) => {
-      const tick = () => {
-        drawFrame(ctx, v, spec);
-        const done = Math.min(total, Math.max(0, v.currentTime - spec.startS));
-        onProgress(done, total);
-        if (signal.aborted || v.currentTime >= spec.endS || v.ended) { clearInterval(timer); resolve(); }
+      let done = false;
+      const finish = () => { if (!done) { done = true; clearInterval(timer); resolve(); } };
+      const check = () => {
+        onProgress(Math.min(total, Math.max(0, v.currentTime - spec.startS)), total);
+        if (signal.aborted || v.currentTime >= spec.endS || v.ended) finish();
       };
-      timer = setInterval(tick, 1000 / 30);
+      type RVFC = HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, m: { mediaTime: number }) => void) => number };
+      const rv = v as RVFC;
+      if (rv.requestVideoFrameCallback) {
+        // draw once per decoded frame, at that frame's own time
+        const onFrame = (_n: number, m: { mediaTime: number }) => {
+          if (done) return;
+          drawFrame(ctx, v, spec, m.mediaTime);
+          rv.requestVideoFrameCallback!(onFrame);
+        };
+        rv.requestVideoFrameCallback(onFrame);
+        timer = setInterval(check, 100);
+      } else {
+        timer = setInterval(() => { drawFrame(ctx, v, spec); check(); }, 1000 / 30);
+      }
     });
     v.pause();
     if (rec.state !== "inactive") rec.stop();
