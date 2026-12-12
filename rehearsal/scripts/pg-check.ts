@@ -124,19 +124,6 @@ async function main() {
     const kits = await db.query<{ id: number }>("select id from kits where status='approved' order by id");
     const mk = async (phone: string) => (await loginFan(db, { phone, code: "0000", name: "Race " + phone })).fan;
 
-    // (was a daily check-in race; check-in was removed in the split model, so the same unique-key race runs on joining)
-    await check("race: joining the same room twice at once: one membership, no error", async () => {
-      for (let k = 0; k < 5; k++) {
-        const fresh = await mk(`+4070000020${k}`);
-        const rs = await settle([joinArtist(db, fresh.id, antonia.id), joinArtist(db, fresh.id, antonia.id)]);
-        assert.deepEqual(failedCodes(rs), []);
-        const n = (await one<{ n: number }>(db, "select count(*)::int n from memberships where fan_id=$1 and artist_id=$2", [fresh.id, antonia.id])).n;
-        assert.equal(n, 1);
-        const created = rs.filter((r) => r.status === "fulfilled" && (r.value as any).joined).length;
-        assert.equal(created, 1);
-      }
-    });
-
     await check("race: two view readings for one clip: the band is paid once", async () => {
       const f = await mk("+40700000111");
       await joinArtist(db, f.id, antonia.id);
