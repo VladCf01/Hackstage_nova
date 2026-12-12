@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Source videos for AI clipper kits (third-party footage, demo only): never commit them
+rehearsal/public/material/dabravo-*
