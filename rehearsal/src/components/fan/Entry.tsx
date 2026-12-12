@@ -63,10 +63,15 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
       </div>
 
       {step === "landing" && (
-        <div className="fan-fade-in flex flex-1 flex-col justify-between pt-10">
+        <div className="fan-fade-in flex flex-1 flex-col justify-between pt-10 [container-type:inline-size]">
           <div>
             <p className="mb-3 text-[13px] font-semibold uppercase tracking-[.14em] text-dim">Camera lui</p>
-            <h1 className="font-display text-[84px] font-extrabold uppercase leading-[.88] tracking-tight text-accent">{artistName}</h1>
+            <h1
+              className="font-display font-extrabold uppercase leading-[.88] tracking-tight break-words text-accent"
+              style={{ fontSize: nameSize(artistName) }}
+            >
+              {artistName}
+            </h1>
             <div className="mt-6 flex items-center gap-3 border-y border-line py-4">
               <Disc3 size={26} className="shrink-0 text-foreground" />
               <div>
@@ -148,4 +153,14 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
       )}
     </main>
   );
+}
+
+/**
+ * The artist's name is set big (84px) but must never run off the screen: the longest word decides the size, so
+ * a short name stays big and a long one ("CARLA'S DREAMS") shrinks to fit the column. In the display font an
+ * uppercase letter is about 0.86 of the font size wide; the container is the landing column (cqw).
+ */
+function nameSize(name: string) {
+  const longest = Math.max(4, ...name.split(/\s+/).map((w) => w.length));
+  return `min(84px, ${(100 / (0.86 * longest)).toFixed(2)}cqw)`;
 }
