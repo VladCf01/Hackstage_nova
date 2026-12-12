@@ -20,7 +20,7 @@ export function GlobalNav() {
       <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-5 py-3">
         <Link href="/global" className="flex items-baseline gap-2">
           <span className="font-display text-[15px] font-extrabold tracking-tight">GLOBAL</span>
-          <span className="hidden text-[11px] font-semibold uppercase tracking-[.14em] text-dim md:inline">Superurzi Studio</span>
+          <span className="hidden text-[11px] font-semibold uppercase tracking-[.14em] text-dim md:inline">Nova Studio</span>
         </Link>
         <div className="flex flex-1 gap-1 overflow-x-auto text-[13px] font-semibold [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {LINKS.map(([href, label]) => {

@@ -28,7 +28,7 @@ export default function GlobalLogin() {
     <main className="flex min-h-dvh items-center justify-center px-5">
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4 rounded-3xl border border-line bg-panel p-6">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Superurzi Studio</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Nova Studio</p>
           <h1 className="font-display text-[26px] font-extrabold leading-tight">Global Records</h1>
           <p className="mt-1 text-[13px] text-dim">Material pentru clipperi, aprobări, campanie și cifre, într-un singur loc.</p>
         </div>

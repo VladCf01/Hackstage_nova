@@ -34,7 +34,7 @@ export default function GlobalHome() {
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-8">
         <header>
           <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Antonia · camera fanilor</p>
-          <h1 className="font-display text-[30px] font-extrabold leading-tight">Bun venit în Superurzi Studio</h1>
+          <h1 className="font-display text-[30px] font-extrabold leading-tight">Bun venit în Nova Studio</h1>
           <p className="text-[14px] text-dim">Tot ce ține de clipurile fanilor, într-un singur loc.</p>
         </header>
 
