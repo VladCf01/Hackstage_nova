@@ -236,7 +236,7 @@ function JobCard({ job, kit, reload }: { job: any; kit: any; reload: () => void 
           <p className={`mt-1 text-[12px] font-semibold ${failed ? "text-red-300" : live || review ? "text-accent" : "text-foreground"}`}>
             {failed ? <span className="flex items-center gap-1"><AlertTriangle size={13} /> Eroare: {job.error}</span>
               : live ? "Publicat în Clip Studio"
-              : review ? `De verificat · ${job.message ?? ""}`
+              : review ? `De verificat · ${cleanNote(job.message)}`
               : job.status === "uploading" ? "Se așteaptă fișierul"
               : job.status === "queued" ? "La rând (se procesează un video pe rând)"
               : `${STEPS[stepIdx]?.[1] ?? job.step}${job.pct != null ? ` · ${Math.round(job.pct * 100)}%` : ""}${job.message ? ` · ${job.message}` : ""}`}
@@ -324,4 +324,9 @@ function Moments({ kit, run, busy }: { kit: any; run: (l: string, fn: () => Prom
       </ul>
     </div>
   );
+}
+
+/** Status line without the AI / plan wording older jobs stored ("6 momente alese de AI (abonamentul Claude) · gata de verificat"). */
+function cleanNote(msg: string | null | undefined): string {
+  return (msg ?? "").replace(/ alese de AI \([^)]*\)/, "").replace(/ · gata de verificat$/, "");
 }

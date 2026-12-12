@@ -153,7 +153,7 @@ async function runJob(db: Db, job: Job) {
   let note = "gata de verificat";
   try {
     const r = await aiMomentsForKit(db, kit.id);
-    note = `${r.moments} momente · gata de verificat`;
+    note = `${r.moments} momente`;
   } catch (e) {
     note = `fără momente: ${(e as Error).message} · marcați-le manual sau reîncercați AI`;
   }
