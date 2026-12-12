@@ -11,7 +11,7 @@ import { ConnectForm } from "./Accounts";
 import { exportClip, pickMime, TEXT, type ExportResult } from "./ClipExport";
 import type { MemberData } from "./FanApp";
 import type { Act, Kit, Moment, PlatformId } from "./types";
-import { wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
+import { realLyric, wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
 type CapWordList = CapWord[];
 import { CaptionOverlay, CaptionPicker } from "./CaptionPicker";
 
@@ -78,8 +78,12 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   // styled captions: real word timings when the kit has them, else the moment's line spread over the clip
   const timed = !!kit.caption_words?.length;
   const captionWords = useMemo(
-    () => (timed ? wordsFromTimings(kit.caption_words, start, end) : wordsFromText(moment?.lyric ?? lyricPick ?? kit.title, end - start)),
-    [timed, kit.caption_words, kit.title, start, end, moment?.lyric, lyricPick],
+    () => {
+      if (timed) return wordsFromTimings(kit.caption_words, start, end);
+      const l = realLyric(moment?.lyric); // a line the team typed: spread it; the song-tag placeholder never becomes captions
+      return l ? wordsFromText(l, end - start) : [];
+    },
+    [timed, kit.caption_words, start, end, moment?.lyric],
   );
 
   // step 3
@@ -171,7 +175,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
         {step === 3 && codeInfo && (
           <LinkStep
             kit={kit} accounts={accounts} act={act} code={codeInfo.code} caption={caption} start={start} end={end}
-            momentId={moment?.id ?? null} topText={topText} lyricsOn={(lyricsOn && !!lyricText) || !!captionStyle} lyricText={lyricText}
+            momentId={moment?.id ?? null} topText={topText} lyricsOn={lyricsOn && !!lyricText && !captionStyle} lyricText={lyricText}
             captionStyle={captionStyle} onDone={onClose}
           />
         )}

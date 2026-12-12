@@ -199,6 +199,7 @@ export async function ensureSchema(db: Db) {
 
   // Styled captions: word timings per kit (design-lab).
   await db.exec("alter table kits add column if not exists caption_words jsonb not null default '[]'");
+  await db.exec("alter table clips add column if not exists caption_style text");
   await backfillCaptionWords(db);
 }
 

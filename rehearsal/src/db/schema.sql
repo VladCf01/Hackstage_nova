@@ -88,6 +88,7 @@ create table kit_moments (
 
 create table clips (
   id serial primary key,
+  caption_style text, -- styled-captions id the fan chose (components/fan/captions.ts), null = none
   kit_id int not null references kits(id),
   fan_id int not null references fans(id),
   artist_id int not null references artists(id),

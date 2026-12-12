@@ -16,6 +16,8 @@ export interface SubmitClipInput {
   momentId?: number | null;
   overlayText?: string | null;
   lyricsOn?: boolean;
+  /** styled-captions id, e.g. "01-karaoke" (validated by shape; unknown ids are dropped) */
+  captionStyle?: string | null;
   disclosed?: boolean;
   poolId?: number; // default: the artist's first open pool
 }
@@ -74,10 +76,11 @@ export async function submitClip(db: Db, i: SubmitClipInput) {
     // post_url is unique: two identical submissions at once give one clip and one DUPLICATE_POST, not a 500.
     const clip = await t.one(
       `insert into clips (kit_id, fan_id, artist_id, pool_id, caption, lyric_line, platform, post_url, disclosed, status,
-                          start_s, end_s, moment_id, overlay_text, lyrics_on, caption_code, account_handle)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'submitted',$10,$11,$12,$13,$14,$15,$16) on conflict (post_url) do nothing returning *`,
+                          start_s, end_s, moment_id, overlay_text, lyrics_on, caption_code, account_handle, caption_style)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'submitted',$10,$11,$12,$13,$14,$15,$16,$17) on conflict (post_url) do nothing returning *`,
       [i.kitId, i.fanId, kit.artist_id, pool.id, i.caption ?? null, i.lyricLine ?? null, platform, postUrl, !!i.disclosed,
-        startS, endS, momentId, i.overlayText?.trim() || null, !!i.lyricsOn, code, account.handle],
+        startS, endS, momentId, i.overlayText?.trim() || null, !!i.lyricsOn, code, account.handle,
+        typeof i.captionStyle === "string" && /^\d\d-[a-z-]{2,30}$/.test(i.captionStyle) ? i.captionStyle : null],
     ) as { id: number } | null;
     if (!clip) throw new AppError("DUPLICATE_POST", "This post link was already submitted", 409);
     await t.query("update caption_codes set clip_id=$2 where code=$1", [code, clip.id]);

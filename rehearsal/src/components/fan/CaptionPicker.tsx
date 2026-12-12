@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
 import { Ban } from "lucide-react";
-import { CAPTION_STYLES, CH, CW, drawCaptions, type CapWord, type CaptionStyleId } from "./captions";
+import { CAPTION_STYLES, CH, CW, drawCaptions, needsWords, type CapWord, type CaptionStyleId } from "./captions";
 
 /** Live styled captions over the preview video: a canvas the size of the frame, redrawn every animation frame. */
 export function CaptionOverlay({ video, style, words, start, hook }: {
@@ -49,6 +49,8 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed }: {
 }) {
   const refs = useRef<(HTMLCanvasElement | null)[]>([]);
   const sample = useMemo(() => sampleWords(words), [words]);
+  // without words only the POV style (the fan's own text in a box) makes sense
+  const styles = useMemo(() => CAPTION_STYLES.filter((s) => words.length > 0 || !needsWords(s.id)), [words.length]);
   useEffect(() => {
     const img = new Image();
     let ready = false;
@@ -57,7 +59,7 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed }: {
     const t0 = performance.now();
     const tick = (now: number) => {
       const t = ((now - t0) / 1000) % sample.loop;
-      CAPTION_STYLES.forEach((st, i) => {
+      styles.forEach((st, i) => {
         const c = refs.current[i];
         const ctx = c?.getContext("2d");
         if (!c || !ctx) return;
@@ -79,7 +81,7 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed }: {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [sample, poster, hook]);
+  }, [sample, poster, hook, styles]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -100,7 +102,7 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed }: {
           </span>
           Fără
         </button>
-        {CAPTION_STYLES.map((st, i) => (
+        {styles.map((st, i) => (
           <button
             key={st.id}
             type="button"
@@ -120,8 +122,10 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed }: {
           </button>
         ))}
       </div>
-      {!timed && (
-        <p className="text-[12px] leading-snug text-dim">Momentul ăsta nu are versuri sincronizate încă, așa că preview-ul folosește versul momentului, pe un ritm aproximativ.</p>
+      {words.length === 0 ? (
+        <p className="text-[12px] leading-snug text-dim">Pentru momentul ăsta nu avem încă versurile sincronizate, așa că stilurile cu versuri apar după ce echipa le încarcă. Poți folosi POV, cu textul tău sus.</p>
+      ) : !timed && (
+        <p className="text-[12px] leading-snug text-dim">Versurile momentului rulează pe un ritm aproximativ (nu sunt încă sincronizate pe cuvânt).</p>
       )}
     </div>
   );

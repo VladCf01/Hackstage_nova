@@ -1,7 +1,9 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TEXT } from "@/components/fan/ClipExport";
+import { CAPTION_STYLES, isCaptionStyle, wordsFromTimings, type CaptionStyleId } from "@/components/fan/captions";
+import { CaptionOverlay } from "@/components/fan/CaptionPicker";
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
@@ -68,6 +70,8 @@ export function ClipPreview({
 
   const src: string | undefined = kit?.video_url;
   const lyric = clip.lyrics_on ? (clip.lyric_line ?? "") : "";
+  const style: CaptionStyleId | null = clip.caption_style && isCaptionStyle(clip.caption_style) ? clip.caption_style : null;
+  const capWords = useMemo(() => wordsFromTimings(kit?.caption_words, start, end), [kit?.caption_words, start, end]);
   const codeText = clip.code_status === "found" ? "found" : clip.code_status === "missing" ? "missing" : "pending";
 
   return (
@@ -95,8 +99,9 @@ export function ClipPreview({
                 onError={() => setMissing(true)}
                 className="absolute inset-0 size-full object-cover"
               />
-              <Overlay text={clip.overlay_text ?? ""} y={TEXT.topY} />
-              <Overlay text={lyric} y={TEXT.lyricY} />
+              {style !== "06-pov-hook" && <Overlay text={clip.overlay_text ?? ""} y={TEXT.topY} />}
+              {!style && <Overlay text={lyric} y={TEXT.lyricY} />}
+              <CaptionOverlay video={video} style={style} words={capWords} start={start} hook={clip.overlay_text ?? ""} />
             </>
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-1 p-4 text-center text-dim">
@@ -117,6 +122,7 @@ export function ClipPreview({
             <dt className="text-dim">Cut</dt><dd>{mmss(start)}–{mmss(end)} · {Math.round(end - start)} s</dd>
             <dt className="text-dim">Top text</dt><dd>{clip.overlay_text || <span className="text-dim">none</span>}</dd>
             <dt className="text-dim">Lyrics</dt><dd>{lyric || <span className="text-dim">off</span>}</dd>
+            <dt className="text-dim">Captions</dt><dd>{style ? CAPTION_STYLES.find((s) => s.id === style)?.name : <span className="text-dim">none</span>}</dd>
             <dt className="text-dim">Platform</dt><dd>{clip.platform}{clip.account_handle ? ` · @${String(clip.account_handle).replace(/^@/, "")}` : ""}</dd>
             <dt className="text-dim">Code</dt>
             <dd><b>{clip.caption_code}</b> <span className={codeText === "found" ? "text-accent" : codeText === "missing" ? "text-red-400" : "text-dim"}>{codeText}</span></dd>

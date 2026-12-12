@@ -55,6 +55,7 @@ export interface RewardsResp { balance?: number; hasTier?: boolean; rewards: Rew
 export interface Clip {
   id: number; kit_id: number; kit_title: string; caption: string | null; lyric_line: string | null; platform: string;
   start_s: number | null; end_s: number | null; moment_id: number | null; overlay_text: string | null; lyrics_on: boolean;
+  caption_style?: string | null;
   caption_code: string | null; code_status: "pending" | "found" | "missing"; account_handle: string | null;
   post_url: string; status: "submitted" | "approved" | "rejected"; submitted_at: string; reviewed_at: string | null;
   latest_views: number | null; points_pending: number; points_confirmed: number;

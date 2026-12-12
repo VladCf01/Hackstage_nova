@@ -33,8 +33,8 @@ export const CAPTION_STYLES: { id: CaptionStyleId; name: string; hint: string }[
 /** A caption word, times in seconds relative to the clip start. */
 export interface CapWord { w: string; s: number; e: number }
 
-// libass sizes fonts by ascent+descent; Helvetica Neue's is ~1.165 em, so a canvas px size = ASS size / 1.165.
-const K = 0.86;
+// libass sizes fonts by ascent+descent (~1.165 em for Helvetica Neue): canvas px ≈ ASS size × K.
+const K = 0.82; // calibrated against the approved ffmpeg renders of 05-body-go (/dev/captions)
 const SANS = '"Helvetica Neue", Helvetica, Inter, Arial, sans-serif';
 const SERIF = 'Georgia, "Gelasio", "Times New Roman", serif';
 const WHITE = "#ffffff", BLACK = "#000000", YELLOW = "#ffe500", CYAN = "#00e5ff";
@@ -48,6 +48,12 @@ export function wordsFromTimings(t: [string, number, number][] | undefined, star
   return t.filter(([, s, e]) => (s + e) / 2 >= start && (s + e) / 2 <= end)
     .map(([w, s, e]) => ({ w, s: Math.max(s, start) - start, e: Math.min(e, end) - start }));
 }
+
+/** A moment lyric that is real words (not the "♪ Song · Artist" tag the seed uses as a placeholder). */
+export const realLyric = (l: string | null | undefined): string | null => (l && l.trim() && !l.includes("♪") ? l.trim() : null);
+
+/** Styles that need words; the POV style can run on the fan's own text alone. */
+export const needsWords = (id: CaptionStyleId) => id !== "06-pov-hook";
 
 /** No timings: spread a text line over the clip at a sung pace, repeating with a breath between passes. */
 export function wordsFromText(text: string, dur: number): CapWord[] {
@@ -122,6 +128,8 @@ interface TextOpts {
   scale?: number; rot?: number; alpha?: number;
   /** karaoke: fraction 0..1 of the word painted in kfColor (left to right) */
   kf?: number; kfColor?: string;
+  /** shrink the font so the text never gets wider than this (canvas px) */
+  maxW?: number;
 }
 
 const font = (o: TextOpts) => `${o.italic ? "italic " : ""}${o.weight ?? 700} ${o.size * K}px ${o.family ?? SANS}`;
@@ -150,6 +158,10 @@ function measure(ctx: CanvasRenderingContext2D, txt: string, o: TextOpts): numbe
  */
 function text(ctx: CanvasRenderingContext2D, txt: string, x: number, y: number, o: TextOpts, left = false) {
   if (!txt) return;
+  if (o.maxW) {
+    const w = measure(ctx, txt, o) + (o.outline ?? 0) * 2;
+    if (w > o.maxW) o = { ...o, size: (o.size * o.maxW) / w, maxW: undefined };
+  }
   const hollow = o.fill === null;
   const target = hollow ? scratchCtx() : ctx;
   target.save();
@@ -206,9 +218,15 @@ function text(ctx: CanvasRenderingContext2D, txt: string, x: number, y: number, 
 /** A row of words centred on cx at y; `show(i)` decides which are drawn (hidden words keep their place). */
 function row(ctx: CanvasRenderingContext2D, ws: string[], cx: number, y: number, o: TextOpts,
   per?: (i: number) => Partial<TextOpts> | null) {
-  const space = measure(ctx, " ", o);
-  const widths = ws.map((w) => measure(ctx, w, o));
-  const total = widths.reduce((a, b) => a + b, 0) + space * (ws.length - 1);
+  let space = measure(ctx, " ", o);
+  let widths = ws.map((w) => measure(ctx, w, o));
+  let total = widths.reduce((a, b) => a + b, 0) + space * (ws.length - 1);
+  const maxW = CW - 100;
+  if (total > maxW) { // long words: shrink the whole row so it stays inside the frame
+    const k = maxW / total;
+    o = { ...o, size: o.size * k };
+    space *= k; widths = widths.map((w) => w * k); total = maxW;
+  }
   let x = cx - total / 2;
   ws.forEach((w, i) => {
     const extra = per ? per(i) : {};
@@ -251,7 +269,7 @@ function activeWord(words: CapWord[], t: number): { i: number; ms: number } | nu
   return null;
 }
 
-const HOL: TextOpts = { size: 150, fill: null, outline: 4, outlineColor: WHITE };
+const HOL: TextOpts = { size: 150, fill: null, outline: 4, outlineColor: WHITE, maxW: CW - 60 };
 
 type Draw = (ctx: CanvasRenderingContext2D, words: CapWord[], t: number, hook: string) => void;
 
@@ -263,7 +281,7 @@ const DRAW: Record<CaptionStyleId, Draw> = {
     if (!a) return;
     const txt = strip(words[a.i].w).toUpperCase();
     text(ctx, txt, CW / 2, CH / 2, {
-      size: 104, fill: txt.length >= 5 ? YELLOW : WHITE, outline: 7, shadow: 3, shadowColor: SH50,
+      size: 104, maxW: CW - 60, fill: txt.length >= 5 ? YELLOW : WHITE, outline: 7, shadow: 3, shadowColor: SH50,
       scale: popScale(a.ms, [[0, 0.6], [90, 1.08], [160, 1]]),
     });
   },
@@ -274,7 +292,7 @@ const DRAW: Record<CaptionStyleId, Draw> = {
     if (i < 0) return;
     const fade = Math.min(1, (t - ls[i][0].s) / 0.15, (es[i] - t) / 0.15);
     text(ctx, ls[i].map((w) => w.w).join(" ").toLowerCase(), CW / 2, bottomY(170, 44),
-      { size: 44, weight: 400, spacing: 1, fill: WHITE, shadow: 2, shadowColor: SH50, alpha: clamp01(fade) });
+      { size: 44, weight: 400, spacing: 1, fill: WHITE, shadow: 2, shadowColor: SH50, alpha: clamp01(fade), maxW: CW - 160 });
   },
 
   "06-pov-hook": (ctx, words, t, hook) => {
@@ -317,7 +335,7 @@ const DRAW: Record<CaptionStyleId, Draw> = {
     const size = fit(txt);
     text(ctx, txt, 360, 760, { ...HOL, size });
     // the fill sweeps white over the hollow word while it is sung
-    text(ctx, txt, 360, 760, { size, fill: "rgba(0,0,0,0)", kf: (t - w.s) / k, kfColor: WHITE });
+    text(ctx, txt, 360, 760, { size, maxW: CW - 60, outline: 4, fill: "rgba(0,0,0,0)", kf: (t - w.s) / k, kfColor: WHITE, outlineAlpha: 0 });
   },
 
   "15-typewriter-soft": (ctx, words, t) => {
@@ -351,7 +369,9 @@ const DRAW: Record<CaptionStyleId, Draw> = {
     const w = words[a.i], txt = w.w.toUpperCase();
     const step = Math.max((w.e - w.s) / txt.length, 0.03);
     const n = Math.min(txt.length, Math.floor((t - w.s) / step) + 1);
-    const o = { ...HOL, size: fit(txt) };
+    let o: TextOpts = { ...HOL, size: fit(txt), maxW: undefined };
+    const full = measure(ctx, txt, o) + 8;
+    if (full > CW - 60) o = { ...o, size: (o.size * (CW - 60)) / full };
     text(ctx, txt.slice(0, n), 360 - measure(ctx, txt, o) / 2, 760, o, true);
   },
 
@@ -368,7 +388,9 @@ const DRAW: Record<CaptionStyleId, Draw> = {
       return up.slice(0, Math.min(up.length, Math.floor((t - w.s) / step) + 1));
     }).filter(Boolean).join(" ");
     const full = l.map((w) => w.w.toUpperCase()).join(" ");
-    const o: TextOpts = { size: 58, fill: WHITE, outline: 5, shadow: 2, shadowColor: SH61 };
+    let o: TextOpts = { size: 58, fill: WHITE, outline: 5, shadow: 2, shadowColor: SH61 };
+    const fw = measure(ctx, full, o) + 10;
+    if (fw > CW - 100) o = { ...o, size: (o.size * (CW - 100)) / fw };
     text(ctx, shown, 360 - measure(ctx, full, o) / 2, 900, o, true);
   },
 
@@ -386,11 +408,11 @@ const DRAW: Record<CaptionStyleId, Draw> = {
     if (i < 0) return;
     const [w1, w2] = ps[i];
     const t1 = w1.w.toUpperCase();
-    text(ctx, t1, 360, 700, { size: fit(t1, 120, 6), fill: WHITE, outline: 3, shadow: 2, shadowColor: SH50,
+    text(ctx, t1, 360, 700, { size: fit(t1, 120, 6), maxW: CW - 60, fill: WHITE, outline: 3, shadow: 2, shadowColor: SH50,
       scale: popScale((t - w1.s) * 1000, [[0, 0.8], [100, 1]]) });
     if (w2 && t >= w2.s) {
       const t2 = w2.w.toUpperCase();
-      text(ctx, t2, 360, 830, { size: fit(t2, 120, 6), fill: null, outline: 4, outlineColor: WHITE,
+      text(ctx, t2, 360, 830, { size: fit(t2, 120, 6), maxW: CW - 60, fill: null, outline: 4, outlineColor: WHITE,
         scale: popScale((t - w2.s) * 1000, [[0, 0.8], [100, 1]]) });
     }
   },

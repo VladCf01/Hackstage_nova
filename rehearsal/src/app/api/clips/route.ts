@@ -11,6 +11,7 @@ export const POST = handler(async (req, _ctx, db) => {
     postUrl: String(b.postUrl ?? ""), disclosed: !!b.disclosed, code: String(b.code ?? ""),
     startS: Number(b.startS), endS: Number(b.endS), momentId: b.momentId == null ? null : Number(b.momentId),
     overlayText: b.overlayText == null ? null : String(b.overlayText), lyricsOn: !!b.lyricsOn,
+    captionStyle: b.captionStyle == null ? null : String(b.captionStyle),
   });
   return { clip };
 });
