@@ -155,7 +155,7 @@ async function runJob(db: Db, job: Job) {
     const r = await aiMomentsForKit(db, kit.id);
     note = `${r.moments} momente alese de AI (${r.via === "claude-code" ? "abonamentul Claude" : `$${r.costUsd}`}) · gata de verificat`;
   } catch (e) {
-    note = `fără momente AI: ${(e as Error).message} · marcați-le manual sau reîncercați AI`;
+    note = `fără momente: ${(e as Error).message} · marcați-le manual sau reîncercați AI`;
   }
   await db.query("update kits set status='pending' where id=$1", [kit.id]);
   await db.query("update ingest_jobs set status='done', step='ready', pct=1, message=$2, updated_at=now() where id=$1", [job.id, note]);

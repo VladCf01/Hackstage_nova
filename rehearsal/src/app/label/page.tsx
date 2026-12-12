@@ -24,7 +24,7 @@ const KINDS = [
 
 const STEPS: [string, string][] = [
   ["download", "Video 1080p"], ["audio", "Audio"], ["transcribe", "Transcriere"], ["words", "Versuri pe cuvânt"],
-  ["energy", "Energie"], ["reframe", "Încadrare 9:16"], ["poster", "Poster"], ["moments", "Momente AI"], ["ready", "Gata"],
+  ["energy", "Energie"], ["reframe", "Încadrare 9:16"], ["poster", "Poster"], ["moments", "Momente"], ["ready", "Gata"],
 ];
 const MOMENT_KIND: Record<string, string> = {
   chorus: "Refren", intro: "Intro", loop: "Loop", verse: "Strofă", hype: "Atmosferă", exclusive: "Exclusiv", outro: "Final",
