@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { STAFF_COOKIE, verifyStaff } from "@/lib/staffSession";
+import { STAFF_COOKIE, staffAuthEnabled, verifyStaff } from "@/lib/staffSession";
 
 /**
  * The Global staff zone (/global, /label, /staff and their APIs) needs a signed-in staff account.
@@ -8,6 +8,7 @@ import { STAFF_COOKIE, verifyStaff } from "@/lib/staffSession";
  */
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  if (!staffAuthEnabled()) return NextResponse.next(); // no secret configured: staff zone open, as before the sign-in existed
   if (pathname === "/global/login") return NextResponse.next();
   const id = await verifyStaff(req.cookies.get(STAFF_COOKIE)?.value);
   if (id) return NextResponse.next();

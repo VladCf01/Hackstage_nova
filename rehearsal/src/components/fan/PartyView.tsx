@@ -25,7 +25,7 @@ export function PartyView({ party, joined, artistName, onClose }: { party: Party
         <h1 className="mt-1 font-display text-[28px] font-extrabold uppercase leading-tight text-foreground">{party.song_title}</h1>
         <p className="mt-1 text-[15px] text-dim">{artistName}</p>
 
-        <div className="mt-10 rounded-2xl border border-line bg-panel p-5">
+        <div className="mt-10 rounded-3xl border border-line bg-panel p-5">
           {before ? (
             <>
               <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Începe în</p>

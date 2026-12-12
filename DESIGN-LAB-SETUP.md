@@ -1,7 +1,11 @@
-# design-lab: Clip Studio v2 + zona Global (setup local)
+# Clip Studio v2 + zona Global (setup local)
 
-Branch de lucru pentru design și integrarea tool-ului de clipping în platformă. **Nu e pentru `main`** și nu se
-deployează (vezi `rehearsal/vercel.json`, `git.deploymentEnabled.design-lab = false`).
+Integrarea tool-ului de clipping (ai-clipper) în platformă și zona pentru echipa Global. Lucrat pe branch-ul
+`design-lab`, adus pe `main` pe 12 dec 2026.
+
+**Fără setup suplimentar aplicația merge ca înainte:** fără video-urile de 1080p seed-ul folosește materialul din git
+(videoclipul Levitate în 720p, cu subtitrări și încadrare, plus Studio și Backstage); fără `STAFF_SESSION_SECRET`
+zona de staff rămâne deschisă, ca înainte de login.
 
 ## Ce conține
 - **Clip Studio v2** (fani): 3 video-uri lungi la 1080p (videoclip, podcast, concert) cu momentele alese de pipeline
@@ -15,7 +19,7 @@ deployează (vezi `rehearsal/vercel.json`, `git.deploymentEnabled.design-lab = f
 ```bash
 brew install ffmpeg node && pip install -r ai-clipper/requirements.txt   # yt-dlp, mlx-whisper, opencv, anthropic
 cd rehearsal && npm ci
-cp .env.example .env.local    # completează STAFF_SESSION_SECRET (orice șir lung); ANTHROPIC_API_KEY e opțional
+cp .env.example .env.local    # STAFF_SESSION_SECRET (orice șir lung) pornește login-ul Global; ANTHROPIC_API_KEY e opțional
 ```
 
 ### Video-urile sursă (nu sunt în git, sunt prea mari)

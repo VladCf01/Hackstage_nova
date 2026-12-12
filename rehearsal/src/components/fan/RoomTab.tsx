@@ -73,7 +73,7 @@ export function RoomTab({ data, slug, act, goPass }: { data: MemberData; slug: s
       <h1 className="sr-only">Cameră</h1>
 
       {party && (
-        <section className={`rounded-2xl border p-4 ${live ? "border-accent bg-[#10150a]" : "border-line bg-panel"}`}>
+        <section className={`rounded-3xl border p-4 ${live ? "border-accent bg-tint" : "border-line bg-panel"}`}>
           <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
             <Headphones size={16} aria-hidden className={live ? "text-accent" : ""} />
             {live ? <span className="text-accent">Live acum</span> : over ? "S-a încheiat" : "Listening party"}
@@ -100,13 +100,13 @@ export function RoomTab({ data, slug, act, goPass }: { data: MemberData; slug: s
 
       <QaBanner qa={qa} member={hasTier} onOpen={() => setSection("qa")} />
 
-      <div role="group" aria-label="Secțiuni" className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-panel p-1">
+      <div role="group" aria-label="Secțiuni" className="grid grid-cols-3 gap-1 rounded-full border border-line bg-panel p-1">
         {SECTIONS.map(({ id, label }) => (
           <button
             key={id}
             onClick={() => setSection(id)}
             aria-pressed={section === id}
-            className={`min-h-11 rounded-lg text-[14px] font-semibold transition-colors duration-150 ${section === id ? "bg-accent text-black" : "text-dim hover:text-foreground"}`}
+            className={`min-h-11 rounded-full text-[14px] font-bold transition-colors duration-150 ${section === id ? "bg-accent text-black" : "text-dim hover:text-foreground"}`}
           >
             {label}
           </button>
@@ -145,7 +145,7 @@ export function RoomTab({ data, slug, act, goPass }: { data: MemberData; slug: s
               return (
                 <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
                   <p className="mb-0.5 text-[12px] text-dim">{mine ? "Tu" : m.author} · {timeFmt.format(new Date(m.createdAt))}</p>
-                  <p className={`max-w-[85%] break-words rounded-2xl px-3.5 py-2 text-[15px] leading-snug ${mine ? "bg-accent text-black" : "bg-raise text-foreground"}`}>{m.body}</p>
+                  <p className={`max-w-[85%] break-words rounded-3xl px-3.5 py-2 text-[15px] leading-snug ${mine ? "bg-accent text-black" : "bg-raise text-foreground"}`}>{m.body}</p>
                 </div>
               );
             })}

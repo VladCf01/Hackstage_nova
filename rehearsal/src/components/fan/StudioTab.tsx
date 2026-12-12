@@ -84,7 +84,7 @@ const KIND: Record<Kit["kind"], string> = { concert: "Concert", studio: "Studio"
 function MaterialCard({ kit, disabled, onOpen }: { kit: Kit; disabled: boolean; onOpen: () => void }) {
   const n = kit.moments.length;
   return (
-    <button onClick={onOpen} disabled={disabled} className="group flex w-full gap-3 rounded-2xl border border-line bg-panel p-2.5 text-left transition-colors duration-150 hover:border-accent active:scale-[.985] disabled:opacity-50">
+    <button onClick={onOpen} disabled={disabled} className="group flex w-full gap-3 rounded-3xl border border-line bg-panel p-2.5 text-left transition-colors duration-150 hover:border-accent active:scale-[.985] disabled:opacity-50">
       <div className="relative h-[84px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-raise">
         {kit.poster_url && (
           // eslint-disable-next-line @next/next/no-img-element

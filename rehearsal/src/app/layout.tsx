@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Superurzi rehearsal",
-  description: "Staff screen and fan test console for the Superurzi backend",
+  title: "Nova",
+  description: "Nova: staff screen and fan test console",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
-import { Check, Crown, Lock, PackageCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Crown, Lock, PackageCheck, Ticket } from "lucide-react";
 import { api } from "@/lib/client";
 import { Sheet } from "./Sheet";
 import { Progress } from "./Progress";
-import { btnGhost, btnPink, btnPrimary, Card, ErrorLine, SectionTitle, TierTag } from "./ui";
+import { btnGhost, btnPink, btnPrimary, Card, chipOff, chipOn, ErrorLine, SectionTitle, TierTag } from "./ui";
 import { dateTime, errText, num, shortDay } from "./ro";
 import type { MemberData } from "./FanApp";
 import type { Act, Reward, RewardKind } from "./types";
@@ -25,20 +25,137 @@ const AFTER: Partial<Record<RewardKind, string>> = {
 
 const STATUS: Record<string, string> = { issued: "Cod emis, așteaptă livrarea" };
 
+type Filter = "all" | "can" | Reward["shelf"];
+
+/**
+ * Filter chips in one row that scrolls sideways. A visible thin scrollbar and arrow buttons
+ * show there is more to the left/right, and tapping a chip that is half off-screen scrolls it fully into view.
+ */
+function ChipRow({ chips, filter, onPick }: { chips: { id: Filter; label: string; n: number }[]; filter: Filter; onPick: (f: Filter) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+
+    // Laptop: phones swipe natively, but a mouse cannot. Let the mouse drag the row,
+    // and turn the vertical wheel into sideways scroll while the pointer is over it.
+    let down = false, startX = 0, startLeft = 0, moved = false;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      down = true; moved = false; startX = e.clientX; startLeft = el.scrollLeft;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) { moved = true; el.style.cursor = "grabbing"; }
+      if (moved) el.scrollLeft = startLeft - dx;
+    };
+    const onUp = () => { down = false; el.style.cursor = ""; };
+    // A drag must not also pick the chip it started on.
+    const onClick = (e: MouseEvent) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // trackpad sideways swipe: native
+      const max = el.scrollWidth - el.clientWidth;
+      if ((e.deltaY > 0 && el.scrollLeft >= max - 1) || (e.deltaY < 0 && el.scrollLeft <= 0)) return; // at an end: let the page scroll
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    el.addEventListener("click", onClick, true);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      el.removeEventListener("click", onClick, true);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [measure, chips.length]);
+
+  const step = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: "smooth" });
+  const pick = (id: Filter, btn: HTMLButtonElement) => {
+    onPick(id);
+    btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  };
+
+  const arrow = "absolute top-0 z-10 flex h-10 w-11 items-center text-foreground";
+  return (
+    <div className="relative -mx-5">
+      <div
+        ref={ref}
+        onScroll={measure}
+        role="group"
+        aria-label="Filtrează recompensele"
+        className="flex cursor-grab select-none gap-2 overflow-x-auto scroll-px-5 px-5 pb-2.5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]"
+      >
+        {chips.map((c) => (
+          <button
+            key={c.id}
+            onClick={(e) => pick(c.id, e.currentTarget)}
+            aria-pressed={filter === c.id}
+            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? chipOn : chipOff}`}
+          >
+            {c.label} <span className={filter === c.id ? "text-black/60" : "text-dim"}>{c.n}</span>
+          </button>
+        ))}
+      </div>
+      {edges.left && (
+        <button onClick={() => step(-1)} aria-label="Filtrele din stânga" className={`${arrow} left-0 justify-start bg-gradient-to-r from-background via-background/90 to-transparent pl-1.5`}>
+          <ChevronLeft size={20} aria-hidden />
+        </button>
+      )}
+      {edges.right && (
+        <button onClick={() => step(1)} aria-label="Filtrele din dreapta" className={`${arrow} right-0 justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1.5`}>
+          <ChevronRight size={20} aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; goPass: () => void }) {
   const { me, rewards, redemptions } = data;
   const artistName = data.artist.artist.name;
-  const sections: { shelf: Reward["shelf"]; title: string }[] = [
-    { shelf: "label", title: "De la label" },
-    { shelf: "artist", title: `De la ${artistName}` },
-    { shelf: "show", title: "La concert" },
-    { shelf: "top", title: "Premiul mare" },
+  const sections: { shelf: Reward["shelf"]; title: string; chip: string }[] = [
+    { shelf: "label", title: "De la label", chip: "Label" },
+    { shelf: "artist", title: `De la ${artistName}`, chip: artistName },
+    { shelf: "show", title: "La concert", chip: "Concert" },
+    { shelf: "top", title: "Premiul mare", chip: "Premiul mare" },
   ];
   const balance = rewards.balance ?? me.balance;
   const [sel, setSel] = useState<Reward | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [codesOpen, setCodesOpen] = useState(false);
+
+  /** Same rules as the card's button: in stock, unlocked, not already taken, and affordable now. */
+  const canTake = (r: Reward) => {
+    const soldOut = r.stock_left !== null && (r.stock_left ?? 0) <= 0;
+    return !soldOut && !(r.tier_only && !rewards.hasTier) && !r.limitReached && r.cost_points <= balance;
+  };
+  const affordable = rewards.rewards.filter(canTake).length;
+  const allChips: { id: Filter; label: string; n: number }[] = [
+    { id: "all", label: "Toate", n: rewards.rewards.length },
+    { id: "can", label: "Îți permiți", n: affordable },
+    ...sections.map(({ shelf, chip }): { id: Filter; label: string; n: number } => ({ id: shelf, label: chip, n: rewards.rewards.filter((r) => r.shelf === shelf).length })),
+  ];
+  const chips = allChips.filter((c) => c.n > 0 || c.id === "can");
 
   const close = () => { setSel(null); setResult(null); setErr(null); };
   async function confirm() {
@@ -61,8 +178,25 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">Recompense</h1>
 
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[14px] text-dim">Ai <b className="font-display text-[17px] text-foreground">{num(balance)}</b> puncte</p>
+          {redemptions.length > 0 && (
+            <button onClick={() => setCodesOpen(true)} className={`${btnGhost} !min-h-11 !px-3.5 !text-[14px]`}>
+              <Ticket size={16} aria-hidden /> Codurile mele ({redemptions.length})
+            </button>
+          )}
+        </div>
+        <ChipRow chips={chips} filter={filter} onPick={setFilter} />
+      </div>
+
+      {filter === "can" && affordable === 0 && (
+        <p className="text-[15px] text-dim">Încă nu-ți permiți nimic. Fă un clip în Clip Studio și strângi puncte din vizualizări.</p>
+      )}
+
       {sections.map(({ shelf, title }) => {
-        const list = rewards.rewards.filter((r) => r.shelf === shelf);
+        if (filter !== "all" && filter !== "can" && filter !== shelf) return null;
+        const list = rewards.rewards.filter((r) => r.shelf === shelf && (filter !== "can" || canTake(r)));
         if (list.length === 0) return null;
         return (
       <section key={shelf}>
@@ -79,7 +213,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
             <Card key={r.id} tone={locked ? "pink" : undefined} className={`!p-3.5 ${soldOut ? "opacity-60" : ""}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h3 className="font-display text-[16px] font-bold leading-tight">{r.title}</h3>
+                  <h3 className="font-display text-[17px] font-extrabold leading-tight">{r.title}</h3>
                   {r.event_date && <p className="mt-1 text-[13px] text-dim">{r.venue ? `${r.venue} · ` : ""}{shortDay(r.event_date)}</p>}
                   {(r.tier_only || r.sponsor_name) && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -88,7 +222,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
                     </div>
                   )}
                 </div>
-                <p className="shrink-0 text-right font-display text-[20px] font-extrabold leading-none">
+                <p className="shrink-0 text-right font-display text-[20px] font-extrabold leading-none text-accent">
                   {num(r.cost_points)}
                   <span className="ml-1 text-[12px] font-semibold text-dim">pct</span>
                 </p>
@@ -106,7 +240,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
                 {!locked && !soldOut && !taken && missing > 0 && <p className="text-[13px] font-semibold text-foreground">încă {num(missing)}</p>}
                 {taken && <p className="text-[14px] font-semibold text-foreground">Luată</p>}
                 {can && (
-                  <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} !min-h-11 !px-4 !text-[14px]`}>Ia recompensa</button>
+                  <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} fan-shine !min-h-11 !px-4 !text-[14px]`}>Ia recompensa</button>
                 )}
               </div>
             </Card>
@@ -117,24 +251,19 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
         );
       })}
 
-      {redemptions.length > 0 && (
-      <section>
-        <SectionTitle aside={<span className="text-[12px] text-dim">{redemptions.length}</span>}>Recompensele mele</SectionTitle>
-        {(
-          <div className="flex flex-col gap-3">
-            {redemptions.map((d) => (
-              <Card key={d.id}>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[15px] font-semibold leading-snug">{d.reward_title}</p>
-                  <p className="shrink-0 font-display text-[20px] font-extrabold tracking-[.12em] text-accent">{d.code}</p>
-                </div>
-                <p className="mt-1.5 text-[13px] text-dim">{STATUS[d.status] ?? d.status} · −{num(d.points_spent)} puncte · {dateTime(d.created_at)}</p>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-      )}
+      <Sheet open={codesOpen} onClose={() => setCodesOpen(false)} title="Codurile mele">
+        <div className="flex flex-col gap-3">
+          {redemptions.map((d) => (
+            <Card key={d.id}>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[15px] font-semibold leading-snug">{d.reward_title}</p>
+                <p className="shrink-0 font-display text-[20px] font-extrabold tracking-[.12em] text-accent">{d.code}</p>
+              </div>
+              <p className="mt-1.5 text-[13px] text-dim">{STATUS[d.status] ?? d.status} · −{num(d.points_spent)} puncte · {dateTime(d.created_at)}</p>
+            </Card>
+          ))}
+        </div>
+      </Sheet>
 
       <Sheet open={!!sel} onClose={close} title={result ? "Gata, e a ta" : "Confirmă"}>
         {sel && !result && (
@@ -158,7 +287,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
         {result && (
           <div className="flex flex-col gap-5">
             <p className="flex items-center gap-2 text-[15px] text-dim"><Check size={18} aria-hidden className="text-accent" /> {result.title}</p>
-            <div className="rounded-2xl border border-accent bg-[#10150a] px-4 py-8 text-center">
+            <div className="rounded-3xl border border-accent bg-tint px-4 py-8 text-center">
               <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Codul tău</p>
               <p className="mt-3 font-display text-[52px] font-extrabold leading-none tracking-[.14em] text-accent">{result.code}</p>
             </div>

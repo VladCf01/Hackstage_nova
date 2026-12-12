@@ -3,6 +3,12 @@
  * base64url). Web Crypto only, so the same code runs in proxy.ts and in route handlers.
  */
 export const STAFF_COOKIE = "sz_staff";
+
+/**
+ * The Global sign-in is on only when STAFF_SESSION_SECRET is set (.env.local / the host's env). Without it the staff
+ * pages stay open as before, so a deploy or a teammate's machine that lacks the secret is not locked out.
+ */
+export const staffAuthEnabled = () => (process.env.STAFF_SESSION_SECRET ?? "").length >= 16;
 export const STAFF_TTL_S = 7 * 24 * 3600;
 
 const enc = new TextEncoder();

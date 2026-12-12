@@ -20,20 +20,41 @@ export async function createFan(
   ))!;
 }
 
+/**
+ * One spelling per Romanian number, so "0722 333 444", "+40 722-333-444" and "0040722333444" are the same fan.
+ * Separators go; 00 becomes +; a 10-digit number starting with 0, or 40 + 9 digits, gets +40. Anything else is
+ * kept as typed (minus separators), so a foreign number still works.
+ */
+export function normalizePhone(raw: string): string {
+  let p = (raw ?? "").trim().replace(/[\s\-.()/]/g, "");
+  if (p.startsWith("00")) p = "+" + p.slice(2);
+  if (/^0\d{9}$/.test(p)) p = "+40" + p.slice(1);
+  else if (/^40\d{9}$/.test(p)) p = "+" + p;
+  return p;
+}
+
+/** The fan for a typed phone: the normalized spelling first, then the old spaces-only spelling saved before it. */
+export async function fanByPhone(db: Db, raw: string): Promise<Fan | null> {
+  const legacy = (raw ?? "").replace(/\s+/g, "");
+  return db.one<Fan>("select * from fans where phone in ($1, $2) order by (phone = $1) desc limit 1", [normalizePhone(raw), legacy]);
+}
+
 /** Stand-in login: the code comes from settings; creates the fan if new. */
 export async function loginFan(
   db: Db,
   i: { phone: string; code: string; name?: string; city?: string; age?: number },
 ): Promise<{ fan: Fan; created: boolean }> {
-  const phone = (i.phone ?? "").replace(/\s+/g, "");
+  const phone = normalizePhone(i.phone);
   if (!phone) throw new AppError("BAD_REQUEST", "phone is required");
   if (String(i.code) !== (await getStr(db, "login_code"))) throw new AppError("INVALID_CODE", "Wrong code", 401);
-  const existing = await db.one<Fan>("select * from fans where phone=$1", [phone]);
+  const existing = await fanByPhone(db, i.phone);
   if (existing) return { fan: existing, created: false };
+  // An age that is not a plausible whole number is left empty rather than failing the insert.
+  const age = Number.isInteger(i.age) && i.age! > 0 && i.age! < 120 ? i.age : null;
   // phone is unique: two first logins at once create one fan; the other request gets that fan back.
   const fan = await db.one<Fan>(
     `insert into fans (phone, name, city, age) values ($1,$2,$3,$4) on conflict (phone) do nothing returning *`,
-    [phone, i.name?.trim() || "Fan", i.city ?? null, i.age ?? null],
+    [phone, i.name?.trim() || "Fan", i.city?.trim() || null, age],
   );
   if (fan) return { fan, created: true };
   return { fan: (await db.one<Fan>("select * from fans where phone=$1", [phone]))!, created: false };

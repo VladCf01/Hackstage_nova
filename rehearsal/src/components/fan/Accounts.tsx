@@ -59,7 +59,7 @@ export function AccountsRow({ accounts, act }: { accounts: Account[]; act: Act }
               key={p}
               type="button"
               onClick={() => setOpen(p)}
-              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 text-[13px] font-semibold transition-colors duration-150 ${a ? "border-accent/60 text-foreground" : "border-line text-dim hover:border-dim"}`}
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-3xl border px-2 text-[13px] font-semibold transition-colors duration-150 ${a ? "border-accent/60 text-foreground" : "border-line text-dim hover:border-dim"}`}
             >
               <span className="flex items-center gap-1">
                 {platformLabel(p)}

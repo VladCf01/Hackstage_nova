@@ -29,12 +29,12 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`fan-sheet-in relative mt-auto flex w-full max-w-[430px] flex-col overflow-hidden border border-line bg-[#0f0f0f] outline-none ${
+        className={`fan-sheet-in relative mt-auto flex w-full max-w-[430px] flex-col overflow-hidden border border-line bg-sheet outline-none ${
           full ? "h-dvh rounded-none" : "max-h-[88dvh] rounded-t-3xl"
         }`}
       >
         <div className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-5 pt-[env(safe-area-inset-top)]">
-          <h2 className="font-display text-[15px] font-semibold uppercase tracking-wide">{title}</h2>
+          <h2 className="font-display text-[19px] font-extrabold">{title}</h2>
           <button aria-label="Închide" onClick={onClose} className="-mr-2 flex size-11 items-center justify-center rounded-full text-dim hover:text-foreground">
             <X size={22} />
           </button>

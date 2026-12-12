@@ -1,20 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: #000000;
+  --foreground: #ffffff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-accent: #c8f031;
-  --color-line: #262626;
-  --color-panel: #121212;
-  --color-dim: #8a8a8a;
-  --color-pink: #ff3d9a;
-  --color-raise: #1a1a1a;
-  --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+  /* Nibiru look (12 Dec): pure black, one pink accent, white for titles and the one main button per screen. */
+  --color-accent: #ff9fd0;
+  --color-line: #2a2a2a;
+  --color-panel: #111111;
+  --color-dim: #a3a3a3;
+  --color-pink: #fb94db;
+  --color-raise: #1e1e1e;
+  --color-tint: #1c0d16;
+  --color-sheet: #0a0a0a;
+  --color-sky: #8fd3f4;
+  --font-display: var(--font-head), ui-sans-serif, system-ui, sans-serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -25,11 +29,13 @@ body {
 }
 
 /* ---- fan app (/antonia) ---- */
+.fan-root { font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.fan-root .font-display { letter-spacing: -0.015em; }
 @keyframes fan-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fan-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fan-toast-in { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fan-pop { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
-@keyframes fan-glow { 0% { text-shadow: 0 0 0 transparent; } 30% { text-shadow: 0 0 28px rgba(200,240,49,.55); } 100% { text-shadow: 0 0 0 transparent; } }
+@keyframes fan-glow { 0% { text-shadow: 0 0 0 transparent; } 30% { text-shadow: 0 0 28px rgba(255,159,208,.55); } 100% { text-shadow: 0 0 0 transparent; } }
 @keyframes fan-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .fan-sheet-in { animation: fan-sheet-in 220ms ease-out both; }
 .fan-fade-in { animation: fan-fade-in 180ms ease-out both; }
@@ -37,9 +43,14 @@ body {
 .fan-pop { animation: fan-pop 420ms ease-out, fan-glow 900ms ease-out; }
 .fan-pulse { animation: fan-pulse 1.6s ease-in-out infinite; }
 .fan-bar { transition: width 400ms ease-out; }
+/* A soft light sweep across a button (rewards you can take right now), every 3.5 s. */
+@keyframes fan-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 30%, 100% { transform: translateX(220%) skewX(-20deg); } }
+.fan-shine { position: relative; overflow: hidden; isolation: isolate; }
+.fan-shine::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: fan-shine 3.5s ease-in-out infinite; pointer-events: none; }
 .fan-root button, .fan-root a { -webkit-tap-highlight-color: transparent; }
 .fan-root :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .fan-sheet-in, .fan-fade-in, .fan-toast-in, .fan-pop, .fan-pulse { animation: none; }
+  .fan-shine::after { display: none; }
   .fan-bar { transition: none; }
 }

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Db } from "./index";
 import MATERIAL from "./material.json";
 import { approveClip, submitClip } from "../lib/clips";
@@ -67,7 +69,13 @@ export async function seedCore(db: Db) {
     // local files (not in git); words / reframe / energy are precomputed next to them (kits.assets).
     const SOUND = "https://www.tiktok.com/search?q=Antonia%20Levitate";
     const lyricsOld = ["♪ Levitate · Gran Error x Antonia"];
-    for (const k of MATERIAL) {
+    // The 1080p sources are local files (not in git). On a machine without them: the music video falls back to the
+    // 720p copy that is in git (same video, same timings), the others are left out and the older placeholder kits come in.
+    const pub = (f: string) => fs.existsSync(path.join(process.cwd(), "public", "material", `${f}.mp4`));
+    const FALLBACK: Record<string, string> = { "levitate-1080": "levitate-videoclip" };
+    const material = MATERIAL.flatMap((k) => (pub(k.file) ? [k] : FALLBACK[k.file] && pub(FALLBACK[k.file]) ? [{ ...k, file: FALLBACK[k.file] }] : []));
+    const missingLong = material.length < MATERIAL.length;
+    for (const k of material) {
       const kit = (await t.one<{ id: number }>(
         `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
                            kind,duration_s,orientation,sound_url,hashtag,poster_url,assets)
@@ -79,6 +87,30 @@ export async function seedCore(db: Db) {
       for (const m of k.moments) {
         await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort,kind,why,score,layout) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
           [kit.id, m.start, m.end, m.label, m.lyric, sort++, m.kind, m.why, m.score, m.layout]);
+      }
+    }
+    if (missingLong) {
+      // the long podcast / concert files are not on this machine: keep the placeholder material that ships in git
+      const OLD: { title: string; kind: string; file: string; dur: number; orient: string; captions: string[]; moments: [number, number, string][] }[] = [
+        { title: "Din studio: Levitate", kind: "studio", file: "studio-levitate", dur: 60, orient: "landscape",
+          captions: ["Așa s-a născut Levitate", "Levitate pe repeat, cine mai e?", "Din studio, fără filtre #AntoniaLevitate"],
+          moments: [[10, 24, "Prima trecere"], [28, 44, "Refrenul în cabină"], [48, 58, "Ultima repriză"]] },
+        { title: "Backstage la GalaXia", kind: "bts", file: "backstage", dur: 45, orient: "portrait",
+          captions: ["Ce nu se vede de pe scenă", "Backstage cu Antonia 🔥", "Cele cinci minute dinainte #AntoniaLevitate"],
+          moments: [[4, 18, "Pregătirea"], [26, 42, "Drumul spre scenă"]] },
+      ];
+      for (const k of OLD.filter((o) => pub(o.file))) {
+        const kit = (await t.one<{ id: number }>(
+          `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
+                             kind,duration_s,orientation,sound_url,hashtag,poster_url)
+           values ($1,$2,$3,$3,$4,$5::jsonb,$6::jsonb,'approved',$7,$8,$9,$10,'#AntoniaLevitate',$11) returning id`,
+          [artist.id, song.id, k.title, `/material/${k.file}.mp4`, JSON.stringify(k.captions), JSON.stringify(lyricsOld),
+            k.kind, k.dur, k.orient, SOUND, `/material/${k.file}.jpg`],
+        ))!;
+        let sort = 0;
+        for (const [st, en, label] of k.moments) {
+          await t.query("insert into kit_moments (kit_id,start_s,end_s,label,sort) values ($1,$2,$3,$4,$5)", [kit.id, st, en, label, sort++]);
+        }
       }
     }
 

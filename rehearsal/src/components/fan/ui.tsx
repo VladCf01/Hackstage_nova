@@ -1,24 +1,29 @@
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 
-export const btnPrimary =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-bold text-black transition-[transform,opacity] duration-150 ease-out active:scale-[.98] disabled:opacity-40";
-export const btnGhost =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:border-dim active:scale-[.98] disabled:opacity-40";
-export const btnPink =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-pink px-5 text-[15px] font-bold text-black transition-[transform,opacity] duration-150 ease-out active:scale-[.98] disabled:opacity-40";
+const btnBase = "inline-flex items-center justify-center gap-2 rounded-full font-bold transition-[transform,opacity,background-color] duration-150 ease-out active:scale-[.98] disabled:opacity-40";
+/** Pink pill: the everyday action. */
+export const btnPrimary = `${btnBase} min-h-12 bg-accent px-6 text-[15px] text-black`;
+/** White pill: the one main button of a screen (enter the room, continue). */
+export const btnWhite = `${btnBase} min-h-13 bg-white px-6 text-[16px] text-black`;
+/** Outline pill: the second choice. */
+export const btnGhost = `${btnBase} min-h-11 border border-white/45 px-5 text-[14px] !font-semibold text-foreground hover:border-white`;
+export const btnPink = `${btnBase} min-h-12 bg-pink px-6 text-[15px] text-black`;
 export const field =
-  "min-h-12 w-full rounded-xl border border-line bg-black px-4 text-[16px] text-foreground outline-none placeholder:text-dim focus:border-accent";
+  "min-h-12 w-full rounded-3xl border border-line bg-sheet px-4 text-[16px] text-foreground outline-none placeholder:text-dim focus:border-accent";
+/** Filter and choice chips: filled pink when picked, a light outline when not. */
+export const chipOn = "border-accent bg-accent text-black";
+export const chipOff = "border-white/35 text-foreground hover:border-white";
 
 export function Card({ children, className = "", tone }: { children: ReactNode; className?: string; tone?: "pink" | "lime" }) {
   const border = tone === "pink" ? "border-pink/50" : tone === "lime" ? "border-accent/50" : "border-line";
-  return <section className={`rounded-2xl border ${border} bg-panel p-4 ${className}`}>{children}</section>;
+  return <section className={`rounded-3xl border ${border} bg-panel p-4 ${className}`}>{children}</section>;
 }
 
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="font-display text-[13px] font-semibold uppercase tracking-[.08em] text-foreground">{children}</h2>
+      <h2 className="font-display text-[19px] font-extrabold leading-tight text-foreground">{children}</h2>
       {aside}
     </div>
   );
@@ -47,7 +52,7 @@ export function LockedLine({ children }: { children: ReactNode }) {
 }
 
 /** Small accent text button, 44px tall hit area. */
-export const linkBtn = "inline-flex min-h-11 items-center text-[13px] font-semibold text-accent hover:underline underline-offset-2";
+export const linkBtn = "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-accent after:content-['→'] hover:underline underline-offset-2";
 
 export function ErrorLine({ children, id }: { children: ReactNode; id?: string }) {
   return <p id={id} role="alert" className="text-[14px] leading-snug text-red-300">{children}</p>;

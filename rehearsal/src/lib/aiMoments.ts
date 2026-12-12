@@ -185,7 +185,7 @@ async function viaClaudeCode(prompt: string): Promise<Answer> {
   const args = ["-p", "--model", MODEL, "--output-format", "json", "--tools", "", "--setting-sources", "", "--no-session-persistence",
     "--system-prompt", RUBRIC, "--json-schema", JSON.stringify(SCHEMA)];
   const out: string = await new Promise((resolve, reject) => {
-    const child = spawn(fs.existsSync(bin) ? bin : "claude", args, { cwd: os.tmpdir(), env: { ...process.env, ANTHROPIC_API_KEY: "" } });
+    const child = spawn(fs.existsSync(/*turbopackIgnore: true*/ bin) ? bin : "claude", args, { cwd: os.tmpdir(), env: { ...process.env, ANTHROPIC_API_KEY: "" } });
     let stdout = "", stderr = "";
     const timer = setTimeout(() => { child.kill("SIGTERM"); reject(new AppError("AI_TIMEOUT", "Claude took too long; try again")); }, 6 * 60_000);
     child.stdout.on("data", (b: Buffer) => { stdout += b.toString(); });

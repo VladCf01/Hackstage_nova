@@ -144,7 +144,7 @@ function AddMaterial({ onAdded }: { onAdded: () => void }) {
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tip material">
         {KINDS.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)}
-            className={`flex flex-col items-start gap-1 rounded-2xl border p-3 text-left ${kind === k.id ? "border-accent bg-[#10150a]" : "border-line"}`}>
+            className={`flex flex-col items-start gap-1 rounded-2xl border p-3 text-left ${kind === k.id ? "border-accent bg-tint" : "border-line"}`}>
             <k.icon size={18} className={kind === k.id ? "text-accent" : "text-dim"} aria-hidden />
             <span className="text-[14px] font-semibold">{k.label}</span>
             <span className="text-[11px] leading-snug text-dim">{k.hint}</span>
@@ -165,7 +165,7 @@ function AddMaterial({ onAdded }: { onAdded: () => void }) {
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
           onClick={() => input.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-8 text-center ${drag ? "border-accent bg-[#10150a]" : "border-line"}`}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-8 text-center ${drag ? "border-accent bg-tint" : "border-line"}`}
           role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && input.current?.click()}
         >
           <Upload size={22} className="text-dim" aria-hidden />
@@ -297,7 +297,7 @@ function Moments({ kit, run, busy }: { kit: any; run: (l: string, fn: () => Prom
       )}
       <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
         {kit.moments.map((x: any) => (
-          <li key={x.id} className={`flex items-start gap-2 rounded-xl border px-3 py-2 ${x.id === sel ? "border-accent bg-[#10150a]" : "border-line"}`}>
+          <li key={x.id} className={`flex items-start gap-2 rounded-xl border px-3 py-2 ${x.id === sel ? "border-accent bg-tint" : "border-line"}`}>
             <button type="button" onClick={() => setSel(x.id)} className="min-w-0 flex-1 text-left">
               <span className="flex items-center gap-2">
                 {x.kind && <span className="rounded bg-raise px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-accent">{MOMENT_KIND[x.kind] ?? x.kind}</span>}

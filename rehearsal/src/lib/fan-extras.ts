@@ -1,6 +1,6 @@
 import type { Db } from "../db";
 import { AppError } from "./errors";
-import { nextParty, requireMember } from "./fans";
+import { fanByPhone, nextParty, normalizePhone, requireMember } from "./fans";
 import { getNum, getStr } from "./settings";
 
 /** Public facts for the fan app: how many fans are in, the earning rules, the party headcount. */
@@ -100,9 +100,7 @@ export async function markAlertsRead(db: Db, fanId: number) {
 
 /** Checks the stand-in login code and says whether the phone is already a fan. Logs nobody in. */
 export async function phoneCheck(db: Db, phone: string, code: string) {
-  const p = (phone ?? "").replace(/\s+/g, "");
-  if (!p) throw new AppError("BAD_REQUEST", "phone is required");
+  if (!normalizePhone(phone)) throw new AppError("BAD_REQUEST", "phone is required");
   if (String(code) !== (await getStr(db, "login_code"))) throw new AppError("INVALID_CODE", "Wrong code", 401);
-  const f = await db.one("select id from fans where phone=$1", [p]);
-  return { exists: !!f };
+  return { exists: !!(await fanByPhone(db, phone)) };
 }

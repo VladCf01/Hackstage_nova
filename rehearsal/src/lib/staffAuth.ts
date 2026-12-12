@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Db } from "@/db";
 import { AppError } from "./errors";
-import { STAFF_COOKIE, verifyStaff } from "./staffSession";
+import { STAFF_COOKIE, staffAuthEnabled, verifyStaff } from "./staffSession";
 
 /** Passwords: scrypt, stored as "scrypt$<salt hex>$<hash hex>". */
 export function hashPassword(pw: string): string {
@@ -20,6 +20,7 @@ function checkPassword(pw: string, stored: string): boolean {
 export interface StaffUser { id: number; username: string; name: string; role: string }
 
 export async function loginStaff(db: Db, username: string, password: string): Promise<StaffUser> {
+  if (!staffAuthEnabled()) throw new AppError("STAFF_AUTH_OFF", "Autentificarea Global nu e configurată (lipsește STAFF_SESSION_SECRET)", 503);
   const u = await db.one<StaffUser & { password_hash: string }>("select * from staff_users where lower(username)=lower($1)", [username.trim()]);
   if (!u || !checkPassword(password, u.password_hash)) throw new AppError("BAD_LOGIN", "Utilizator sau parolă greșită", 401);
   return { id: u.id, username: u.username, name: u.name, role: u.role };
@@ -27,6 +28,7 @@ export async function loginStaff(db: Db, username: string, password: string): Pr
 
 /** The signed-in staff user for a request (route handlers), or a 401. */
 export async function requireStaff(db: Db, req: Request): Promise<StaffUser> {
+  if (!staffAuthEnabled()) return { id: 0, username: "staff", name: "Staff", role: "label" }; // sign-in not configured
   const cookie = req.headers.get("cookie") ?? "";
   const token = cookie.split(/;\s*/).find((c) => c.startsWith(`${STAFF_COOKIE}=`))?.slice(STAFF_COOKIE.length + 1);
   const id = await verifyStaff(token ? decodeURIComponent(token) : null);
