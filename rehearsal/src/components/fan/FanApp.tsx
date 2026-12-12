@@ -1,4 +1,6 @@
 "use client";
+import { motion } from "motion/react";
+import { ease, spring } from "../motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, ChevronLeft, Clapperboard, Gift, Info, MessagesSquare, Ticket, Trophy, Zap } from "lucide-react";
@@ -97,7 +99,11 @@ function Inner({ slug }: { slug: string }) {
     [reload, toast],
   );
 
+  // direction of the last tab change (+1 right, -1 left), so the new tab slides in from where it sits in the bar
+  const [dir, setDir] = useState(0);
   const changeTab = (t: Tab) => {
+    const from = TABS.findIndex((x) => x.id === tab), to = TABS.findIndex((x) => x.id === t);
+    setDir(to === from ? 0 : to > from ? 1 : -1);
     setTab(t);
     window.scrollTo({ top: 0 });
   };
@@ -177,13 +183,19 @@ function Inner({ slug }: { slug: string }) {
           </div>
         </header>
 
-        <main className="flex-1 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+108px)]">
+        <motion.main
+          key={tab}
+          initial={{ opacity: 0, x: dir * 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.26, ease }}
+          className="flex-1 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+108px)]"
+        >
           {tab === "pass" && <PassTab data={d} slug={slug} act={act} onSeeAll={() => setAllPoints(true)} onHow={() => setHow(true)} />}
           {tab === "room" && <RoomTab data={d} slug={slug} act={act} goPass={() => changeTab("pass")} />}
           {tab === "studio" && <StudioTab data={d} act={act} onHow={() => setHow(true)} />}
           {tab === "rewards" && <RewardsTab data={d} act={act} goPass={() => changeTab("pass")} />}
           {tab === "drops" && <DropsTab data={d} act={act} goPass={() => changeTab("pass")} />}
-        </main>
+        </motion.main>
 
         <nav
           aria-label="Meniu"
@@ -193,19 +205,35 @@ function Inner({ slug }: { slug: string }) {
           {TABS.map(({ id, label, short, Icon }) => {
             const on = tab === id;
             return (
-              <button
+              <motion.button
                 key={id}
+                layout
+                transition={spring}
                 onClick={() => changeTab(id)}
                 aria-current={on ? "page" : undefined}
                 aria-label={label}
                 title={label}
-                className={`flex h-12 items-center justify-center gap-2 rounded-full transition-colors duration-150 ${
-                  on ? "shrink-0 bg-accent px-4 text-black max-[339px]:px-3.5" : "min-w-11 flex-1 text-foreground hover:text-accent"
+                whileTap={{ scale: 0.94 }}
+                className={`relative flex h-12 items-center justify-center gap-2 rounded-full transition-colors duration-200 ${
+                  on ? "shrink-0 px-4 text-black max-[339px]:px-3.5" : "min-w-11 flex-1 text-foreground hover:text-accent"
                 }`}
               >
-                <Icon size={23} aria-hidden strokeWidth={on ? 2.3 : 1.9} />
-                {on && <span className="whitespace-nowrap text-[13px] font-extrabold uppercase tracking-[.04em] max-[374px]:text-[12px] max-[339px]:hidden">{short ?? label}</span>}
-              </button>
+                {/* one pill that slides to the open tab */}
+                {on && <motion.span layoutId="nav-pill" transition={spring} className="absolute inset-0 rounded-full bg-accent" aria-hidden />}
+                <motion.span layout="position" className="relative z-10 flex items-center gap-2">
+                  <Icon size={23} aria-hidden strokeWidth={on ? 2.3 : 1.9} />
+                  {on && (
+                    <motion.span
+                      initial={{ opacity: 0, x: -4 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.2, ease, delay: 0.06 }}
+                      className="whitespace-nowrap text-[13px] font-extrabold uppercase tracking-[.04em] max-[374px]:text-[12px] max-[339px]:hidden"
+                    >
+                      {short ?? label}
+                    </motion.span>
+                  )}
+                </motion.span>
+              </motion.button>
             );
           })}
         </nav>

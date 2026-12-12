@@ -1,4 +1,6 @@
 "use client";
+import { AnimatePresence, motion } from "motion/react";
+import { ease, spring } from "../motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, Download, ExternalLink, RefreshCw, Volume2, VolumeX } from "lucide-react";
 import { api, ApiError } from "@/lib/client";
@@ -32,10 +34,6 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const MOMENT_KIND: Record<string, string> = {
   chorus: "Refren", intro: "Intro", loop: "Loop", verse: "Strofă", hype: "Atmosferă", exclusive: "Exclusiv", outro: "Final",
   quote: "Citat", story: "Poveste", reaction: "Funny",
-};
-const KIND_TONE: Record<string, string> = {
-  chorus: "bg-accent text-black", hype: "bg-pink text-black", exclusive: "bg-pink text-black", intro: "bg-raise text-accent",
-  loop: "bg-raise text-accent", quote: "bg-accent text-black", story: "bg-raise text-pink", reaction: "bg-pink text-black",
 };
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -77,6 +75,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   const dur = kit.duration_s ?? 60;
   const first = kit.moments[0];
   const [step, setStep] = useState(0);
+  const [stepDir, setStepDir] = useState(0); // +1 forward, -1 back: the next step slides in from that side
   const [range, setRange] = useState<[number, number]>(first ? [first.start_s, first.end_s] : [0, Math.min(dur, 15)]);
   const [muted, setMuted] = useState(true);
   const [posX, setPosX] = useState(50);
@@ -166,6 +165,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
     }
   }, [kit.id, toast]);
   const goNext = () => {
+    setStepDir(1);
     if (step === 1) primeExport(kit.video_url); // inside the click: Safari needs a gesture to play the export's audio
     if (step === 1 && !codeInfo && !codeBusy) void getCode(); // the code is issued once, when the fan moves on to the download
     setStep(step + 1);
@@ -182,12 +182,18 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
       <div className="flex min-h-full flex-col gap-4">
         <div>
           <div className="flex gap-1.5" aria-hidden>
-            {STEPS.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-accent" : "bg-raise"}`} />)}
+            {STEPS.map((_, i) => (
+              <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-raise">
+                <motion.span className="block h-full origin-left rounded-full bg-accent" initial={false} animate={{ scaleX: i <= step ? 1 : 0 }} transition={{ duration: 0.35, ease }} />
+              </span>
+            ))}
           </div>
           <p className="mt-2 text-[12px] font-semibold uppercase tracking-[.1em] text-dim">Pasul {step + 1} din 4</p>
-          <h3 className="font-display text-[22px] font-extrabold leading-tight">{STEPS[step]}</h3>
+          <motion.h3 key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease }}
+            className="font-display text-[22px] font-extrabold leading-tight">{STEPS[step]}</motion.h3>
         </div>
 
+        <motion.div key={step} initial={{ opacity: 0, x: stepDir * 22 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease }} className="flex flex-col gap-4">
         {step === 0 && <PickStep kit={kit} dur={dur} range={range} setRange={setRange} muted={muted} setMuted={setMuted} />}
         {step === 1 && (
           <MakeStep
@@ -211,10 +217,11 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
             captionStyle={captionStyle} onDone={onClose}
           />
         )}
+        </motion.div>
 
         <div className="sticky bottom-0 -mx-5 mt-auto flex gap-3 border-t border-line bg-sheet px-5 pb-1 pt-3">
           {step > 0 && (
-            <button type="button" onClick={() => setStep(step - 1)} className={btnGhost} aria-label="Înapoi">
+            <button type="button" onClick={() => { setStepDir(-1); setStep(step - 1); }} className={btnGhost} aria-label="Înapoi">
               <ArrowLeft size={18} aria-hidden /> Înapoi
             </button>
           )}
@@ -377,14 +384,26 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setRange([m.start_s, m.end_s])}
-                className={`flex min-h-12 flex-col gap-1 rounded-3xl border px-3.5 py-2.5 text-left ${on ? "border-accent bg-tint" : "border-line"}`}
+                className={`flex min-h-12 flex-col rounded-3xl border px-4 py-3 text-left transition-colors duration-200 active:scale-[.99] ${on ? "border-accent bg-tint" : "border-line hover:border-white/40"}`}
               >
-                <span className="flex items-center gap-2">
-                  {m.kind && <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${KIND_TONE[m.kind] ?? "bg-raise text-foreground"}`}>{MOMENT_KIND[m.kind] ?? m.kind}</span>}
-                  <span className={`min-w-0 flex-1 truncate text-[14px] font-semibold ${on ? "text-accent" : ""}`}>{m.label}</span>
+                <span className="flex items-center gap-2.5">
+                  {m.kind && <span className={`shrink-0 text-[11px] font-bold uppercase tracking-[.08em] ${on ? "text-accent" : "text-dim"}`}>{MOMENT_KIND[m.kind] ?? m.kind}</span>}
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{m.label}</span>
                   <span className="shrink-0 text-[12px] tabular-nums text-dim">{mmss(m.start_s)} · {Math.round(m.end_s - m.start_s)}s</span>
                 </span>
-                {on && m.why && <span className="text-[12px] leading-snug text-dim">{m.why}</span>}
+                <AnimatePresence initial={false}>
+                  {on && m.why && (
+                    <motion.span
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.24, ease }}
+                      className="block overflow-hidden text-[12px] leading-snug text-dim"
+                    >
+                      <span className="block pt-1.5">{m.why}</span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             );
           })}
@@ -527,15 +546,26 @@ function DownloadStep({ kit, exp, start, codeInfo, codeBusy, getCode, caption, n
           </>
         )}
         {exp.phase === "done" && exp.url && (
-          <a
-            href={exp.url}
-            download={name}
-            data-size={exp.result?.blob.size}
-            data-mime={exp.result?.mime}
-            className={`${btnPrimary} w-full`}
-          >
-            <Download size={18} aria-hidden /> Descarcă clipul
-          </a>
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring} className="flex flex-col gap-3">
+            <p className="flex items-center gap-2 text-[14px] font-semibold">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden className="text-accent">
+                <motion.circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2"
+                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, ease }} />
+                <motion.path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, ease, delay: 0.35 }} />
+              </svg>
+              Clipul e gata
+            </p>
+            <a
+              href={exp.url}
+              download={name}
+              data-size={exp.result?.blob.size}
+              data-mime={exp.result?.mime}
+              className={`${btnPrimary} w-full`}
+            >
+              <Download size={18} aria-hidden /> Descarcă clipul
+            </a>
+          </motion.div>
         )}
         {exp.phase === "error" && (
           <>

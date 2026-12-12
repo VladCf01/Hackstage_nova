@@ -1,4 +1,6 @@
 "use client";
+import { motion } from "motion/react";
+import { spring } from "@/components/motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,14 +22,15 @@ export function GlobalNav() {
       <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-5 py-3">
         <Link href="/global" className="flex items-baseline gap-2">
           <span className="font-display text-[15px] font-extrabold tracking-tight">GLOBAL</span>
-          <span className="hidden text-[11px] font-semibold uppercase tracking-[.14em] text-dim md:inline">Superurzi Studio</span>
+          <span className="hidden text-[11px] font-semibold uppercase tracking-[.14em] text-dim md:inline">Nova Studio</span>
         </Link>
         <div className="flex flex-1 gap-1 overflow-x-auto text-[13px] font-semibold [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {LINKS.map(([href, label]) => {
             const on = path === href || (href !== "/global" && path.startsWith(href));
             return (
-              <Link key={href} href={href} className={`whitespace-nowrap rounded-full px-3 py-1.5 ${on ? "bg-accent text-black" : "text-dim hover:text-foreground"}`}>
-                {label}
+              <Link key={href} href={href} className={`relative whitespace-nowrap rounded-full px-3 py-1.5 transition-colors duration-200 ${on ? "text-black" : "text-dim hover:text-foreground"}`}>
+                {on && <motion.span layoutId="global-pill" transition={spring} className="absolute inset-0 rounded-full bg-accent" aria-hidden />}
+                <span className="relative">{label}</span>
               </Link>
             );
           })}

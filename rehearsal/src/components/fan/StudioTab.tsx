@@ -1,4 +1,5 @@
 "use client";
+import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { Check, Info, X } from "lucide-react";
 import { Progress } from "./Progress";
@@ -73,7 +74,7 @@ export function StudioTab({ data, act, onHow }: { data: MemberData; act: Act; on
         </section>
       )}
 
-      {kit && <Cutter key={kit.id} kit={kit} data={data} act={act} onClose={() => setKit(null)} />}
+      <AnimatePresence>{kit && <Cutter key={kit.id} kit={kit} data={data} act={act} onClose={() => setKit(null)} />}</AnimatePresence>
     </div>
   );
 }

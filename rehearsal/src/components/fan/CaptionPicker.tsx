@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
 import { Ban } from "lucide-react";
+import { motion } from "motion/react";
+import { spring } from "../motion";
 import { CAPTION_STYLES, CH, CW, drawCaptions, needsWords, type CapWord, type CaptionStyleId } from "./captions";
 
 /** Live styled captions over the preview video: a canvas the size of the frame, redrawn every animation frame. */
@@ -94,16 +96,17 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed, all
         <p className="text-[15px] font-semibold">Subtitrări</p>
         <p className="text-[12px] text-dim">{value ? CAPTION_STYLES.find((s) => s.id === value)?.hint : "alege un stil"}</p>
       </div>
-      <div className="-mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label="Stil subtitrări">
+      <div className="-mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Stil subtitrări">
         <button
           type="button"
           role="radio"
           aria-checked={value === null}
           onClick={() => onChange(null)}
-          className={`flex w-[76px] shrink-0 snap-start flex-col items-center gap-1.5 text-[12px] font-semibold ${value === null ? "text-accent" : "text-dim"}`}
+          className={`flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 p-[3px] text-[12px] font-semibold transition-colors duration-200 active:scale-[.97] ${value === null ? "text-accent" : "text-dim"}`}
         >
-          <span className={`flex aspect-[9/16] w-full items-center justify-center rounded-xl border-2 bg-raise ${value === null ? "border-accent" : "border-transparent"}`}>
+          <span className="relative flex aspect-[9/16] w-full items-center justify-center rounded-2xl bg-raise">
             <Ban size={20} aria-hidden />
+            {value === null && <motion.span layoutId="caption-ring" transition={spring} className="pointer-events-none absolute -inset-[3px] rounded-[19px] border-2 border-accent" aria-hidden />}
           </span>
           Fără
         </button>
@@ -114,15 +117,18 @@ export function CaptionPicker({ value, onChange, words, poster, hook, timed, all
             role="radio"
             aria-checked={value === st.id}
             onClick={() => onChange(st.id)}
-            className={`flex w-[76px] shrink-0 snap-start flex-col items-center gap-1.5 text-[12px] font-semibold leading-tight ${value === st.id ? "text-accent" : "text-foreground"}`}
+            className={`flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 p-[3px] text-[12px] font-semibold leading-tight transition-colors duration-200 active:scale-[.97] ${value === st.id ? "text-accent" : "text-foreground"}`}
           >
-            <canvas
-              ref={(el) => { refs.current[i] = el; }}
-              width={152}
-              height={270}
-              aria-hidden
-              className={`aspect-[9/16] w-full rounded-xl border-2 ${value === st.id ? "border-accent" : "border-transparent"}`}
-            />
+            <span className="relative block w-full">
+              <canvas
+                ref={(el) => { refs.current[i] = el; }}
+                width={152}
+                height={270}
+                aria-hidden
+                className="block aspect-[9/16] w-full rounded-2xl"
+              />
+              {value === st.id && <motion.span layoutId="caption-ring" transition={spring} className="pointer-events-none absolute -inset-[3px] rounded-[19px] border-2 border-accent" aria-hidden />}
+            </span>
             <span className="text-center">{st.name}</span>
           </button>
         ))}

@@ -39,7 +39,10 @@ function Bar({ value, max }: { value: number; max: number }) {
 
 async function loadAll() {
   const t0 = Date.now();
-  const [queue, clips, drops, dash, pending, party, polls, qa, material] = await Promise.all([
+  // Every request gets a handler: when one fails (or the page is left mid-poll) Promise.all rejects once, and the
+  // others would otherwise end as unhandled rejections in the console.
+  const settled = <T,>(ps: Promise<T>[]) => { ps.forEach((p) => p.catch(() => {})); return Promise.all(ps); };
+  const [queue, clips, drops, dash, pending, party, polls, qa, material] = await settled([
     api("/api/staff/queue"),
     api("/api/staff/clips"),
     api(`/api/staff/drops?artist=${ARTIST}`),

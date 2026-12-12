@@ -1,5 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { AnimatePresence, motion } from "motion/react";
+import { ease, spring } from "@/components/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Film, Link2, Loader2, Mic, Music, RefreshCw, Sparkles, Trash2, Upload, AlertTriangle } from "lucide-react";
 import { api } from "@/lib/client";
@@ -67,7 +69,15 @@ export default function LabelPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-[13px] font-semibold uppercase tracking-[.1em] text-dim">În lucru și de verificat</h2>
-        {data?.jobs.length ? data.jobs.map((j) => <JobCard key={j.id} job={j} kit={kitsById.get(j.kit_id)} reload={load} />)
+        {data?.jobs.length ? (
+          <AnimatePresence initial={false}>
+            {data.jobs.map((j) => (
+              <motion.div key={j.id} layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}>
+                <JobCard job={j} kit={kitsById.get(j.kit_id)} reload={load} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        )
           : <p className="text-[14px] text-dim">Niciun material adăugat încă.</p>}
       </section>
 
@@ -144,7 +154,7 @@ function AddMaterial({ onAdded }: { onAdded: () => void }) {
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tip material">
         {KINDS.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)}
-            className={`flex flex-col items-start gap-1 rounded-2xl border p-3 text-left ${kind === k.id ? "border-accent bg-tint" : "border-line"}`}>
+            className={`flex flex-col items-start gap-1 rounded-3xl border p-3 text-left transition-colors duration-200 active:scale-[.98] ${kind === k.id ? "border-accent bg-tint" : "border-line hover:border-white/40"}`}>
             <k.icon size={18} className={kind === k.id ? "text-accent" : "text-dim"} aria-hidden />
             <span className="text-[14px] font-semibold">{k.label}</span>
             <span className="text-[11px] leading-snug text-dim">{k.hint}</span>
@@ -165,7 +175,7 @@ function AddMaterial({ onAdded }: { onAdded: () => void }) {
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
           onClick={() => input.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-8 text-center ${drag ? "border-accent bg-tint" : "border-line"}`}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed px-4 py-8 text-center transition-[border-color,background-color,transform] duration-200 ${drag ? "scale-[1.01] border-accent bg-tint" : "border-line hover:border-white/40"}`}
           role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && input.current?.click()}
         >
           <Upload size={22} className="text-dim" aria-hidden />
@@ -182,7 +192,7 @@ function AddMaterial({ onAdded }: { onAdded: () => void }) {
       {upPct !== null && (
         <div className="flex flex-col gap-1">
           <p className="text-[12px] tabular-nums text-dim">Se urcă video-ul · {Math.round(upPct * 100)}%</p>
-          <div className="h-1.5 overflow-hidden rounded-full bg-raise"><div className="h-full bg-accent transition-all" style={{ width: `${upPct * 100}%` }} /></div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-raise"><motion.div className="h-full origin-left bg-accent" animate={{ scaleX: upPct }} transition={{ duration: 0.3, ease }} /></div>
         </div>
       )}
       {error && <p className="text-[13px] text-red-300">{error}</p>}
@@ -223,7 +233,7 @@ function JobCard({ job, kit, reload }: { job: any; kit: any; reload: () => void 
             {KINDS.find((x) => x.id === job.kind)?.label ?? job.kind}
             {job.duration_s ? ` · ${mmss(job.duration_s)}` : ""} · {job.source_type === "url" ? "link" : "fișier"}
           </p>
-          <p className={`mt-1 text-[12px] font-semibold ${failed ? "text-red-300" : live ? "text-accent" : review ? "text-pink" : "text-foreground"}`}>
+          <p className={`mt-1 text-[12px] font-semibold ${failed ? "text-red-300" : live || review ? "text-accent" : "text-foreground"}`}>
             {failed ? <span className="flex items-center gap-1"><AlertTriangle size={13} /> Eroare: {job.error}</span>
               : live ? "Publicat în Clip Studio"
               : review ? `De verificat · ${job.message ?? ""}`
@@ -241,7 +251,8 @@ function JobCard({ job, kit, reload }: { job: any; kit: any; reload: () => void 
             return (
               <li key={id} title={label} className="flex flex-col gap-1">
                 <span className="h-1.5 overflow-hidden rounded-full bg-raise">
-                  <span className="block h-full bg-accent transition-all" style={{ width: st === "done" ? "100%" : st === "now" ? `${Math.max(6, (job.pct ?? 0) * 100)}%` : "0%" }} />
+                  <motion.span className="block h-full origin-left bg-accent" initial={false}
+                    animate={{ scaleX: st === "done" ? 1 : st === "now" ? Math.max(0.06, job.pct ?? 0) : 0 }} transition={{ duration: 0.5, ease }} />
                 </span>
                 <span className={`truncate text-[10px] ${st === "now" ? "font-semibold text-foreground" : "text-dim"}`}>{label}</span>
               </li>
@@ -297,10 +308,10 @@ function Moments({ kit, run, busy }: { kit: any; run: (l: string, fn: () => Prom
       )}
       <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
         {kit.moments.map((x: any) => (
-          <li key={x.id} className={`flex items-start gap-2 rounded-xl border px-3 py-2 ${x.id === sel ? "border-accent bg-tint" : "border-line"}`}>
+          <li key={x.id} className={`flex items-start gap-2 rounded-2xl border px-3 py-2 transition-colors duration-200 ${x.id === sel ? "border-accent bg-tint" : "border-line hover:border-white/40"}`}>
             <button type="button" onClick={() => setSel(x.id)} className="min-w-0 flex-1 text-left">
               <span className="flex items-center gap-2">
-                {x.kind && <span className="rounded bg-raise px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-accent">{MOMENT_KIND[x.kind] ?? x.kind}</span>}
+                {x.kind && <span className={`text-[10px] font-bold uppercase tracking-[.08em] ${x.id === sel ? "text-accent" : "text-dim"}`}>{MOMENT_KIND[x.kind] ?? x.kind}</span>}
                 <span className="truncate text-[13px] font-semibold">{x.label}</span>
               </span>
               <span className="block text-[11px] tabular-nums text-dim">{mmss(Number(x.start_s))} · {Math.round(Number(x.end_s) - Number(x.start_s))}s{x.score != null ? ` · scor ${Number(x.score).toFixed(2)}` : ""}</span>
