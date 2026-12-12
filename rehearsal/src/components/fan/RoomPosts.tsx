@@ -120,7 +120,7 @@ function VideoTile({ m }: { m: Msg }) {
   const playing = file ? filePlaying : sim.playing;
   const progress = dur > 0 ? sim.elapsed / dur : 0;
   return (
-    <div className="relative aspect-[4/5] w-full min-w-0 max-w-full overflow-hidden rounded-3xl bg-panel">
+    <div className="relative block h-0 w-full max-w-full overflow-hidden rounded-3xl bg-panel pb-[125%]">
       {file && filePlaying ? (
         <video src={m.mediaUrl!} autoPlay playsInline controls className="absolute inset-0 size-full object-cover" onError={() => { setFailed(true); setFilePlaying(false); }} onEnded={() => setFilePlaying(false)} />
       ) : (
@@ -154,14 +154,14 @@ function PhotoTile({ m }: { m: Msg }) {
   const [failed, setFailed] = useState(false);
   const showImg = !!m.mediaUrl && !failed;
   return (
-    // The photo is absolutely positioned so its natural size can never widen the box (some Safari versions size an
-    // aspect-ratio flex box from its image otherwise, and the photo spills out of the app column).
-    <div className="relative flex aspect-[4/5] w-full min-w-0 max-w-full items-center justify-center overflow-hidden rounded-3xl bg-panel">
+    // 4:5 box kept by padding (no aspect-ratio, no flex) with the photo absolutely inside: nothing about the image's
+    // natural size can widen the box. Safari spilled the photo across the screen with the aspect-ratio flex version.
+    <div className="relative block h-0 w-full max-w-full overflow-hidden rounded-3xl bg-panel pb-[125%]">
       {showImg ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={m.mediaUrl!} alt={m.body ?? ""} className="absolute inset-0 size-full object-cover" onError={() => setFailed(true)} />
+        <img src={m.mediaUrl!} alt={m.body ?? ""} className="absolute inset-0 block h-full w-full max-w-none object-cover" onError={() => setFailed(true)} />
       ) : (
-        <ImageIcon size={40} aria-hidden className="text-dim" />
+        <span className="absolute inset-0 flex items-center justify-center"><ImageIcon size={40} aria-hidden className="text-dim" /></span>
       )}
     </div>
   );
@@ -184,7 +184,7 @@ function Avatar({ slug, name }: { slug: string; name: string }) {
 
 export function ArtistPost({ m, name, slug, hasTier, goPass }: { m: Msg; name: string; slug: string; hasTier: boolean; goPass: () => void }) {
   return (
-    <article className="flex flex-col gap-3 py-5 first:pt-1">
+    <article className="flex w-full min-w-0 max-w-full flex-col gap-3 overflow-hidden py-5 first:pt-1">
       <header className="flex items-center gap-2.5">
         <Avatar slug={slug} name={name} />
         <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
