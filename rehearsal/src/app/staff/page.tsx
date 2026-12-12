@@ -443,7 +443,7 @@ function AiMomentsButton({ kitId, act }: { kitId: number; act: <T>(fn: () => Pro
           setBusy(true);
           const r = await act(() => api<{ moments: number; costUsd: number; model: string; via: string }>(`/api/staff/kits/${kitId}/ai-moments`, "POST", {}));
           setBusy(false);
-          if (r) setLast(`${r.moments} momente · ${r.model} · ${r.via === "claude-code" ? "abonamentul Claude" : `$${r.costUsd}`}`);
+          if (r) setLast(`${r.moments} momente`);
         }}
       >
         {busy ? "Caut momentele…" : "Marchează momentele"}
