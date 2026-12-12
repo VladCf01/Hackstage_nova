@@ -120,9 +120,9 @@ function VideoTile({ m }: { m: Msg }) {
   const playing = file ? filePlaying : sim.playing;
   const progress = dur > 0 ? sim.elapsed / dur : 0;
   return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-panel">
+    <div className="relative aspect-[4/5] w-full min-w-0 max-w-full overflow-hidden rounded-3xl bg-panel">
       {file && filePlaying ? (
-        <video src={m.mediaUrl!} autoPlay playsInline controls className="size-full object-cover" onError={() => { setFailed(true); setFilePlaying(false); }} onEnded={() => setFilePlaying(false)} />
+        <video src={m.mediaUrl!} autoPlay playsInline controls className="absolute inset-0 size-full object-cover" onError={() => { setFailed(true); setFilePlaying(false); }} onEnded={() => setFilePlaying(false)} />
       ) : (
         <>
           {/* With a file, its first frame shows behind the play button. */}
@@ -154,10 +154,12 @@ function PhotoTile({ m }: { m: Msg }) {
   const [failed, setFailed] = useState(false);
   const showImg = !!m.mediaUrl && !failed;
   return (
-    <div className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-3xl bg-panel">
+    // The photo is absolutely positioned so its natural size can never widen the box (some Safari versions size an
+    // aspect-ratio flex box from its image otherwise, and the photo spills out of the app column).
+    <div className="relative flex aspect-[4/5] w-full min-w-0 max-w-full items-center justify-center overflow-hidden rounded-3xl bg-panel">
       {showImg ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={m.mediaUrl!} alt={m.body ?? ""} className="size-full object-cover" onError={() => setFailed(true)} />
+        <img src={m.mediaUrl!} alt={m.body ?? ""} className="absolute inset-0 size-full object-cover" onError={() => setFailed(true)} />
       ) : (
         <ImageIcon size={40} aria-hidden className="text-dim" />
       )}
