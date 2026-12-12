@@ -62,7 +62,7 @@ python3 pipeline/to_app_sql.py media/clips-<slug>/manifest.json --artist-slug an
 psql "$DATABASE_URL" -f import.sql
 ```
 
-**Alegerea automată a momentelor** (`pick_moments.py`): trimite transcrierea numerotată la Claude (`claude-sonnet-5-5` implicit, `--model` pentru altul) cu rubrica din playbook (refren/hype la muzică, replici citabile de 20–45 s la podcast). Primește înapoi JSON structurat: segmentele de început/sfârșit, primele/ultimele cuvinte (ca să taie la început de propoziție, nu de segment Whisper), etichetă, motiv, scor și corecturi de cuvinte. Scriptul aliniază pe timpii cuvintelor, păstrează 7–60 s (taie la sfârșit de propoziție dacă depășește) și scrie `moments-<slug>.json`. Pe podcastul de 1 h: ~35 s, ~51k tokeni input + ~4k output, **~$0.14**. Exemplu real de output: `samples/antonia-dabravo/moments-auto-claude.json`. Rezultatul e o propunere: echipa artistului aprobă sau scoate momente în aplicație.
+**Alegerea automată a momentelor** (`pick_moments.py`): trimite transcrierea numerotată la Claude (`claude-sonnet-5-5` implicit, `--model` pentru altul) cu rubrica din playbook (refren/hype la muzică, replici citabile de 20–45 s la podcast). Primește înapoi JSON structurat: segmentele de început/sfârșit, primele/ultimele cuvinte (ca să taie cât mai aproape de început/sfârșit de propoziție; nu iese mereu perfect, verifică marginile), etichetă, motiv, scor și corecturi de cuvinte. Scriptul aliniază pe timpii cuvintelor, păstrează 7–60 s (taie la sfârșit de propoziție dacă depășește) și scrie `moments-<slug>.json`. Pe podcastul de 1 h: ~35 s, ~51k tokeni input + ~4k output, **~$0.14**. Exemplu real de output: `samples/antonia-dabravo/moments-auto-claude.json`. Rezultatul e o propunere: echipa artistului aprobă sau scoate momente în aplicație. Atenție: rubrica nu are încă reguli de brand safety, deci poate propune și subiecte sensibile (în exemplu: povești despre fani agresivi sau mesaje cu tentă sexuală). Filtrarea o face omul, la aprobare.
 
 **Importul** (`to_app_sql.py`): creează un `kit` (status `pending`, ca echipa să-l aprobe) cu momentele în `kit_moments`, sortate după scor, totul într-o tranzacție. `kind`: `podcast` → `bts`, `music_video` → `song` (sau `--kind`). `lyric` = începutul subtitrării, corectat, pe un rând. `why`/`score` nu au coloane, așa că apar ca comentarii în SQL. Testat pe schema reală din `rehearsal/src/db/schema.sql`; exemplu: `samples/antonia-dabravo/import-example.sql`.
 
@@ -179,7 +179,7 @@ Sursă: *DA BRAVO! Podcast #82 cu Antonia* (`g_TOuKsXbRs`, 1 h, 1080p). Video-ul
 | `02-bad-cop.mp4` (31 s, 5.8 MB), `07-buna-seara-timisoara.mp4` (34 s, 7.8 MB) | **doar 2 din cele 8** clipuri randate, ca să nu umflăm repo-ul |
 | `moments-antonia-dabravo.json` | intrarea pasului 4 (momentele alese) |
 | `g_TOuKsXbRs.words.json` | transcrierea completă cu timpi pe cuvânt (Whisper brut) |
-| `moments-auto-claude.json` | aceleași 8 momente alese **automat** de `pick_moments.py` (pentru comparație cu cele alese manual) |
+| `moments-auto-claude.json` | 8 momente alese **automat** de `pick_moments.py` pe același podcast, pentru comparație cu cele alese manual. Se suprapun parțial (5 din 8 la primul test) și diferă puțin de la o rulare la alta: e o propunere pe care echipa o filtrează, nu o listă finală. |
 | `import-example.sql` | SQL-ul generat de `to_app_sql.py` pentru acest podcast |
 | `snap_moments_dabravo.py` | cum s-a generat fișierul de momente: aliniere pe timpii cuvintelor + corecturile Whisper. Momentele sunt scrise de mână în el, deci e un exemplu, nu un tool general. |
 
