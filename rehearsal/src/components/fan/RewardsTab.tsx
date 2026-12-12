@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Check, Crown, Lock, PackageCheck, Ticket } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Crown, Lock, PackageCheck, Ticket } from "lucide-react";
 import { api } from "@/lib/client";
 import { Sheet } from "./Sheet";
 import { Progress } from "./Progress";
@@ -26,6 +26,70 @@ const AFTER: Partial<Record<RewardKind, string>> = {
 const STATUS: Record<string, string> = { issued: "Cod emis, așteaptă livrarea" };
 
 type Filter = "all" | "can" | Reward["shelf"];
+
+/**
+ * Filter chips in one row that scrolls sideways. A visible thin scrollbar and arrow buttons
+ * show there is more to the left/right, and tapping a chip that is half off-screen scrolls it fully into view.
+ */
+function ChipRow({ chips, filter, onPick }: { chips: { id: Filter; label: string; n: number }[]; filter: Filter; onPick: (f: Filter) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure, chips.length]);
+
+  const step = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: "smooth" });
+  const pick = (id: Filter, btn: HTMLButtonElement) => {
+    onPick(id);
+    btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  };
+
+  const arrow = "absolute top-0 z-10 flex h-10 w-11 items-center text-foreground";
+  return (
+    <div className="relative -mx-5">
+      <div
+        ref={ref}
+        onScroll={measure}
+        role="group"
+        aria-label="Filtrează recompensele"
+        className="flex gap-2 overflow-x-auto scroll-px-5 px-5 pb-2.5 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]"
+      >
+        {chips.map((c) => (
+          <button
+            key={c.id}
+            onClick={(e) => pick(c.id, e.currentTarget)}
+            aria-pressed={filter === c.id}
+            className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? "border-accent bg-accent text-black" : "border-line text-dim hover:text-foreground"}`}
+          >
+            {c.label} <span className={filter === c.id ? "text-black/60" : "text-dim"}>{c.n}</span>
+          </button>
+        ))}
+      </div>
+      {edges.left && (
+        <button onClick={() => step(-1)} aria-label="Filtrele din stânga" className={`${arrow} left-0 justify-start bg-gradient-to-r from-background via-background/90 to-transparent pl-1.5`}>
+          <ChevronLeft size={20} aria-hidden />
+        </button>
+      )}
+      {edges.right && (
+        <button onClick={() => step(1)} aria-label="Filtrele din dreapta" className={`${arrow} right-0 justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1.5`}>
+          <ChevronRight size={20} aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; goPass: () => void }) {
   const { me, rewards, redemptions } = data;
@@ -87,19 +151,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
             </button>
           )}
         </div>
-        {/* Filter chips: one row that scrolls sideways on narrow phones. */}
-        <div role="group" aria-label="Filtrează recompensele" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-          {chips.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setFilter(c.id)}
-              aria-pressed={filter === c.id}
-              className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150 ${filter === c.id ? "border-accent bg-accent text-black" : "border-line text-dim hover:text-foreground"}`}
-            >
-              {c.label} <span className={filter === c.id ? "text-black/60" : "text-dim"}>{c.n}</span>
-            </button>
-          ))}
-        </div>
+        <ChipRow chips={chips} filter={filter} onPick={setFilter} />
       </div>
 
       {filter === "can" && affordable === 0 && (
