@@ -6,6 +6,7 @@ import { api } from "@/lib/client";
 import { btnWhite, ErrorLine } from "./ui";
 import { errText, num } from "./ro";
 import { AccountSteps } from "./AccountSteps";
+import { NovaLogo } from "./NovaLogo";
 import type { FanData } from "./types";
 
 export interface JoinResult { joined: boolean }
@@ -40,7 +41,7 @@ export function Entry({ slug, data, onDone }: { slug: string; data: FanData; onD
         <>
           <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
             <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 items-center gap-1 pl-1 pr-2 hover:text-foreground">
-              <ChevronLeft size={16} aria-hidden /> Nova
+              <ChevronLeft size={16} aria-hidden /> <span className="normal-case tracking-normal"><NovaLogo size={16} /></span>
             </Link>
           </div>
 

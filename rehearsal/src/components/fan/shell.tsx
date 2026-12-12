@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight } from "next/font/google";
 
-const head = Inter_Tight({ subsets: ["latin", "latin-ext"], variable: "--font-head", display: "swap" });
+const head = Inter_Tight({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], variable: "--font-head", display: "swap" });
 const body = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-body", display: "swap" });
 
 export const fanMetadata: Metadata = {
