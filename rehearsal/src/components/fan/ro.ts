@@ -12,12 +12,15 @@ export const signed = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + num(Ma
 const dateFmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const dayFmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long" });
 const dayYearFmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", year: "numeric" });
+const shortDayFmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short" });
 const monthYearFmt = new Intl.DateTimeFormat("ro-RO", { month: "long", year: "numeric" });
 export const monthYear = (d: string | Date) => monthYearFmt.format(new Date(d));
 /** "2026-09-19" (a calendar date, no time zone) -> "19 sept. 2026" */
 export const calendarDay = (iso: string) => dayYearFmt.format(new Date(`${iso}T12:00:00`));
 /** 1 lună, 3 luni, 25 de luni */
 export const monthsText = (n: number) => (n === 1 ? "1 lună" : `${n} ${n >= 20 && n % 100 >= 20 || n % 100 === 0 ? "de " : ""}luni`);
+/** "2027-03-14" (a calendar date) -> "14 mar." */
+export const shortDay = (iso: string) => shortDayFmt.format(new Date(`${iso.slice(0, 10)}T12:00:00`));
 export const dateTime = (d: string | Date) => dateFmt.format(new Date(d));
 export const dayOnly = (d: string | Date) => dayFmt.format(new Date(d));
 export const dayYear = (d: string | Date) => dayYearFmt.format(new Date(d));
@@ -47,6 +50,7 @@ const ERRORS: Record<string, string> = {
   DUPLICATE_POST: "Linkul ăsta a fost deja trimis.",
   TIER_ONLY: "Asta e doar pentru membri.",
   OUT_OF_STOCK: "Recompensa s-a epuizat.",
+  LIMIT_REACHED: "Ai luat-o deja.",
   NOT_ENOUGH_POINTS: "Nu ai destule puncte pentru asta.",
   POLL_CLOSED: "Sondajul s-a închis.",
   QA_NOT_LIVE: "Q&A-ul nu mai e live.",

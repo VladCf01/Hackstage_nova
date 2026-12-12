@@ -16,7 +16,10 @@ import {
 } from "../src/lib/fans";
 import { buildMe } from "../src/lib/me";
 import { balance, fastForward, pendingPoints } from "../src/lib/points";
-import { redeem } from "../src/lib/rewards";
+import { addConcertTickets, redeem, updateRewardStaff } from "../src/lib/rewards";
+import { buildDashboard, rewardEconomy } from "../src/lib/dashboard";
+import { createDb } from "../src/db";
+import { seedCore } from "../src/db/seed";
 import { hasActiveTier, payTier } from "../src/lib/tiers";
 import { applyViewReading } from "../src/lib/views";
 
@@ -185,21 +188,22 @@ export async function runLoop(db: Db) {
   assert.equal(await balance(db, fan.id, antonia.id), 10100);
   say(`balance = ${await balance(db, fan.id, antonia.id)}`);
 
-  step("Redeem 'Intrare înaintea publicului' (4,000): code, balance 6,100, stock 49; an unaffordable reward fails and changes nothing");
-  const early = await q<{ id: number; stock_left: number }>(db, "select * from rewards where title='Intrare înaintea publicului'");
+  step("Redeem 'Poster semnat' (5,000): code, balance 5,100, stock 49; an unaffordable reward fails and changes nothing");
+  const early = await q<{ id: number; stock_left: number; cost_points: number }>(db, "select * from rewards where title='Poster semnat'");
   assert.equal(early.stock_left, 50);
+  assert.equal(early.cost_points, 5000);
   const r1 = await redeem(db, fan.id, early.id);
   assert.ok((r1.redemption as unknown as { code: string }).code.length > 0);
-  assert.equal(await balance(db, fan.id, antonia.id), 6100);
+  assert.equal(await balance(db, fan.id, antonia.id), 5100);
   assert.equal((await q<{ stock_left: number }>(db, "select stock_left from rewards where id=$1", [early.id])).stock_left, 49);
-  say(`code ${(r1.redemption as unknown as { code: string }).code}, balance 6100, stock 49`);
-  const fest = await q<{ id: number; stock_left: number }>(db, "select * from rewards where title='Upgrade la festival'");
+  say(`code ${(r1.redemption as unknown as { code: string }).code}, balance 5100, stock 49`);
+  const fest = await q<{ id: number; stock_left: number }>(db, "select * from rewards where title='Listening party la Global, cu Antonia'");
   const recsBefore = await recCount(fan.id);
   assert.equal(await code(redeem(db, fan.id, fest.id)), "NOT_ENOUGH_POINTS");
-  assert.equal(await balance(db, fan.id, antonia.id), 6100);
+  assert.equal(await balance(db, fan.id, antonia.id), 5100);
   assert.equal(await recCount(fan.id), recsBefore);
   assert.equal((await q<{ stock_left: number }>(db, "select stock_left from rewards where id=$1", [fest.id])).stock_left, fest.stock_left);
-  say("Upgrade la festival: NOT_ENOUGH_POINTS; balance, records and stock unchanged");
+  say("Listening party: NOT_ENOUGH_POINTS; balance, records and stock unchanged");
 
   step("A follower without a tier redeems 'O lună în cameră': active tier route 'reward' for about a month; stock stays null; a member's reward month starts when the paid one ends");
   const buyer = await clipFan("+40766666603", "Month Buyer");
@@ -228,16 +232,17 @@ export async function runLoop(db: Db) {
   await redeem(db, fan.id, month.id);
   const ext = await q<{ starts_at: Date; ends_at: Date }>(db, "select * from tiers_held where fan_id=$1 and route='reward'", [fan.id]);
   assert.equal(ext.starts_at.getTime(), paidEnd.ends_at.getTime());
-  assert.equal(await balance(db, fan.id, antonia.id), 6100 - 1800);
+  assert.equal(await balance(db, fan.id, antonia.id), 5100 - 1800);
   say("member redeemed a month: reward tier starts exactly at the end of the paid tier");
 
-  step("'Cod magazin: tricou' (null stock) can be redeemed twice by a fan with enough points; stock stays null");
+  step("'Credit în magazinul Global: 50 lei' (null stock) can be redeemed twice by a fan with enough points; stock stays null");
   const shop = await clipFan("+40766666604", "Shop Fan");
   await applyViewReading(db, shop.clip.id, 100000); // 300 + 27,500
   await release(shop.fan.id);
   assert.equal(await balance(db, shop.fan.id, antonia.id), 27800);
-  const code1 = await q<{ id: number; cost_points: number; stock_left: number | null; kind: string }>(db, "select * from rewards where title='Cod magazin: tricou'");
-  assert.equal(code1.kind, "shop_code");
+  const code1 = await q<{ id: number; cost_points: number; stock_left: number | null; kind: string }>(db, "select * from rewards where title='Credit în magazinul Global: 50 lei'");
+  assert.equal(code1.kind, "shop_credit");
+  assert.equal(code1.cost_points, 5000);
   const s1 = await redeem(db, shop.fan.id, code1.id);
   const s2 = await redeem(db, shop.fan.id, code1.id);
   assert.equal(await balance(db, shop.fan.id, antonia.id), 27800 - 2 * code1.cost_points);
@@ -245,14 +250,17 @@ export async function runLoop(db: Db) {
   assert.notEqual((s1.redemption as unknown as { code: string }).code, "");
   say(`two redemptions (${(s1.redemption as unknown as { code: string }).code}, ${(s2.redemption as unknown as { code: string }).code}), balance ${await balance(db, shop.fan.id, antonia.id)}, stock null`);
 
-  step("Two fans redeem the one-item 'Ultima brățară backstage' at once: one wins, the other gets OUT_OF_STOCK and keeps their points");
+  step("'Fotografie semnată' set to stock 1 through the staff function; two fans redeem it at once: one wins, the other gets OUT_OF_STOCK and keeps their points");
   const x = await clipFan("+40733333333", "Racer X");
   const y = await clipFan("+40744444444", "Racer Y");
   for (const f of [x, y]) {
-    await applyViewReading(db, f.clip.id, 4000); // 2,300
+    await applyViewReading(db, f.clip.id, 6000); // 300 + 3,000
     await release(f.fan.id);
   }
-  const last = await q<{ id: number; cost_points: number }>(db, "select * from rewards where title='Ultima brățară backstage'");
+  const last = await q<{ id: number; cost_points: number; stock_total: number }>(db, "select * from rewards where title='Fotografie semnată'");
+  assert.equal(last.cost_points, 3000);
+  await updateRewardStaff(db, last.id, { stockLeft: 1 });
+  assert.equal((await q<{ stock_left: number; stock_total: number }>(db, "select * from rewards where id=$1", [last.id])).stock_left, 1);
   assert.ok((await balance(db, x.fan.id, antonia.id)) >= last.cost_points && (await balance(db, y.fan.id, antonia.id)) >= last.cost_points);
   const results = await Promise.allSettled([redeem(db, x.fan.id, last.id), redeem(db, y.fan.id, last.id)]);
   const wins = results.filter((r) => r.status === "fulfilled").length;
@@ -261,8 +269,88 @@ export async function runLoop(db: Db) {
   assert.equal(losers.length, 1);
   assert.equal(losers[0].err.code, "OUT_OF_STOCK");
   assert.equal((await q<{ stock_left: number }>(db, "select stock_left from rewards where id=$1", [last.id])).stock_left, 0);
-  assert.equal(await balance(db, losers[0].fan.id, antonia.id), 2300);
-  say(`1 winner, loser got ${losers[0].err.code}, stock 0, loser balance still 2300`);
+  assert.equal(await balance(db, losers[0].fan.id, antonia.id), 3300);
+  say(`1 winner, loser got ${losers[0].err.code}, stock 0, loser balance still 3300`);
+
+  step("'Piesa nouă, cu 48 de ore înainte' (limit 1 per fan): first redeem works, the second is LIMIT_REACHED and balance, stock and records are unchanged");
+  const early48 = await q<{ id: number; cost_points: number; per_fan_limit: number; stock_left: number | null }>(db, "select * from rewards where title='Piesa nouă, cu 48 de ore înainte'");
+  assert.equal(early48.per_fan_limit, 1);
+  assert.equal(early48.cost_points, 800);
+  const balBefore = await balance(db, shop.fan.id, antonia.id);
+  await redeem(db, shop.fan.id, early48.id);
+  assert.equal(await balance(db, shop.fan.id, antonia.id), balBefore - 800);
+  const recsAfterFirst = await recCount(shop.fan.id);
+  assert.equal(await code(redeem(db, shop.fan.id, early48.id)), "LIMIT_REACHED");
+  assert.equal(await balance(db, shop.fan.id, antonia.id), balBefore - 800);
+  assert.equal(await recCount(shop.fan.id), recsAfterFirst);
+  assert.equal((await q<{ n: number }>(db, "select count(*)::int n from redemptions where fan_id=$1 and reward_id=$2", [shop.fan.id, early48.id])).n, 1);
+  say(`second redeem: LIMIT_REACHED; balance still ${balBefore - 800}, 1 redemption`);
+
+  step("Staff add concert tickets: face 150, stock 5 on the tour drop costs 15,000 points; a non-tour drop and bad numbers are refused; stock above the total raises the total");
+  const tourDrop = await q<{ id: number }>(db, "select id from drops where type='tour' order by id limit 1");
+  const rel = await q<{ id: number }>(db, "select id from drops where type='release' order by id limit 1");
+  const tix = (await addConcertTickets(db, { dropId: tourDrop.id, venue: "Cluj-Napoca", eventDate: "2027-04-02", faceLei: 150, stock: 5 })) as
+    { id: number; title: string; kind: string; shelf: string; cost_points: number; stock_total: number; stock_left: number; drop_id: number; venue: string; cost_low_lei: number; cost_high_lei: number };
+  assert.equal(tix.cost_points, 15000);
+  assert.equal(tix.title, "Bilet la concert: Cluj-Napoca");
+  assert.deepEqual([tix.kind, tix.shelf, tix.stock_total, tix.stock_left, tix.drop_id, tix.cost_low_lei, tix.cost_high_lei], ["ticket", "show", 5, 5, tourDrop.id, 0, 150]);
+  const rewardsBefore = (await q<{ n: number }>(db, "select count(*)::int n from rewards")).n;
+  assert.equal(await code(addConcertTickets(db, { dropId: rel.id, venue: "X", eventDate: "2027-04-02", faceLei: 150, stock: 5 })), "BAD_REQUEST");
+  assert.equal(await code(addConcertTickets(db, { dropId: tourDrop.id, venue: "X", eventDate: "2027-04-02", faceLei: 0, stock: 5 })), "BAD_REQUEST");
+  assert.equal(await code(addConcertTickets(db, { dropId: tourDrop.id, venue: "X", eventDate: "2027-04-02", faceLei: 150, stock: 1.5 })), "BAD_REQUEST");
+  assert.equal(await code(addConcertTickets(db, { dropId: 999999, venue: "X", eventDate: "2027-04-02", faceLei: 150, stock: 5 })), "NOT_FOUND");
+  assert.equal((await q<{ n: number }>(db, "select count(*)::int n from rewards")).n, rewardsBefore);
+  const up = (await updateRewardStaff(db, tix.id, { stockLeft: 8 })) as { stock_left: number; stock_total: number };
+  assert.deepEqual([up.stock_left, up.stock_total], [8, 8]);
+  const down = (await updateRewardStaff(db, tix.id, { stockLeft: 2, costLowLei: 10, costHighLei: 90 })) as { stock_left: number; stock_total: number; cost_low_lei: number; cost_high_lei: number };
+  assert.deepEqual([down.stock_left, down.stock_total, down.cost_low_lei, down.cost_high_lei], [2, 8, 10, 90]);
+  assert.equal(await code(updateRewardStaff(db, tix.id, { stockLeft: -1 })), "BAD_REQUEST");
+  say("tickets: 15,000 points; non-tour drop, face 0, count 1.5 refused; stock 8 raised the total to 8");
+
+  step("Reward cost table: totals equal the sums over this test's redemptions and points; ratios are null on a database with no redemptions");
+  const eco = await rewardEconomy(db, antonia.id);
+  const red = await q<{ n: number; burned: number; face: number; low: number; high: number }>(db,
+    `select count(*)::int n, coalesce(sum(d.points_spent),0)::int burned, coalesce(sum(r.face_lei),0)::int face,
+            coalesce(sum(r.cost_low_lei),0)::int low, coalesce(sum(r.cost_high_lei),0)::int high
+       from redemptions d join rewards r on r.id=d.reward_id where r.artist_id=$1`, [antonia.id]);
+  assert.ok(red.n >= 7);
+  const recs = await q<{ issued: number; outstanding: number; spent: number }>(db,
+    `select coalesce(sum(delta) filter (where delta>0),0)::int issued, coalesce(sum(delta),0)::int outstanding,
+            coalesce(-sum(delta) filter (where reason='redeem'),0)::int spent
+       from points_records where artist_id=$1 and status<>'reversed'`, [antonia.id]);
+  const vw = await q<{ v: number }>(db,
+    `select coalesce(sum((select total_views from view_readings v where v.clip_id=c.id order by v.id desc limit 1)),0)::int v
+       from clips c where c.artist_id=$1 and c.status='approved'`, [antonia.id]);
+  const T = eco.totals;
+  assert.equal(T.pointsBurned, red.burned);
+  assert.equal(T.pointsBurned, recs.spent);
+  assert.equal(T.faceRedeemedLei, red.face);
+  assert.equal(T.costLowLei, red.low);
+  assert.equal(T.costHighLei, red.high);
+  assert.equal(T.pointsIssued, recs.issued);
+  assert.equal(T.pointsOutstanding, recs.outstanding);
+  assert.equal(T.pointsOutstanding, T.pointsIssued - T.pointsBurned);
+  assert.equal(T.views, vw.v);
+  assert.equal(T.pointsPerLeu, 100);
+  assert.equal(T.ratioLow, red.low / red.face);
+  assert.equal(T.ratioHigh, red.high / red.face);
+  assert.equal(T.shelfPer1000Views, (recs.issued / 100 / vw.v) * 1000);
+  assert.equal(T.costPer1000ViewsLow, T.shelfPer1000Views! * T.ratioLow!);
+  assert.equal(T.costPer1000ViewsHigh, T.shelfPer1000Views! * T.ratioHigh!);
+  assert.equal(eco.rows.reduce((a, r) => a + r.redeemed, 0), red.n);
+  const poster = eco.rows.find((r) => r.title === "Poster semnat")!;
+  assert.deepEqual([poster.redeemed, poster.points_burned, poster.cost_low_total, poster.cost_high_total, poster.face_total], [1, 5000, 15, 30, 50]);
+  assert.deepEqual((await buildDashboard(db, antonia.id)).rewardEconomy.totals, T);
+  const fresh = await createDb();
+  await seedCore(fresh);
+  const empty = await rewardEconomy(fresh, (await q<{ id: number }>(fresh, "select id from artists where slug='antonia'")).id);
+  assert.equal(empty.totals.ratioLow, null);
+  assert.equal(empty.totals.ratioHigh, null);
+  assert.equal(empty.totals.shelfPer1000Views, null);
+  assert.equal(empty.totals.costPer1000ViewsLow, null);
+  assert.equal(empty.totals.costPer1000ViewsHigh, null);
+  assert.equal(empty.totals.pointsIssued, 0);
+  say(`${red.n} redemptions: face ${red.face} lei, cost ${red.low}-${red.high} lei; empty database: ratios null`);
 
   step("Pool: tiny pool closes once 80% is issued; new clip POOL_CLOSED; views on earlier-approved clips still paid, issued never above the budget");
   const pool = await q<{ id: number }>(db,

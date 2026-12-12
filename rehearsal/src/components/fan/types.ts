@@ -38,9 +38,16 @@ export interface Kit {
   orientation: "landscape" | "portrait"; sound_url: string | null; hashtag: string | null;
   caption_options: string[]; lyric_options: string[]; moments: Moment[];
 }
+export type RewardKind =
+  | "room_month" | "early_listen" | "shop_credit" | "day_pass" | "signed" | "ticket" | "experience" | "access" | "upgrade" | "merch"
+  | "item" | "shop_code"; // the last two only exist in older databases
 export interface Reward {
-  id: number; title: string; description: string | null; cost_points: number; kind: "item" | "room_month" | "shop_code"; stock_total: number | null; stock_left: number | null;
+  id: number; title: string; description: string | null; cost_points: number; kind: RewardKind; stock_total: number | null; stock_left: number | null;
   tier_only: boolean; sponsor_name: string | null; affordable?: boolean; locked?: boolean; available?: boolean;
+  shelf: "label" | "artist" | "show" | "top"; face_lei: number; drop_id: number | null; drop_title: string | null;
+  /** "2027-03-14" */
+  event_date: string | null; venue: string | null; per_fan_limit: number | null;
+  redeemedByMe?: number; limitReached?: boolean;
 }
 export interface RewardsResp { balance?: number; hasTier?: boolean; rewards: Reward[] }
 export interface Clip {
@@ -50,7 +57,7 @@ export interface Clip {
   post_url: string; status: "submitted" | "approved" | "rejected"; submitted_at: string; reviewed_at: string | null;
   latest_views: number | null; points_pending: number; points_confirmed: number;
 }
-export interface Redemption { id: number; code: string; status: string; points_spent: number; created_at: string; reward_title: string }
+export interface Redemption { id: number; code: string; status: string; points_spent: number; created_at: string; reward_title: string; kind?: RewardKind }
 export interface PointRec {
   id: number; delta: number; base_points: number; multiplier: number; reason: string; status: "pending" | "confirmed" | "reversed";
   release_stage: number | null; clip_id: number | null; created_at: string;

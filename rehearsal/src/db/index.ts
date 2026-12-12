@@ -183,6 +183,18 @@ export async function ensureSchema(db: Db) {
       unique (fan_id, platform));
     insert into settings (key, value) values ('clip_min_s','7'), ('clip_max_s','60'), ('caption_check','demo'), ('sim_day','0')
       on conflict do nothing`);
+
+  // Reward shelves and cost estimates: what a reward is worth on the shelf and what it really costs the label.
+  await db.exec(`alter table rewards add column if not exists shelf text not null default 'label';
+    alter table rewards add column if not exists face_lei int not null default 0;
+    alter table rewards add column if not exists cost_low_lei int not null default 0;
+    alter table rewards add column if not exists cost_high_lei int not null default 0;
+    alter table rewards add column if not exists cost_note text;
+    alter table rewards add column if not exists drop_id int references drops(id);
+    alter table rewards add column if not exists event_date date;
+    alter table rewards add column if not exists venue text;
+    alter table rewards add column if not exists per_fan_limit int;
+    insert into settings (key, value) values ('points_per_leu', '100') on conflict do nothing`);
 }
 
 /** No dataDir = in-memory (tests). Applies schema.sql when tables are missing. Does not seed. */
@@ -201,7 +213,7 @@ const g = globalThis as unknown as { __superurziDb?: Promise<Db>; __superurziPoo
 
 // Bump when ensureSchema gains a step. A singleton opened by an older revision (a dev server that hot-reloaded)
 // runs the new steps once, instead of waiting for a restart.
-const SCHEMA_REV = 7;
+const SCHEMA_REV = 8;
 
 // Held for the length of a transaction: two instances starting at once (or a reset during a start) take turns.
 const BOOTSTRAP_LOCK = 7305130401;

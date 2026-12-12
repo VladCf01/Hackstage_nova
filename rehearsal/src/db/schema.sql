@@ -170,7 +170,18 @@ create table rewards (
   stock_left int,
   tier_only boolean not null default false,
   sponsor_name text,
-  kind text not null default 'item'   -- 'item' | 'room_month' | 'shop_code'
+  -- room_month | early_listen | shop_credit | day_pass | signed | ticket | experience | access | upgrade | merch
+  -- (older databases may still hold 'item' / 'shop_code'; no check constraint on purpose)
+  kind text not null default 'item',
+  shelf text not null default 'label',   -- label | artist | show | top
+  face_lei int not null default 0,       -- shelf value of one unit, in lei
+  cost_low_lei int not null default 0,   -- estimated real cost of one unit to the label (range)
+  cost_high_lei int not null default 0,
+  cost_note text,
+  event_date date,
+  venue text,
+  per_fan_limit int                      -- null = no limit
+  -- drop_id is added right after the drops table below (drops is created later)
 );
 
 create table redemptions (
@@ -239,6 +250,7 @@ create table drops (
   goes_live_at timestamptz not null,
   presale_at timestamptz                -- members-only pre-sale opens here (null = no pre-sale)
 );
+alter table rewards add column drop_id int references drops(id);
 
 create table notify_requests (
   drop_id int not null references drops(id),

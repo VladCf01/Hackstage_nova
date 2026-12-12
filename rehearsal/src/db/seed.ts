@@ -8,6 +8,7 @@ import { fastForward } from "../lib/points";
 import { createPoll, vote } from "../lib/polls";
 import { askQuestion, answerQuestion, startQa, upvote } from "../lib/qa";
 import { redeem } from "../lib/rewards";
+import { getNum } from "../lib/settings";
 import { payTier } from "../lib/tiers";
 import { applyViewReading } from "../lib/views";
 import { AppError } from "../lib/errors";
@@ -30,7 +31,7 @@ export async function seedCore(db: Db) {
       // extras so that no number lives in code
       ["view_release_stages", "7,28"], ["tier_paid_months", "1"], ["party_window_min", "60"],
       ["clip_min_s", "7"], ["clip_max_s", "60"], ["caption_check", "demo"], ["sim_day", "0"],
-      ["leaderboard_size", "20"], ["dashboard_top_n", "10"], ["messages_page_size", "50"],
+      ["leaderboard_size", "20"], ["dashboard_top_n", "10"], ["messages_page_size", "50"], ["points_per_leu", "100"],
     ];
     for (const [k, v] of settings) await t.query("insert into settings values ($1,$2)", [k, v]);
 
@@ -99,27 +100,6 @@ export async function seedCore(db: Db) {
       }
     }
 
-    // stock null = unlimited; kind: item | room_month | shop_code
-    const rewards: [string, string, number, number | null, boolean, string][] = [
-      ["Intrare înaintea publicului", "Intri înaintea publicului la concert", 4000, 50, false, "item"],
-      ["Numele tău în generic", "Numele tău în genericul unui clip al Antoniei", 5000, 30, false, "item"],
-      ["Loc pe guest list", "Un loc pe lista de invitați", 10000, 10, false, "item"],
-      ["Loc la soundcheck", "Asiști la soundcheck", 12000, 8, false, "item"],
-      ["Obiect semnat în plus", "Un obiect semnat în plus", 12000, 50, false, "item"],
-      ["Upgrade la festival", "Upgrade de bilet la festival", 15000, 5, false, "item"],
-      ["Tricou Antonia, ediție limitată", "Tricou ediție limitată", 15000, 20, false, "item"],
-      ["O lună în cameră", "O lună de membru în camera Antoniei", 1800, null, false, "room_month"],
-      ["Cod magazin: tricou", "Cod de reducere de unică folosință pentru un tricou din magazin (79 lei)", 7900, null, false, "shop_code"],
-      ["Ultima brățară backstage", "Ultima brățară backstage", 2000, 1, false, "item"],
-    ];
-    for (const [title, desc, cost, stock, tierOnly, kind] of rewards) {
-      await t.query(
-        `insert into rewards (artist_id,title,description,cost_points,stock_total,stock_left,tier_only,kind)
-         values ($1,$2,$3,$4,$5,$5,$6,$7)`,
-        [artist.id, title, desc, cost, stock, tierOnly, kind],
-      );
-    }
-
     // One short code per event, shared by everyone who was there (each fan claims it once). The date is shown on the stamp.
     const events: [string, string, string][] = [
       ["BP25", "Beach, Please! 2025", "2025-07-09"],
@@ -144,6 +124,48 @@ export async function seedCore(db: Db) {
         artist.id, type, title, new Date(now + off).toISOString(), presale === null ? null : new Date(now + presale).toISOString(),
       ]);
     }
+    // Rewards: points = face lei x points_per_leu (a setting). stock null = unlimited. Cost low/high = estimated real cost
+    // of one unit to the label. Seeded after the drops because some rewards hang on a drop.
+    const perLeu = await getNum(t, "points_per_leu");
+    const dropOf = async (type: string) =>
+      (await t.one<{ id: number }>("select id from drops where artist_id=$1 and type=$2 order by id limit 1", [artist.id, type]))!.id;
+    const release = await dropOf("release");
+    const tour = await dropOf("tour");
+    const GOODS = "guess: goods cost 30-50% of price";
+    const SHOW = "0 if the show is not sold out, face value if it is";
+    const NOBODY = "no shelf price, priced by scarcity";
+    const show = { date: "2027-03-14", venue: "București" };
+    type R = {
+      title: string; desc: string; face: number; stock: number | null; kind: string; shelf: string; low: number; high: number;
+      note: string; drop?: number; event?: { date: string; venue: string }; limit?: number;
+    };
+    const rewards: R[] = [
+      { title: "Piesa nouă, cu 48 de ore înainte", desc: "Asculți single-ul nou înaintea lansării", face: 8, stock: null, kind: "early_listen", shelf: "label", low: 0, high: 0, note: "no cash cost", drop: release, limit: 1 },
+      { title: "O lună în cameră", desc: "O lună de membru în camera Antoniei", face: 18, stock: null, kind: "room_month", shelf: "label", low: 0, high: 0, note: "no cash cost; lost revenue only if the fan would have paid" },
+      { title: "Credit în magazinul Global: 20 lei", desc: "Cod de reducere de 20 lei la shop.globalrecords.com", face: 20, stock: null, kind: "shop_credit", shelf: "label", low: 6, high: 10, note: GOODS },
+      { title: "Credit în magazinul Global: 50 lei", desc: "Cod de reducere de 50 lei la shop.globalrecords.com", face: 50, stock: null, kind: "shop_credit", shelf: "label", low: 15, high: 25, note: GOODS },
+      { title: "Credit în magazinul Global: 100 lei", desc: "Cod de reducere de 100 lei la shop.globalrecords.com", face: 100, stock: null, kind: "shop_credit", shelf: "label", low: 30, high: 50, note: GOODS },
+      { title: "Bilet de o zi la Nibiru", desc: "O zi la un eveniment Nibiru, la alegere", face: 60, stock: 40, kind: "day_pass", shelf: "label", low: 0, high: 60, note: "0 if the day is not sold out, face value if it is" },
+      { title: "Upgrade la festival: Beach, Please!", desc: "Upgrade de la General Access la GA Plus", face: 150, stock: 5, kind: "upgrade", shelf: "label", low: 0, high: 148, note: "0 if GA Plus is not sold out; EUR 29 price gap if it is; Beach, Please! is Selly's inventory" },
+      { title: "Fotografie semnată", desc: "Fotografie semnată de Antonia, trimisă acasă", face: 30, stock: 100, kind: "signed", shelf: "artist", low: 5, high: 22, note: "guess: print 5, post 17" },
+      { title: "Poster semnat", desc: "Poster semnat de Antonia, trimis acasă", face: 50, stock: 50, kind: "signed", shelf: "artist", low: 15, high: 30, note: "guess: print 15, post 15" },
+      { title: "Tricou doar pentru clipperi", desc: "Tricou care nu se vinde în magazin, trimis acasă", face: 150, stock: 20, kind: "merch", shelf: "artist", low: 35, high: 55, note: "guess: small print run plus post" },
+      { title: "Bilet la concert: București", desc: "Un bilet la concertul Antoniei din București", face: 120, stock: 20, kind: "ticket", shelf: "show", low: 0, high: 120, note: `${SHOW}; face price is invented`, drop: tour, event: show },
+      { title: "Intrare înaintea publicului: București", desc: "Intri înaintea publicului la concertul din București", face: 40, stock: 50, kind: "access", shelf: "show", low: 0, high: 5, note: `door staff; fan needs own ticket; ${NOBODY}`, drop: tour, event: show },
+      { title: "Loc la soundcheck: București", desc: "Asiști la soundcheck înainte de concertul din București", face: 120, stock: 8, kind: "access", shelf: "show", low: 0, high: 10, note: `staff on site; ${NOBODY}`, drop: tour, event: show },
+      { title: "Guest list +1: București", desc: "Două locuri pe lista de invitați la concertul din București", face: 200, stock: 10, kind: "access", shelf: "show", low: 0, high: 240, note: "0 if the show is not sold out, two tickets' face value if it is", drop: tour, event: show },
+      { title: "Listening party la Global, cu Antonia", desc: "Asculți piesa nouă la sediul Global, cu Antonia, înainte de lansare", face: 500, stock: 10, kind: "experience", shelf: "top", low: 30, high: 100, note: "guess: drinks and staff per head; artist's time not costed", drop: release, limit: 1 },
+    ];
+    for (const r of rewards) {
+      await t.query(
+        `insert into rewards (artist_id,title,description,cost_points,stock_total,stock_left,tier_only,kind,shelf,face_lei,
+                              cost_low_lei,cost_high_lei,cost_note,drop_id,event_date,venue,per_fan_limit)
+         values ($1,$2,$3,$4,$5,$5,false,$6,$7,$8,$9,$10,$11,$12,$13::date,$14,$15)`,
+        [artist.id, r.title, r.desc, r.face * perLeu, r.stock, r.kind, r.shelf, r.face, r.low, r.high, r.note, r.drop ?? null,
+          r.event?.date ?? null, r.event?.venue ?? null, r.limit ?? null],
+      );
+    }
+
     await t.query("insert into listening_parties (artist_id,song_id,starts_at) values ($1,$2,$3::timestamptz)", [
       artist.id, song.id, new Date(now + 2 * 60 * 1000).toISOString(),
     ]);
@@ -242,13 +264,15 @@ export async function seedDemo(db: Db) {
   for (const code of ["BP26", "GALAXIA26", "NIBIRU26"]) await claimTicket(db, fans[0].id, code);
   for (let i = 0; i < 4; i++) await joinParty(db, fans[i].id, antonia.id);
 
-  // redemptions (the last wristband stays in stock for the live demo)
+  // redemptions: a spread across the roster
   const rewards = await db.query<{ id: number; title: string }>("select id, title from rewards order by id");
   const idOf = (t: string) => rewards.find((r) => r.title === t)!.id;
   const wanted: [number, string][] = [
-    [0, "Intrare înaintea publicului"], [0, "Loc la soundcheck"], [1, "Intrare înaintea publicului"], [2, "Numele tău în generic"],
-    [3, "Intrare înaintea publicului"], [10, "O lună în cameră"], [4, "Loc pe guest list"], [5, "Tricou Antonia, ediție limitată"],
-    [6, "Intrare înaintea publicului"], [6, "Cod magazin: tricou"],
+    // fan 0 is the demo login: it keeps 5,000 points to spend live
+    [0, "Piesa nouă, cu 48 de ore înainte"], [1, "Poster semnat"], [1, "Piesa nouă, cu 48 de ore înainte"], [2, "Fotografie semnată"],
+    [3, "Piesa nouă, cu 48 de ore înainte"], [10, "O lună în cameră"], [4, "Intrare înaintea publicului: București"],
+    [5, "Credit în magazinul Global: 50 lei"], [6, "Bilet de o zi la Nibiru"], [6, "Credit în magazinul Global: 20 lei"],
+    [7, "Loc la soundcheck: București"], [8, "Tricou doar pentru clipperi"], [9, "Bilet la concert: București"],
   ];
   for (const [i, title] of wanted) {
     try {

@@ -5,16 +5,35 @@ import { api } from "@/lib/client";
 import { Sheet } from "./Sheet";
 import { Progress } from "./Progress";
 import { btnGhost, btnPink, btnPrimary, Card, ErrorLine, SectionTitle, TierTag } from "./ui";
-import { dateTime, errText, num } from "./ro";
+import { dateTime, errText, num, shortDay } from "./ro";
 import type { MemberData } from "./FanApp";
-import type { Act, Reward } from "./types";
+import type { Act, Reward, RewardKind } from "./types";
 
-interface Result { code: string; title: string; balanceAfter: number; member: boolean }
+interface Result { code: string; title: string; balanceAfter: number; member: boolean; kind: string }
+
+const AFTER: Partial<Record<RewardKind, string>> = {
+  shop_credit: "Folosește codul la shop.globalrecords.com.",
+  ticket: "Arăți codul la intrare.",
+  day_pass: "Arăți codul la intrare.",
+  access: "Arăți codul la intrare.",
+  upgrade: "Arăți codul la intrare.",
+  signed: "Vine acasă, prin curier.",
+  merch: "Vine acasă, prin curier.",
+  early_listen: "Piesa apare aici cu 48 de ore înainte de lansare.",
+  experience: "Te sunăm cu detaliile.",
+};
 
 const STATUS: Record<string, string> = { issued: "Cod emis, așteaptă livrarea" };
 
 export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; goPass: () => void }) {
   const { me, rewards, redemptions } = data;
+  const artistName = data.artist.artist.name;
+  const sections: { shelf: Reward["shelf"]; title: string }[] = [
+    { shelf: "label", title: "De la label" },
+    { shelf: "artist", title: `De la ${artistName}` },
+    { shelf: "show", title: "La concert" },
+    { shelf: "top", title: "Premiul mare" },
+  ];
   const balance = rewards.balance ?? me.balance;
   const [sel, setSel] = useState<Reward | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -28,7 +47,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
     setErr(null);
     try {
       const r = await api<{ redemption: { code: string }; reward: { title: string; kind?: string }; balanceAfter: number; tier?: unknown }>(`/api/rewards/${sel.id}/redeem`, "POST", {});
-      setResult({ code: r.redemption.code, title: r.reward.title, balanceAfter: r.balanceAfter, member: !!r.tier || r.reward.kind === "room_month" });
+      setResult({ code: r.redemption.code, title: r.reward.title, balanceAfter: r.balanceAfter, member: !!r.tier || r.reward.kind === "room_month", kind: r.reward.kind ?? "" });
       await act(async () => null);
     } catch (e) {
       setErr(errText(e));
@@ -42,18 +61,26 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">Recompense</h1>
 
+      {sections.map(({ shelf, title }) => {
+        const list = rewards.rewards.filter((r) => r.shelf === shelf);
+        if (list.length === 0) return null;
+        return (
+      <section key={shelf}>
+        <SectionTitle>{title}</SectionTitle>
       <div className="flex flex-col gap-3">
-        {rewards.rewards.map((r) => {
+        {list.map((r) => {
           const unlimited = r.stock_left === null;
           const soldOut = !unlimited && (r.stock_left ?? 0) <= 0;
           const locked = r.tier_only && !rewards.hasTier;
           const missing = Math.max(0, r.cost_points - balance);
-          const can = !soldOut && !locked && missing === 0;
+          const taken = !!r.limitReached;
+          const can = !soldOut && !locked && !taken && missing === 0;
           return (
             <Card key={r.id} tone={locked ? "pink" : undefined} className={`!p-3.5 ${soldOut ? "opacity-60" : ""}`}>
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="font-display text-[16px] font-bold leading-tight">{r.title}</h3>
+                  {r.event_date && <p className="mt-1 text-[13px] text-dim">{r.venue ? `${r.venue} · ` : ""}{shortDay(r.event_date)}</p>}
                   {(r.tier_only || r.sponsor_name) && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       {r.tier_only && <TierTag>Doar membri</TierTag>}
@@ -66,7 +93,7 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
                   <span className="ml-1 text-[12px] font-semibold text-dim">pct</span>
                 </p>
               </div>
-              {!soldOut && !locked && (
+              {!soldOut && !locked && !taken && (
                 <div className="mt-3"><Progress value={balance} max={r.cost_points} label="Cât ai din cât costă" /></div>
               )}
               <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
@@ -76,7 +103,8 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
                 {locked && !soldOut && (
                   <button onClick={goPass} className={`${btnPink} !min-h-11 !px-4 !text-[14px]`}><Lock size={16} aria-hidden /> Deblochează</button>
                 )}
-                {!locked && !soldOut && missing > 0 && <p className="text-[13px] font-semibold text-foreground">încă {num(missing)}</p>}
+                {!locked && !soldOut && !taken && missing > 0 && <p className="text-[13px] font-semibold text-foreground">încă {num(missing)}</p>}
+                {taken && <p className="text-[14px] font-semibold text-foreground">Luată</p>}
                 {can && (
                   <button onClick={() => { setSel(r); setErr(null); }} className={`${btnPrimary} !min-h-11 !px-4 !text-[14px]`}>Ia recompensa</button>
                 )}
@@ -85,6 +113,9 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
           );
         })}
       </div>
+      </section>
+        );
+      })}
 
       {redemptions.length > 0 && (
       <section>
@@ -134,7 +165,9 @@ export function RewardsTab({ data, act, goPass }: { data: MemberData; act: Act; 
             {result.member ? (
               <p className="flex items-start gap-3 text-[15px] leading-snug"><Crown size={20} aria-hidden className="mt-0.5 shrink-0 text-pink" /> Ești membru acum.</p>
             ) : (
-              <p className="flex items-start gap-3 text-[15px] leading-snug"><PackageCheck size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" /> Echipa label-ului ți-o livrează. Păstrează codul, îl găsești și la „Recompensele mele”.</p>
+              AFTER[result.kind as RewardKind] && (
+                <p className="flex items-start gap-3 text-[15px] leading-snug"><PackageCheck size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" /> {AFTER[result.kind as RewardKind]}</p>
+              )
             )}
             <p className="text-[14px] text-dim">Ți-au rămas {num(result.balanceAfter)} puncte.</p>
             <button onClick={close} className={`${btnPrimary} w-full`}>Gata</button>

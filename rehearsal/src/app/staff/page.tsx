@@ -320,11 +320,7 @@ export default function StaffPage() {
             </div>
             <div className="flex flex-col gap-4">
               <div>
-                <h3 className="mb-1 text-dim">Rewards</h3>
-                <table className="w-full">
-                  <thead><tr><th className={th}>Reward</th><th className={`${th} text-right`}>Cost</th><th className={`${th} text-right`}>Stock left</th><th className={`${th} text-right`}>Redeemed</th></tr></thead>
-                  <tbody>{d.redemptionsByReward.map((r: any) => (<tr key={r.reward_id} className="border-t border-line"><td className={td}>{r.title}</td><td className={`${td} text-right`}>{fmt(r.cost_points)}</td><td className={`${td} text-right`}>{r.stock_left ?? "unlimited"} / {r.stock_total ?? "unlimited"}</td><td className={`${td} text-right`}>{r.redeemed}</td></tr>))}</tbody>
-                </table>
+                <RewardEconomy eco={d.rewardEconomy} drops={drops} act={act} />
               </div>
               <div>
                 <h3 className="mb-1 text-dim">Clips and views per kit <Mocked /></h3>
@@ -556,4 +552,111 @@ function PartyLine({ party, offset }: { party?: any; offset: number }) {
   const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
   const state = elapsed < 0 ? `starts in ${mmss(-elapsed)}` : elapsed < len ? `live, ${mmss(elapsed)} of ${mmss(len)}` : "ended";
   return <p className="mt-2">Party #{party.id} ({party.song_title}): <b className={elapsed >= 0 && elapsed < len ? "text-accent" : ""}>{state}</b></p>;
+}
+
+/** The shared api() helper has no PATCH; same contract: JSON in, {error:{message}} out. */
+async function patchReward(id: number, body: Record<string, unknown>) {
+  const res = await fetch(`/api/staff/rewards/${id}`, { method: "PATCH", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json?.error) throw new Error(json?.error?.message ?? res.statusText);
+  return json;
+}
+
+const dash = "—";
+const lei = (n: number | null | undefined) => (n === null || n === undefined ? dash : fmt(Math.round(n)));
+const dec = (n: number | null | undefined, digits = 1) => (n === null || n === undefined ? dash : n.toFixed(digits));
+const pct = (n: number | null | undefined) => (n === null || n === undefined ? dash : `${Math.round(n * 100)}%`);
+
+/** Reward cost table: what each reward is worth on the shelf against what it costs the label (estimates). */
+function RewardEconomy({ eco, drops, act }: { eco: any; drops: any[]; act: <T>(fn: () => Promise<T>) => Promise<T | undefined> }) {
+  const tourDrops = drops.filter((dr) => dr.type === "tour");
+  const [stockText, setStockText] = useState<Record<number, string>>({});
+  const [dropId, setDropId] = useState("");
+  const [venue, setVenue] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [faceLei, setFaceLei] = useState("");
+  const [count, setCount] = useState("");
+  if (!eco) return null;
+  const t = eco.totals;
+  const chosenDrop = tourDrops.some((dr) => String(dr.id) === dropId) ? dropId : String(tourDrops[0]?.id ?? "");
+  const range = (a: number, b: number) => (a === b ? lei(a) : `${lei(a)}–${lei(b)}`);
+  const canAdd = !!chosenDrop && venue.trim() && eventDate && Number(faceLei) > 0 && Number(count) > 0;
+  return (
+    <div>
+      <h3 className="mb-1 text-dim">Rewards</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={th}>Reward</th><th className={th}>Shelf</th><th className={`${th} text-right`}>Points</th>
+              <th className={`${th} text-right`}>Face lei</th><th className={`${th} text-right`}>Unit cost</th>
+              <th className={`${th} text-right`}>Stock left</th><th className={`${th} text-right`}>Redeemed</th>
+              <th className={`${th} text-right`}>Cost so far</th><th className={th}>Set stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {eco.rows.map((r: any) => (
+              <tr key={r.id} className="border-t border-line" title={r.cost_note ?? undefined}>
+                <td className={td}>{r.title}</td>
+                <td className={`${td} text-dim`}>{r.shelf}</td>
+                <td className={`${td} text-right`}>{fmt(r.cost_points)}</td>
+                <td className={`${td} text-right`}>{fmt(r.face_lei)}</td>
+                <td className={`${td} text-right whitespace-nowrap`}>{range(r.cost_low_lei, r.cost_high_lei)}</td>
+                <td className={`${td} text-right whitespace-nowrap`}>{r.stock_left ?? "unlimited"} / {r.stock_total ?? "unlimited"}</td>
+                <td className={`${td} text-right`}>{r.redeemed}</td>
+                <td className={`${td} text-right whitespace-nowrap`}>{range(r.cost_low_total, r.cost_high_total)}</td>
+                <td className={`${td} whitespace-nowrap`}>
+                  <input
+                    className={`${input} w-14`} inputMode="numeric" aria-label={`Stock left for ${r.title}`}
+                    placeholder="n or -" value={stockText[r.id] ?? ""}
+                    onChange={(e) => setStockText((p) => ({ ...p, [r.id]: e.target.value }))}
+                  />{" "}
+                  <button
+                    className={btn}
+                    disabled={!/^(\d+|-)$/.test((stockText[r.id] ?? "").trim())}
+                    onClick={async () => {
+                      const v = (stockText[r.id] ?? "").trim();
+                      await act(() => patchReward(r.id, { stockLeft: v === "-" ? null : Number(v) }));
+                      setStockText((p) => ({ ...p, [r.id]: "" }));
+                    }}
+                  >Set</button>
+                </td>
+              </tr>
+            ))}
+            <tr className="border-t border-line font-semibold">
+              <td className={td}>Total</td><td className={td} /><td className={`${td} text-right`}>{fmt(t.pointsBurned)}</td>
+              <td className={`${td} text-right`}>{fmt(t.faceRedeemedLei)}</td><td className={td} /><td className={td} /><td className={td} />
+              <td className={`${td} text-right whitespace-nowrap`}>{range(t.costLowLei, t.costHighLei)}</td><td className={td} />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-dim">
+        Points issued {fmt(t.pointsIssued)}, burned {fmt(t.pointsBurned)}, outstanding {fmt(t.pointsOutstanding)}.
+        Cost ratio {pct(t.ratioLow)}–{pct(t.ratioHigh)}.
+        Shelf value per 1,000 views {dec(t.shelfPer1000Views)} lei.
+        Real cost per 1,000 views {dec(t.costPer1000ViewsLow)}–{dec(t.costPer1000ViewsHigh)} lei.
+      </p>
+      <form
+        className="mt-3 flex flex-wrap items-end gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const r = await act(() => api("/api/staff/rewards", "POST", {
+            dropId: Number(chosenDrop), venue: venue.trim(), eventDate, faceLei: Number(faceLei), stock: Number(count),
+          }));
+          if (r) { setVenue(""); setEventDate(""); setFaceLei(""); setCount(""); }
+        }}
+      >
+        <span className="text-dim">Add concert tickets</span>
+        <select className={input} value={chosenDrop} onChange={(e) => setDropId(e.target.value)} aria-label="Tour drop">
+          {tourDrops.map((dr) => <option key={dr.id} value={dr.id}>{dr.title}</option>)}
+        </select>
+        <input className={`${input} w-28`} placeholder="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} />
+        <input className={input} type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} aria-label="Date" />
+        <input className={`${input} w-20`} inputMode="numeric" placeholder="Face lei" value={faceLei} onChange={(e) => setFaceLei(e.target.value)} />
+        <input className={`${input} w-16`} inputMode="numeric" placeholder="Count" value={count} onChange={(e) => setCount(e.target.value)} />
+        <button className={btnAccent} disabled={!canAdd}>Add</button>
+      </form>
+    </div>
+  );
 }
