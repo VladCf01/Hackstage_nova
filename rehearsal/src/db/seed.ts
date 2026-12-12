@@ -1,4 +1,5 @@
 import type { Db } from "./index";
+import { backfillCaptionWords } from "./captionWords";
 import { approveClip, submitClip } from "../lib/clips";
 import {
   claimTicket, createFan, joinArtist, joinParty, notifyMe, postArtistMessage, postFanMessage,
@@ -99,6 +100,7 @@ export async function seedCore(db: Db) {
         await t.query("insert into kit_moments (kit_id,start_s,end_s,label,lyric,sort) values ($1,$2,$3,$4,$5,$6)", [kit.id, st, en, label, lyric ?? null, sort++]);
       }
     }
+    await backfillCaptionWords(t);
 
     // One short code per event, shared by everyone who was there (each fan claims it once). The date is shown on the stamp.
     const events: [string, string, string][] = [

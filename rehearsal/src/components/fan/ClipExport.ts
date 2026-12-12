@@ -1,6 +1,8 @@
 /** In-browser export of a vertical clip: the source video's cropped frames + text on a 720x1280 canvas,
  * recorded in real time together with the video's audio. Same-origin media only (a cross-origin file would taint the canvas). */
 
+import { drawCaptions, type CapWord, type CaptionStyleId } from "./captions";
+
 export const OUT_W = 720;
 export const OUT_H = 1280;
 // Where the text sits, as fractions of the frame. The preview (Cutter.tsx) uses the same numbers.
@@ -15,6 +17,9 @@ export interface ExportSpec {
   posX: number;
   topText: string;
   lyricText: string;
+  /** styled captions (replace the plain lyric line); words are relative to startS */
+  captionStyle?: CaptionStyleId | null;
+  captionWords?: CapWord[];
 }
 export interface ExportResult { blob: Blob; mime: string; ext: "mp4" | "webm" }
 
@@ -55,7 +60,10 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, cyFrac: number) {
 }
 
 /** Draws the video "cover"-cropped into the frame, the way CSS object-fit: cover + object-position does. */
-export function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, spec: Pick<ExportSpec, "posX" | "topText" | "lyricText">) {
+export function drawFrame(
+  ctx: CanvasRenderingContext2D, v: HTMLVideoElement,
+  spec: Pick<ExportSpec, "posX" | "topText" | "lyricText" | "captionStyle" | "captionWords"> & { startS?: number },
+) {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, OUT_W, OUT_H);
   const vw = v.videoWidth, vh = v.videoHeight;
@@ -66,8 +74,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, v: HTMLVideoElement, sp
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  drawText(ctx, spec.topText, TEXT.topY);
-  drawText(ctx, spec.lyricText, TEXT.lyricY);
+  const style = spec.captionStyle ?? null;
+  // the POV style draws the fan's text itself (in its white box), so the plain top line is skipped there
+  if (style !== "06-pov-hook") drawText(ctx, spec.topText, TEXT.topY);
+  if (style) {
+    drawCaptions(ctx, style, spec.captionWords ?? [], v.currentTime - (spec.startS ?? 0), spec.topText);
+  } else {
+    drawText(ctx, spec.lyricText, TEXT.lyricY);
+  }
 }
 
 export async function exportClip(

@@ -70,6 +70,8 @@ create table kits (
   duration_s int,
   orientation text not null default 'landscape' check (orientation in ('landscape','portrait')),
   sound_url text,
+  -- word timings for styled captions: [[word, start_s, end_s], ...] on the source timeline (from ai-clipper / Whisper)
+  caption_words jsonb not null default '[]',
   hashtag text,
   poster_url text
 );

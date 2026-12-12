@@ -11,6 +11,9 @@ import { ConnectForm } from "./Accounts";
 import { exportClip, pickMime, TEXT, type ExportResult } from "./ClipExport";
 import type { MemberData } from "./FanApp";
 import type { Act, Kit, Moment, PlatformId } from "./types";
+import { wordsFromText, wordsFromTimings, type CapWord, type CaptionStyleId } from "./captions";
+type CapWordList = CapWord[];
+import { CaptionOverlay, CaptionPicker } from "./CaptionPicker";
 
 // TODO: read from settings (clip_min_s / clip_max_s) once the room endpoint exposes them. The server enforces the same 7-60.
 const MIN_S = 7;
@@ -66,24 +69,31 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   const [topText, setTopText] = useState("");
   const [lyricsOn, setLyricsOn] = useState(false);
   const [lyricPick, setLyricPick] = useState(kit.lyric_options[0] ?? "");
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyleId | null>(null);
   const [start, end] = range;
 
   const moment: Moment | undefined = kit.moments.find((m) => Math.abs(m.start_s - start) < 0.05 && Math.abs(m.end_s - end) < 0.05);
   const lyricText = lyricsOn ? (moment?.lyric ?? lyricPick) : "";
   const lenOk = end - start >= MIN_S - 0.01 && end - start <= MAX_S + 0.01;
+  // styled captions: real word timings when the kit has them, else the moment's line spread over the clip
+  const timed = !!kit.caption_words?.length;
+  const captionWords = useMemo(
+    () => (timed ? wordsFromTimings(kit.caption_words, start, end) : wordsFromText(moment?.lyric ?? lyricPick ?? kit.title, end - start)),
+    [timed, kit.caption_words, kit.title, start, end, moment?.lyric, lyricPick],
+  );
 
   // step 3
   const [exp, setExp] = useState<{ phase: "working" | "done" | "error"; done: number; total: number; result?: ExportResult; url?: string; sig: string }>({ phase: "working", done: 0, total: end - start, sig: "" });
   const [codeInfo, setCodeInfo] = useState<{ code: string; hashtag: string | null; captionSuggestions: string[] } | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
   const [capIdx, setCapIdx] = useState(0);
-  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}`;
+  const sig = `${start}|${end}|${posX}|${topText}|${lyricText}|${captionStyle ?? ""}`;
   const urlRef = useRef<string | undefined>(undefined);
 
   const runExport = useCallback((signal: { aborted: boolean }) => {
     setExp({ phase: "working", done: 0, total: end - start, sig });
     exportClip(
-      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText },
+      { src: kit.video_url, startS: start, endS: end, posX, topText, lyricText, captionStyle, captionWords },
       (done, total) => !signal.aborted && setExp((x) => ({ ...x, done, total })),
       signal,
     ).then((result) => {
@@ -97,7 +107,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
       toast(e.message === "NO_RECORDER" ? "Browserul ăsta nu poate exporta video." : "Nu am putut pregăti clipul. Încearcă din nou.", "error");
       setExp((x) => ({ ...x, phase: "error" }));
     });
-  }, [kit.video_url, start, end, posX, topText, lyricText, sig, toast]);
+  }, [kit.video_url, start, end, posX, topText, lyricText, captionStyle, captionWords, sig, toast]);
 
   const [retry, setRetry] = useState(0);
   const expSig = useRef("");
@@ -149,6 +159,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
             kit={kit} range={range} muted={muted} setMuted={setMuted} posX={posX} setPosX={setPosX}
             topText={topText} setTopText={setTopText} lyricsOn={lyricsOn} setLyricsOn={setLyricsOn}
             moment={moment} lyricPick={lyricPick} setLyricPick={setLyricPick} lyricText={lyricText}
+            captionStyle={captionStyle} setCaptionStyle={setCaptionStyle} captionWords={captionWords} timed={timed}
           />
         )}
         {step === 2 && (
@@ -160,7 +171,8 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
         {step === 3 && codeInfo && (
           <LinkStep
             kit={kit} accounts={accounts} act={act} code={codeInfo.code} caption={caption} start={start} end={end}
-            momentId={moment?.id ?? null} topText={topText} lyricsOn={lyricsOn && !!lyricText} lyricText={lyricText} onDone={onClose}
+            momentId={moment?.id ?? null} topText={topText} lyricsOn={(lyricsOn && !!lyricText) || !!captionStyle} lyricText={lyricText}
+            captionStyle={captionStyle} onDone={onClose}
           />
         )}
 
@@ -323,10 +335,12 @@ function Overlay({ text, y }: { text: string; y: number }) {
   );
 }
 
-function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopText, lyricsOn, setLyricsOn, moment, lyricPick, setLyricPick, lyricText }: {
+function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopText, lyricsOn, setLyricsOn, moment, lyricPick, setLyricPick, lyricText,
+  captionStyle, setCaptionStyle, captionWords, timed }: {
   kit: Kit; range: [number, number]; muted: boolean; setMuted: (m: boolean) => void; posX: number; setPosX: (n: number) => void;
   topText: string; setTopText: (s: string) => void; lyricsOn: boolean; setLyricsOn: (b: boolean) => void;
   moment?: Moment; lyricPick: string; setLyricPick: (s: string) => void; lyricText: string;
+  captionStyle: CaptionStyleId | null; setCaptionStyle: (s: CaptionStyleId | null) => void; captionWords: CapWordList; timed: boolean;
 }) {
   const [start, end] = range;
   const vref = useRef<HTMLVideoElement>(null);
@@ -354,8 +368,9 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
             className="size-full object-cover"
             style={{ objectPosition: `${posX}% 50%` }}
           />
-          <Overlay text={topText} y={TEXT.topY} />
-          <Overlay text={lyricText} y={TEXT.lyricY} />
+          {captionStyle !== "06-pov-hook" && <Overlay text={topText} y={TEXT.topY} />}
+          {!captionStyle && <Overlay text={lyricText} y={TEXT.lyricY} />}
+          <CaptionOverlay video={vref} style={captionStyle} words={captionWords} start={start} hook={topText} />
           <MuteBtn muted={muted} onToggle={() => setMuted(!muted)} />
         </div>
       </div>
@@ -367,7 +382,10 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
         </label>
       )}
 
+      <CaptionPicker value={captionStyle} onChange={setCaptionStyle} words={captionWords} poster={kit.poster_url} hook={topText} timed={timed} />
+
       <div className="flex flex-col gap-2">
+        {captionStyle === "06-pov-hook" && <p className="text-[13px] text-dim">Textul de mai jos apare în cutia albă de sus.</p>}
         <div className="flex flex-wrap gap-2">
           {TEXT_IDEAS.map((t) => (
             <button
@@ -384,7 +402,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
         <input className={field} value={topText} maxLength={60} onChange={(e) => setTopText(e.target.value)} placeholder="Textul tău" aria-label="Text sus" />
       </div>
 
-      {hasLyrics && (
+      {hasLyrics && !captionStyle && (
         <div className="flex flex-col gap-2">
           <button
             type="button"
@@ -498,9 +516,9 @@ function DownloadStep({ kit, exp, start, codeInfo, codeBusy, getCode, caption, n
 
 /* ------------------------------------------------------------------ step 4 */
 
-function LinkStep({ kit, accounts, act, code, caption, start, end, momentId, topText, lyricsOn, lyricText, onDone }: {
+function LinkStep({ kit, accounts, act, code, caption, start, end, momentId, topText, lyricsOn, lyricText, captionStyle, onDone }: {
   kit: Kit; accounts: { platform: string; handle: string }[]; act: Act; code: string; caption: string; start: number; end: number;
-  momentId: number | null; topText: string; lyricsOn: boolean; lyricText: string; onDone: () => void;
+  momentId: number | null; topText: string; lyricsOn: boolean; lyricText: string; captionStyle: CaptionStyleId | null; onDone: () => void;
 }) {
   const toast = useToast();
   const [url, setUrl] = useState("");
@@ -517,6 +535,7 @@ function LinkStep({ kit, accounts, act, code, caption, start, end, momentId, top
       await api("/api/clips", "POST", {
         kitId: kit.id, code, postUrl: url.trim(), startS: start, endS: end, momentId: momentId ?? undefined,
         overlayText: topText.trim() || undefined, lyricsOn, caption, lyricLine: lyricsOn ? lyricText : undefined,
+        captionStyle: captionStyle ?? undefined,
       });
       toast("Clip trimis.");
       await act(async () => {});

@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import fs from "node:fs";
 import path from "node:path";
 import { seed } from "./seed";
+import { backfillCaptionWords } from "./captionWords";
 import { joinArtist } from "../lib/fans";
 import { SETTINGS_CACHE, stats } from "./shared";
 
@@ -195,6 +196,10 @@ export async function ensureSchema(db: Db) {
     alter table rewards add column if not exists venue text;
     alter table rewards add column if not exists per_fan_limit int;
     insert into settings (key, value) values ('points_per_leu', '100') on conflict do nothing`);
+
+  // Styled captions: word timings per kit (design-lab).
+  await db.exec("alter table kits add column if not exists caption_words jsonb not null default '[]'");
+  await backfillCaptionWords(db);
 }
 
 /** No dataDir = in-memory (tests). Applies schema.sql when tables are missing. Does not seed. */
@@ -213,7 +218,7 @@ const g = globalThis as unknown as { __superurziDb?: Promise<Db>; __superurziPoo
 
 // Bump when ensureSchema gains a step. A singleton opened by an older revision (a dev server that hot-reloaded)
 // runs the new steps once, instead of waiting for a restart.
-const SCHEMA_REV = 8;
+const SCHEMA_REV = 9;
 
 // Held for the length of a transaction: two instances starting at once (or a reset during a start) take turns.
 const BOOTSTRAP_LOCK = 7305130401;
