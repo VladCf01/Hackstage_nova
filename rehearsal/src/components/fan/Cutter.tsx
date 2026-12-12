@@ -17,11 +17,11 @@ import { realLyric, stylesForKind, wordsFromText, wordsFromTimings, type CapWord
 import { CaptionPicker } from "./CaptionPicker";
 import { ClipCanvas } from "./ClipCanvas";
 import { useKitAssets, type ReframePlan } from "./kitAssets";
+import { maxClipS } from "@/lib/clipLength";
 type CapWordList = CapWord[];
 
-// TODO: read from settings (clip_min_s / clip_max_s) once the room endpoint exposes them. The server enforces the same 7-60.
+// TODO: read clip_min_s from settings once the room endpoint exposes it. The server enforces the same limits (lib/clipLength).
 const MIN_S = 7;
-const MAX_S = 60;
 const STEPS = ["Alege momentul", "Fă-l al tău", "Descarcă", "Pune linkul"];
 /** Ready-made top lines per kind of material (the fan can always type their own). */
 function textIdeas(kind: Kit["kind"]): string[] {
@@ -73,6 +73,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   const toast = useToast();
   const accounts = data.me.accounts ?? [];
   const dur = kit.duration_s ?? 60;
+  const MAX_S = maxClipS(kit.kind);
   const first = kit.moments[0];
   const [step, setStep] = useState(0);
   const [stepDir, setStepDir] = useState(0); // +1 forward, -1 back: the next step slides in from that side
@@ -247,6 +248,7 @@ function PickStep({ kit, dur, range, setRange, muted, setMuted }: {
   kit: Kit; dur: number; range: [number, number]; setRange: (r: [number, number]) => void; muted: boolean; setMuted: (m: boolean) => void;
 }) {
   const [start, end] = range;
+  const MAX_S = maxClipS(kit.kind);
   const vref = useRef<HTMLVideoElement>(null);
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const [drag, setDrag] = useState<null | "start" | "end">(null);

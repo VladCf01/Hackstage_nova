@@ -60,7 +60,7 @@ const ERRORS: Record<string, string> = {
   CODE_INVALID: "Codul nu mai e valid. Ia unul nou și postează din nou.",
   ACCOUNT_NOT_CONNECTED: "Conectează mai întâi contul.",
   ACCOUNT_MISMATCH: "Postarea nu e pe contul pe care l-ai conectat.",
-  BAD_RANGE: "Alege între 7 și 60 de secunde din material.",
+  BAD_RANGE: "Alege între 7 și 60 de secunde din material (90 la podcast).",
   BAD_HANDLE: "Handle: 2–30 de caractere, litere mici, cifre, . și _",
   INTERNAL: "Ceva n-a mers de partea noastră. Mai încearcă.",
 };

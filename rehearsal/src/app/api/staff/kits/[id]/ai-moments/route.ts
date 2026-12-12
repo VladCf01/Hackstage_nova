@@ -1,6 +1,6 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120; // one Claude call over a full transcript
+export const maxDuration = 300; // one Claude call over the full transcript, plus an editor pass for podcasts
 import { handler, idParam, type Ctx } from "@/lib/http";
 import { aiMomentsForKit } from "@/lib/aiMoments";
 

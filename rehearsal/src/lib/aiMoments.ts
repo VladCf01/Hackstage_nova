@@ -5,11 +5,15 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "@/db";
 import { AppError } from "./errors";
+import { maxClipS } from "./clipLength";
 
 /**
  * AI moments for a kit: the in-app version of ai-clipper's pick_moments.py. The kit's transcript (precomputed word
  * timings, <assets>.words.json) and loudness (<assets>.energy.json) go to Claude with the rubric for the kind of
- * material; the answer is snapped to word boundaries, kept to 7-60 s, and replaces the kit's moments.
+ * material. For podcasts a second pass re-reads each pick with the transcript around it and moves its edges so the clip
+ * opens with its context and ends on a finished thought; then code-level guards snap every edge to a real sentence end
+ * (never on "deci", "și", "e", "la..."). Lengths: 7-60 s, podcasts up to 90 s (lib/clipLength). The result replaces
+ * the kit's moments.
  *
  * Who answers: by default Claude Code on this machine (`claude -p`, signed in with the user's Claude plan, so no
  * separate API account or key); with ANTHROPIC_API_KEY set, the Claude API instead (billed to that Console account).
@@ -30,11 +34,19 @@ By kind of material:
   at most one thank-you / outro ("outro"). Use the loudness column: louder = more atmosphere. 8-10 moments for ~40 min.
 - podcast / interview: about the GUEST ARTIST (the person fans follow), not the host: strong or inspiring statements
   ("quote"), stories with a punchline ("story"), funny reactions ("reaction"), emotional or vulnerable confessions
-  ("quote"). 20-45 s each, the clip must make sense on its own. About 1 moment per 7 minutes.
+  ("quote"). The clip must make sense on its own to someone who never saw the episode. About 1 moment per 7 minutes.
+  Let each moment run as long as its idea needs, and no longer:
+  * funny: the setup, the punchline AND the laugh or reaction after it (usually 20-60 s);
+  * emotional, vulnerable or inspiring: the whole point until it lands, plus the beat after it (usually 30-90 s);
+  * story: from the first line that sets it up to its resolution or punchline (up to 90 s).
+  If the guest answers a question, start at the host's question when the answer needs it to make sense.
 
 Hard rules:
-- A moment is a contiguous range of transcript lines, 7-50 s (never longer: over 60 s gets cut mid-sentence).
-- Start at the start of a sentence and end after the last word of one; use first_words / last_words to cut inside a line.
+- A moment is a contiguous range of transcript lines. Length: song and concert 7-50 s; podcast 15-85 s (the app cuts
+  anything over 60 s, or over 90 s for a podcast).
+- Start at the start of a sentence and end after the last word of a FINISHED thought: never on a connector or a half
+  sentence ("deci", "și", "dar", "că", "e", "la...", "nu"), never while the speaker is still going. Use first_words /
+  last_words to cut inside a line. A line starting with ⏸ follows a pause: often a new turn or a new idea.
 - Brand safety: this is the artist's official fan club. Skip self-harm, violence, sexual content, drugs, mocking
   people, and anything that would embarrass the artist or a third party. Skip covers of other artists' songs.
 - Don't invent song titles; if unsure, label by the lyric or the quote itself. Moments must not overlap; spread them
@@ -66,6 +78,44 @@ const SCHEMA = {
   required: ["moments"],
   additionalProperties: false,
 } as const;
+
+const REVIEW_RUBRIC = `You are the editor checking clips cut from a podcast for the artist's fan club (TikTok / Reels / Shorts).
+For each candidate you get its current first and last line and the transcript around it, with line indices.
+Fix the edges so that someone who never saw the episode understands it and feels it end:
+- START: at the beginning of a sentence; if it is an answer that needs the host's question, start at the question.
+- END: after the last word of a finished thought. Funny: keep the punchline and the laugh/reaction after it.
+  Emotional or inspiring: keep going until the point lands. Story: until its resolution. Never end on a connector or a
+  half sentence ("deci", "și", "dar", "că", "e", "la...", "nu"), never while the speaker is still mid-idea.
+- Length 15-85 s (shown per line as time). Shorten only when the clip drags past its point.
+- keep=false only when, read with its context, it is not a good standalone clip or not brand-safe.
+Return every candidate by its id. first_words / last_words: 2-4 words copied exactly from start_line / end_line.`;
+
+const REVIEW_SCHEMA = {
+  type: "object",
+  properties: {
+    moments: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "integer" },
+          keep: { type: "boolean" },
+          start_line: { type: "integer" },
+          end_line: { type: "integer" },
+          first_words: { type: "string" },
+          last_words: { type: "string" },
+          note: { type: "string", description: "one short English note: what you changed and why" },
+        },
+        required: ["id", "keep", "start_line", "end_line", "first_words", "last_words", "note"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["moments"],
+  additionalProperties: false,
+} as const;
+
+interface Reviewed { id: number; keep: boolean; start_line: number; end_line: number; first_words: string; last_words: string; note: string }
 
 type W = [string, number, number];
 interface Line { i0: number; i1: number; start: number; end: number; text: string }
@@ -102,18 +152,57 @@ function findSeq(words: W[], from: number, to: number, phrase: string, last: boo
   return last ? hits[hits.length - 1] + p.length - 1 : hits[0];
 }
 
-/** Word range -> seconds, padded 0.2 s before / 0.4 s after but never into a neighbouring word; trimmed to 60 s at a sentence end. */
-function snap(words: W[], a: number, b: number): [number, number] | null {
-  const mid = (w: W) => (w[1] + w[2]) / 2;
-  const st = Math.max(words[a][1] - 0.2, a > 0 ? mid(words[a - 1]) + 0.02 : 0);
+/** Romanian words a finished thought does not end on, and a standalone clip does not open with. */
+const DANGLING = new Set(["si", "și", "dar", "deci", "ca", "că", "e", "la", "nu", "adica", "adică", "pentru", "care", "iar", "sau", "ori",
+  "daca", "dacă", "cand", "când", "unde", "cu", "de", "in", "în", "pe", "din", "a", "al", "o", "un", "mai", "sa", "să", "ce", "cum", "gen",
+  "practic", "asa", "așa", "fiindca", "fiindcă", "pentruca", "pentrucă", "ci", "ba", "the", "and", "but", "so"]);
+const OPENERS = new Set(["si", "și", "dar", "deci", "ca", "că", "adica", "adică", "iar", "sau", "fiindca", "fiindcă", "ci"]);
+const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** True when the clip may end after word j: the sentence closes (or a long pause follows) and the word is not a connector. */
+function endsThought(words: W[], j: number): boolean {
+  const w = words[j][0];
+  if (DANGLING.has(bare(w))) return false;
+  if (/(\.\.\.|…)$/.test(w)) return false; // trailing off: the speaker goes on
+  if (/[.?!]["”»]?$/.test(w)) return true;
+  return j + 1 >= words.length || words[j + 1][1] - words[j][2] > 1.2;
+}
+
+/**
+ * Moves a clip's last word to a real end of thought: forward to the next one that fits in maxS (the speaker usually
+ * finishes within a sentence or two), else back to the last one inside the clip, else leaves it.
+ */
+function fixEnd(words: W[], a: number, b: number, maxS: number): number {
+  if (endsThought(words, b)) return b;
+  const st = words[a][1];
+  for (let k = b + 1; k < words.length && words[k][2] + 0.4 - st <= maxS; k++) if (endsThought(words, k)) return k;
+  for (let k = b - 1; k > a && words[k][2] - st >= 7; k--) if (endsThought(words, k)) return k;
+  return b;
+}
+
+/** A clip opening on "Deci…", "Și…", "Dar…" starts mid-idea: move back to that sentence's start if it still fits. */
+function fixStart(words: W[], a: number, b: number, maxS: number): number {
+  if (!OPENERS.has(bare(words[a][0]))) return a;
+  for (let k = a - 1; k >= 0 && a - k <= 40 && words[b][2] + 0.4 - words[k][1] <= maxS; k--) {
+    if (k === 0 || endsThought(words, k - 1)) return OPENERS.has(bare(words[k][0])) ? a : k;
+  }
+  return a;
+}
+
+/**
+ * Word range -> seconds, padded 0.2 s before / 0.4 s after but stopping short of the neighbouring words (cutting at
+ * the middle of the next word let its first syllable in: "...Am plecat. De"); trimmed to maxS at a sentence end.
+ */
+function snap(words: W[], a: number, b: number, maxS = 60): [number, number] | null {
+  const st = Math.max(0, Math.min(words[a][1], Math.max(words[a][1] - 0.2, a > 0 ? words[a - 1][2] + 0.03 : 0)));
   let j = b;
-  while (j > a && words[j][2] + 0.4 - st > 60) j--;
-  if (j < b) { // over 60 s: back off to the last sentence end that fits
+  while (j > a && words[j][2] + 0.4 - st > maxS) j--;
+  if (j < b) { // over maxS: back off to the last sentence end that fits
     let k = j;
     while (k > a && !/[.?!…]$/.test(words[k][0])) k--;
     if (k > a) j = k;
   }
-  const en = Math.min(words[j][2] + 0.4, j + 1 < words.length ? mid(words[j + 1]) - 0.02 : words[j][2] + 0.4);
+  const en = Math.max(words[j][2], Math.min(words[j][2] + 0.4, j + 1 < words.length ? words[j + 1][1] - 0.05 : words[j][2] + 0.4));
   return en - st >= 7 ? [Math.round(st * 100) / 100, Math.round(en * 100) / 100] : null;
 }
 
@@ -138,15 +227,44 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
 
   const lines = toLines(words);
   const lufs = (t: number) => energy?.lufs[String(Math.floor(t / energy.window) * energy.window)];
-  const sheet = lines.map((l, i) => {
+  const row = (i: number) => {
+    const l = lines[i];
     const e = energy ? `\t${(lufs(l.start) ?? NaN).toFixed(0)}LUFS` : "";
-    return `${i}\t${mmss(l.start)}${e}\t${l.text}`;
-  }).join("\n");
+    const pause = i > 0 && l.start - lines[i - 1].end > 1 ? "⏸ " : "";
+    return `${i}\t${mmss(l.start)}${e}\t${pause}${l.text}`;
+  };
+  const sheet = lines.map((_, i) => row(i)).join("\n");
+  const maxS = maxClipS(kit.kind);
   const prompt = `Material: ${kit.title} | artist: ${artist?.name ?? "?"} | kind: ${kit.kind} | duration: ${mmss(kit.duration_s ?? lines.at(-1)!.end)}\n`
     + `Transcript lines (index, time, ${energy ? "loudness, " : ""}text):\n\n${sheet}`;
 
-  const answer = process.env.ANTHROPIC_API_KEY ? await viaApi(prompt) : await viaClaudeCode(prompt);
-  const picked = answer.moments;
+  const ask = <T,>(system: string, user: string, schema: object) =>
+    process.env.ANTHROPIC_API_KEY ? viaApi<T>(system, user, schema) : viaClaudeCode<T>(system, user, schema);
+  const answer = await ask<Picked>(RUBRIC, prompt, SCHEMA);
+  let picked = answer.moments;
+  let review: Answer<Reviewed> | null = null;
+
+  // podcasts: a second, editor pass over each pick with the transcript around it
+  if (kit.kind === "podcast" && picked.length) {
+    const blocks = picked.map((m, id) => {
+      const s0 = Math.max(0, m.start_line - 12), s1 = Math.min(lines.length - 1, m.end_line + 12);
+      const ctx = Array.from({ length: s1 - s0 + 1 }, (_, k) => row(s0 + k)).join("\n");
+      return `## Candidate ${id} (${m.kind}): ${m.label}\nNow lines ${m.start_line}-${m.end_line}, "${m.first_words}" … "${m.last_words}"\n${ctx}`;
+    }).join("\n\n");
+    try {
+      review = await ask<Reviewed>(REVIEW_RUBRIC, `Material: ${kit.title} | artist: ${artist?.name ?? "?"}\n\n${blocks}`, REVIEW_SCHEMA);
+      const byId = new Map(review.moments.map((r) => [r.id, r]));
+      picked = picked.flatMap((m, id) => {
+        const r = byId.get(id);
+        if (!r) return [m];
+        if (!r.keep) return [];
+        return [{ ...m, start_line: r.start_line, end_line: r.end_line, first_words: r.first_words, last_words: r.last_words }];
+      });
+    } catch {
+      // the first pass alone is still usable; the code guards below fix the edges
+      review = null;
+    }
+  }
 
   // map lines -> word ranges, snap, drop overlaps
   const used: [number, number][] = [];
@@ -154,10 +272,12 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
   for (const m of [...picked].sort((x, y) => x.start_line - y.start_line)) {
     const L0 = lines[Math.max(0, m.start_line)], L1 = lines[Math.min(lines.length - 1, m.end_line)];
     if (!L0 || !L1 || L1.i1 < L0.i0) continue;
-    const a = findSeq(words, L0.i0, L0.i1, m.first_words, false) ?? L0.i0;
-    const b = findSeq(words, L1.i0, L1.i1, m.last_words, true) ?? L1.i1;
-    if (b <= a || used.some(([u0, u1]) => !(b < u0 || a > u1))) continue;
-    const t = snap(words, a, b);
+    let a = findSeq(words, L0.i0, L0.i1, m.first_words, false) ?? L0.i0;
+    let b = findSeq(words, L1.i0, L1.i1, m.last_words, true) ?? L1.i1;
+    if (b <= a) continue;
+    if (kit.kind === "podcast") { b = fixEnd(words, a, b, maxS); a = fixStart(words, a, b, maxS); }
+    if (used.some(([u0, u1]) => !(b < u0 || a > u1))) continue;
+    const t = snap(words, a, b, maxS);
     if (!t) continue;
     used.push([a, b]);
     rows.push({ start: t[0], end: t[1], label: m.label.trim().slice(0, 120), lyric: shortLine(words.slice(a, b + 1).map((w) => w[0])),
@@ -174,16 +294,21 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
         [kitId, r.start, r.end, r.label, r.lyric, sort++, r.kind, r.why, r.score]);
     }
   });
-  return { moments: rows.length, model: answer.model, via: answer.via, inputTokens: answer.inputTokens, outputTokens: answer.outputTokens, costUsd: answer.costUsd };
+  const r = review;
+  return {
+    moments: rows.length, model: answer.model, via: answer.via, reviewed: !!r,
+    inputTokens: answer.inputTokens + (r?.inputTokens ?? 0), outputTokens: answer.outputTokens + (r?.outputTokens ?? 0),
+    costUsd: Math.round((answer.costUsd + (r?.costUsd ?? 0)) * 1000) / 1000,
+  };
 }
 
-interface Answer { moments: Picked[]; model: string; via: "claude-code" | "api"; inputTokens: number; outputTokens: number; costUsd: number }
+interface Answer<T> { moments: T[]; model: string; via: "claude-code" | "api"; inputTokens: number; outputTokens: number; costUsd: number }
 
 /** Claude Code in print mode: the user's Claude plan, no API key. Isolated: no tools, no user settings or hooks. */
-async function viaClaudeCode(prompt: string): Promise<Answer> {
+async function viaClaudeCode<T>(system: string, prompt: string, schema: object): Promise<Answer<T>> {
   const bin = process.env.CLAUDE_BIN ?? path.join(os.homedir(), ".local", "bin", "claude");
   const args = ["-p", "--model", MODEL, "--output-format", "json", "--tools", "", "--setting-sources", "", "--no-session-persistence",
-    "--system-prompt", RUBRIC, "--json-schema", JSON.stringify(SCHEMA)];
+    "--system-prompt", system, "--json-schema", JSON.stringify(schema)];
   const out: string = await new Promise((resolve, reject) => {
     const child = spawn(fs.existsSync(/*turbopackIgnore: true*/ bin) ? bin : "claude", args, { cwd: os.tmpdir(), env: { ...process.env, ANTHROPIC_API_KEY: "" } });
     let stdout = "", stderr = "";
@@ -197,7 +322,7 @@ async function viaClaudeCode(prompt: string): Promise<Answer> {
     });
     child.stdin.end(prompt);
   });
-  let d: { is_error?: boolean; result?: string; structured_output?: { moments?: Picked[] }; total_cost_usd?: number;
+  let d: { is_error?: boolean; result?: string; structured_output?: { moments?: T[] }; total_cost_usd?: number;
     usage?: { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number } };
   try { d = JSON.parse(out); } catch { throw new AppError("AI_ERROR", "Claude Code returned something unreadable; try again"); }
   if (d.is_error) {
@@ -206,7 +331,7 @@ async function viaClaudeCode(prompt: string): Promise<Answer> {
     if (/limit|usage/i.test(r)) throw new AppError("AI_LIMIT", `Your Claude plan's usage limit was reached: ${r.slice(0, 160)}`);
     throw new AppError("AI_ERROR", `Claude Code: ${r.slice(0, 200)}`);
   }
-  const moments = d.structured_output?.moments ?? (() => { try { return (JSON.parse(d.result ?? "{}") as { moments?: Picked[] }).moments; } catch { return undefined; } })();
+  const moments = d.structured_output?.moments ?? (() => { try { return (JSON.parse(d.result ?? "{}") as { moments?: T[] }).moments; } catch { return undefined; } })();
   if (!moments) throw new AppError("AI_EMPTY", "Claude returned no moments; try again");
   const u = d.usage ?? {};
   return {
@@ -217,14 +342,14 @@ async function viaClaudeCode(prompt: string): Promise<Answer> {
 }
 
 /** Claude API with ANTHROPIC_API_KEY (Console account, billed per token). */
-async function viaApi(prompt: string): Promise<Answer> {
+async function viaApi<T>(system: string, prompt: string, schema: object): Promise<Answer<T>> {
   const client = new Anthropic();
   const res = await client.beta.messages.create({
     model: MODEL,
     max_tokens: 16000,
-    system: RUBRIC,
+    system,
     messages: [{ role: "user", content: prompt }],
-    output_config: { effort: "high", format: { type: "json_schema", schema: SCHEMA as unknown as Record<string, unknown> } },
+    output_config: { effort: "high", format: { type: "json_schema", schema: schema as unknown as Record<string, unknown> } },
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
   } as unknown as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming).catch((e: unknown) => {
@@ -240,7 +365,7 @@ async function viaApi(prompt: string): Promise<Answer> {
   if (res.stop_reason === "refusal") throw new AppError("AI_REFUSED", "The model declined this material");
   if (res.stop_reason === "max_tokens") throw new AppError("AI_CUT", "The answer was cut off; try again");
   const text = res.content.find((b) => b.type === "text");
-  const moments = (JSON.parse(text && "text" in text ? text.text : "{}") as { moments?: Picked[] }).moments ?? [];
+  const moments = (JSON.parse(text && "text" in text ? text.text : "{}") as { moments?: T[] }).moments ?? [];
   const [pin, pout] = PRICE[res.model] ?? [0, 0];
   return {
     moments, model: res.model, via: "api", inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens,
@@ -249,4 +374,4 @@ async function viaApi(prompt: string): Promise<Answer> {
 }
 
 /** exported for tests */
-export const __test = { toLines, snap, findSeq };
+export const __test = { toLines, snap, findSeq, endsThought, fixEnd, fixStart };

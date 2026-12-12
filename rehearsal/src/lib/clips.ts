@@ -2,6 +2,7 @@ import type { Db } from "../db";
 import { AppError } from "./errors";
 import { checkCaption, detectPlatform, tiktokHandle } from "./material";
 import { getNum } from "./settings";
+import { maxClipS } from "./clipLength";
 
 export interface SubmitClipInput {
   fanId: number;
@@ -27,7 +28,7 @@ export async function submitClip(db: Db, i: SubmitClipInput) {
     if (!i.postUrl || !i.postUrl.trim()) throw new AppError("BAD_REQUEST", "postUrl is required");
     const postUrl = i.postUrl.trim();
     const platform = detectPlatform(postUrl);
-    const kit = await t.one<{ id: number; artist_id: number; status: string; duration_s: number | null }>("select * from kits where id=$1", [i.kitId]);
+    const kit = await t.one<{ id: number; artist_id: number; status: string; duration_s: number | null; kind: string }>("select * from kits where id=$1", [i.kitId]);
     if (!kit) throw new AppError("NOT_FOUND", "Kit not found", 404);
     if (kit.status !== "approved") throw new AppError("KIT_NOT_APPROVED", "This kit is not available", 409);
     const member = await t.one("select 1 from memberships where fan_id=$1 and artist_id=$2", [i.fanId, kit.artist_id]);
@@ -58,7 +59,7 @@ export async function submitClip(db: Db, i: SubmitClipInput) {
     }
 
     const startS = Number(i.startS), endS = Number(i.endS);
-    const minS = await getNum(t, "clip_min_s"), maxS = await getNum(t, "clip_max_s");
+    const minS = await getNum(t, "clip_min_s"), maxS = maxClipS(kit.kind, await getNum(t, "clip_max_s"));
     if (!Number.isFinite(startS) || !Number.isFinite(endS) || startS < 0 || endS <= startS
       || (kit.duration_s != null && endS > kit.duration_s) || endS - startS < minS || endS - startS > maxS) {
       throw new AppError("BAD_RANGE", `Pick a range of ${minS} to ${maxS} seconds inside the material`, 400);
