@@ -1,0 +1,54 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Helvetica Neue,62,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,50,50,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.13,0:00:00.47,Cap,,0,0,0,,{\kf20}DUPĂ {\kf3}AIA {\kf12}AM
+Dialogue: 0,0:00:00.49,0:00:01.05,Cap,,0,0,0,,{\kf24}AVUT {\kf11}UN {\kf22}UNDE
+Dialogue: 0,0:00:01.07,0:00:02.33,Cap,,0,0,0,,{\kf16}A {\kf67}FALSIFICAT {\kf44}POZELE
+Dialogue: 0,0:00:02.35,0:00:03.61,Cap,,0,0,0,,{\kf38}MELE {\kf19}ȘI {\kf70}AL
+Dialogue: 0,0:00:03.63,0:00:05.11,Cap,,0,0,0,,{\kf40}FIICEI {\kf29}MELE. {\k40}{\kf39}ERA
+Dialogue: 0,0:00:05.13,0:00:05.76,Cap,,0,0,0,,{\kf38}UN
+Dialogue: 0,0:00:06.35,0:00:07.15,Cap,,0,0,0,,{\kf46}PAȘAPORT {\kf20}ȘI {\kf15}A
+Dialogue: 0,0:00:07.17,0:00:07.90,Cap,,0,0,0,,{\kf48}FĂCUT
+Dialogue: 0,0:00:08.53,0:00:09.24,Cap,,0,0,0,,{\kf46}PHOTOSHOP
+Dialogue: 0,0:00:09.79,0:00:10.50,Cap,,0,0,0,,{\kf46}CU
+Dialogue: 0,0:00:11.53,0:00:12.31,Cap,,0,0,0,,{\kf20}POZA {\kf29}MEA {\kf29}ȘI
+Dialogue: 0,0:00:12.33,0:00:12.71,Cap,,0,0,0,,{\kf12}MAI {\kf13}ERA {\kf14}ÎNCĂ
+Dialogue: 0,0:00:12.73,0:00:13.25,Cap,,0,0,0,,{\kf17}UNUL {\kf12}CU {\kf24}POZA
+Dialogue: 0,0:00:13.27,0:00:14.39,Cap,,0,0,0,,{\kf22}LUI {\kf74}FETIȚA {\kf17}MEA
+Dialogue: 0,0:00:14.41,0:00:14.81,Cap,,0,0,0,,{\kf12}ȘI {\kf9}A {\kf20}ZIS
+Dialogue: 0,0:00:14.83,0:00:15.28,Cap,,0,0,0,,{\kf20}CĂ
+Dialogue: 0,0:00:16.31,0:00:17.53,Cap,,0,0,0,,{\kf40}A {\kf40}CONTACTAT {\kf44}POLIȚIA
+Dialogue: 0,0:00:17.55,0:00:18.37,Cap,,0,0,0,,{\kf40}ROMÂNĂ {\kf13}SĂ {\kf29}SPUNĂ
+Dialogue: 0,0:00:18.39,0:00:18.71,Cap,,0,0,0,,{\kf12}CĂ {\kf11}EU {\kf10}NU
+Dialogue: 0,0:00:18.73,0:00:19.95,Cap,,0,0,0,,{\kf15}SUNT {\kf40}ANTONIA {\kf61}ADEVĂRATĂ,
+Dialogue: 0,0:00:19.97,0:00:20.29,Cap,,0,0,0,,{\kf5}CĂ {\kf9}EU {\kf18}MĂ
+Dialogue: 0,0:00:20.31,0:00:21.67,Cap,,0,0,0,,{\kf42}PREFAC, {\k3}{\kf35}ANTONIA {\kf56}ADEVĂRATĂ
+Dialogue: 0,0:00:21.69,0:00:22.17,Cap,,0,0,0,,{\kf7}E {\kf15}DE {\kf26}FAPT
+Dialogue: 0,0:00:22.19,0:00:23.67,Cap,,0,0,0,,{\kf100}SECHESTRATĂ {\kf33}UNDEVA {\kf16}ÎN
+Dialogue: 0,0:00:23.69,0:00:24.85,Cap,,0,0,0,,{\kf39}AFRICA {\kf66}ȘI {\kf11}O
+Dialogue: 0,0:00:24.87,0:00:25.29,Cap,,0,0,0,,{\kf12}ARE {\kf11}ȘI {\kf20}PE
+Dialogue: 0,0:00:25.31,0:00:26.17,Cap,,0,0,0,,{\kf24}FIICA {\kf18}MEA {\kf46}ȘI
+Dialogue: 0,0:00:26.19,0:00:26.65,Cap,,0,0,0,,{\kf13}CĂ {\kf12}EU {\kf21}NU
+Dialogue: 0,0:00:26.67,0:00:27.83,Cap,,0,0,0,,{\kf12}SUNT {\kf24}AIA {\kf81}ADEVĂRATĂ.
+Dialogue: 0,0:00:27.85,0:00:29.05,Cap,,0,0,0,,{\kf38}DA, {\k5}{\kf13}M-A {\kf56}CONTACTAT,
+Dialogue: 0,0:00:29.07,0:00:29.87,Cap,,0,0,0,,{\kf14}M-A {\kf25}SUNAT {\kf41}POLIȚIA
+Dialogue: 0,0:00:29.89,0:00:30.43,Cap,,0,0,0,,{\kf32}ODATĂ {\kf13}ȘI {\kf10}A
+Dialogue: 0,0:00:30.45,0:00:31.61,Cap,,0,0,0,,{\kf35}SPUS {\kf33}DACĂ {\kf48}MĂ
+Dialogue: 0,0:00:31.63,0:00:32.87,Cap,,0,0,0,,{\kf24}SIMT {\kf82}HĂRȚUITĂ. {\k13}{\kf5}EU
+Dialogue: 0,0:00:32.89,0:00:33.43,Cap,,0,0,0,,{\kf14}AM {\kf25}AFLAT {\kf16}DE
+Dialogue: 0,0:00:33.45,0:00:34.13,Cap,,0,0,0,,{\kf11}LA {\kf25}EL {\kf31}DUPĂ
+Dialogue: 0,0:00:34.15,0:00:34.57,Cap,,0,0,0,,{\kf4}ACEEA, {\k7}{\kf5}NU {\kf25}ȘTIAM
+Dialogue: 0,0:00:34.59,0:00:35.57,Cap,,0,0,0,,{\kf12}DE {\kf51}SITUAȚIA {\kf22}ASTA.
+Dialogue: 0,0:00:35.59,0:00:36.31,Cap,,0,0,0,,{\kf27}OMUL {\kf16}NU {\kf29}ȘTIU
+Dialogue: 0,0:00:36.33,0:00:37.41,Cap,,0,0,0,,{\kf57}CE {\kf38}FĂCEA, {\k3}{\kf9}DAR
+Dialogue: 0,0:00:37.43,0:00:38.51,Cap,,0,0,0,,{\kf22}CHIAR {\kf54}A {\kf33}AJUNS
+Dialogue: 0,0:00:38.53,0:00:39.56,Cap,,0,0,0,,{\kf16}LA {\kf61}AMBASADĂ.

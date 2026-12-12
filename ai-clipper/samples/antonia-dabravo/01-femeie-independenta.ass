@@ -1,0 +1,56 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Helvetica Neue,62,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,50,50,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.20,0:00:01.26,Cap,,0,0,0,,{\kf53}ÎNTOTDEAUNA {\kf20}MAMA: {\k19}{\kf13}SĂ
+Dialogue: 0,0:00:01.28,0:00:02.60,Cap,,0,0,0,,{\kf18}FII {\kf37}FEMEIE {\kf65}INDEPENDENTĂ.
+Dialogue: 0,0:00:02.62,0:00:04.10,Cap,,0,0,0,,{\kf20}FEMEIE {\kf57}INDEPENDENTĂ. {\k50}{\kf22}ASTA
+Dialogue: 0,0:00:04.12,0:00:04.62,Cap,,0,0,0,,{\kf15}ȚI-A {\kf8}ZIS {\kf27}MAICĂ
+Dialogue: 0,0:00:04.64,0:00:04.99,Cap,,0,0,0,,{\kf10}TA.
+Dialogue: 0,0:00:05.36,0:00:06.36,Cap,,0,0,0,,{\kf53}SĂ {\kf12}NU {\kf36}DEPIND
+Dialogue: 0,0:00:06.38,0:00:07.42,Cap,,0,0,0,,{\kf13}PE {\kf27}NICIUN {\kf46}BĂRBAT.
+Dialogue: 0,0:00:07.44,0:00:08.38,Cap,,0,0,0,,{\kf51}PENTRU {\kf10}CĂ, {\k9}{\kf24}DOAMNE
+Dialogue: 0,0:00:08.40,0:00:09.21,Cap,,0,0,0,,{\kf56}FEREȘTE,
+Dialogue: 0,0:00:09.80,0:00:10.45,Cap,,0,0,0,,{\kf39}OK,
+Dialogue: 0,0:00:10.84,0:00:11.84,Cap,,0,0,0,,{\kf27}SUNTEȚI {\kf44}ÎMPREUNĂ {\kf29}PESTE
+Dialogue: 0,0:00:11.86,0:00:12.40,Cap,,0,0,0,,{\kf29}NOAPTE, {\k6}{\kf10}EL {\kf9}ARE
+Dialogue: 0,0:00:12.42,0:00:13.64,Cap,,0,0,0,,{\kf48}CHESTIILE {\kf18}LUI, {\k17}{\kf39}MAȘINA
+Dialogue: 0,0:00:13.66,0:00:14.71,Cap,,0,0,0,,{\kf20}LUI, {\k15}{\kf20}CASA {\kf24}LUI,
+Dialogue: 0,0:00:14.86,0:00:15.68,Cap,,0,0,0,,{\kf17}TE {\kf14}DA {\kf39}AFARĂ,
+Dialogue: 0,0:00:15.70,0:00:16.12,Cap,,0,0,0,,{\kf3}TU {\kf25}RĂMÂI {\kf13}PE
+Dialogue: 0,0:00:16.14,0:00:16.66,Cap,,0,0,0,,{\kf27}STRADĂ {\kf14}ȘI {\kf12}EL
+Dialogue: 0,0:00:16.68,0:00:17.70,Cap,,0,0,0,,{\kf61}BINE-MERSI, {\k14}{\kf12}ȘTII? {\k15}{\kf1}ȘI
+Dialogue: 0,0:00:17.72,0:00:18.30,Cap,,0,0,0,,{\kf29}ÎNTOTDEAUNA... {\kf24}CEEA {\kf6}CE
+Dialogue: 0,0:00:18.32,0:00:18.90,Cap,,0,0,0,,{\kf13}NU {\kf12}SE {\kf33}ÎNTÂMPLĂ
+Dialogue: 0,0:00:18.92,0:00:19.34,Cap,,0,0,0,,{\kf18}ACUM, {\k12}{\kf3}TU {\kf10}NU
+Dialogue: 0,0:00:19.36,0:00:20.00,Cap,,0,0,0,,{\kf15}STAI {\kf12}CU {\kf37}BĂIEȚII
+Dialogue: 0,0:00:20.02,0:00:20.38,Cap,,0,0,0,,{\kf13}TĂI {\kf12}ȘI {\kf12}LE
+Dialogue: 0,0:00:20.40,0:00:20.90,Cap,,0,0,0,,{\kf12}ZICI {\kf18}SĂ {\kf21}FIȚI
+Dialogue: 0,0:00:20.92,0:00:22.60,Cap,,0,0,0,,{\kf46}FEMEIE {\kf72}INDEPENDENTĂ, {\k13}{\kf37}FEMEIE
+Dialogue: 0,0:00:22.62,0:00:24.12,Cap,,0,0,0,,{\kf106}INDEPENDENTĂ. {\k15}{\kf12}NU, {\k13}{\kf3}DAR
+Dialogue: 0,0:00:24.14,0:00:25.30,Cap,,0,0,0,,{\kf25}SĂ {\kf63}MUNCEASCĂ, {\k8}{\kf20}ADICĂ
+Dialogue: 0,0:00:25.32,0:00:26.98,Cap,,0,0,0,,{\kf15}SĂ {\kf74}MUNCEASCĂ {\kf77}ȘI
+Dialogue: 0,0:00:27.00,0:00:28.06,Cap,,0,0,0,,{\kf32}SĂ {\kf62}MEREU {\kf13}SĂ
+Dialogue: 0,0:00:28.08,0:00:29.59,Cap,,0,0,0,,{\kf50}PĂSTREZI {\kf36}BANI {\kf39}PENTRU
+Dialogue: 0,0:00:30.60,0:00:31.72,Cap,,0,0,0,,{\kf39}ORICE {\kf39}URGENȚĂ, {\k10}{\kf24}DOAMNE
+Dialogue: 0,0:00:31.74,0:00:33.46,Cap,,0,0,0,,{\kf50}FEREȘTE. {\k29}{\kf32}ASTA {\kf62}TE-A
+Dialogue: 0,0:00:33.48,0:00:34.32,Cap,,0,0,0,,{\kf41}ÎNVĂȚAT, {\k12}{\kf12}SĂ {\kf20}PUI
+Dialogue: 0,0:00:34.34,0:00:35.12,Cap,,0,0,0,,{\kf48}DEOPARTE, {\k7}{\kf10}SĂ {\kf13}AI
+Dialogue: 0,0:00:35.14,0:00:35.76,Cap,,0,0,0,,{\kf25}ACOLO, {\k20}{\kf5}BĂ {\kf12}CĂ
+Dialogue: 0,0:00:35.78,0:00:36.88,Cap,,0,0,0,,{\kf13}NU {\kf2}ȘTIU. {\k55}{\kf39}BANI
+Dialogue: 0,0:00:36.90,0:00:37.49,Cap,,0,0,0,,{\kf34}NEGRI.
+Dialogue: 0,0:00:38.96,0:00:40.08,Cap,,0,0,0,,{\kf22}PENTRU {\kf59}ZILE {\kf24}NEGRE.
+Dialogue: 0,0:00:40.10,0:00:40.48,Cap,,0,0,0,,{\kf19}PARCĂ {\kf12}AȘA {\kf8}E
+Dialogue: 0,0:00:40.50,0:00:41.55,Cap,,0,0,0,,{\kf36}EXPRESIA. {\k1}{\kf15}NU {\kf25}ȘTIU.
+Dialogue: 0,0:00:41.58,0:00:42.40,Cap,,0,0,0,,{\kf31}AȘA {\kf20}ERA. {\k22}{\kf9}SĂ
+Dialogue: 0,0:00:42.42,0:00:43.28,Cap,,0,0,0,,{\kf12}AI {\kf34}BANI {\kf41}PUȘI
+Dialogue: 0,0:00:43.30,0:00:44.02,Cap,,0,0,0,,{\kf36}DEOPARTE, {\k12}{\kf12}BANI {\kf13}ALBI
+Dialogue: 0,0:00:44.04,0:00:45.09,Cap,,0,0,0,,{\kf22}PENTRU {\kf25}ZILE {\kf32}NEGRE.

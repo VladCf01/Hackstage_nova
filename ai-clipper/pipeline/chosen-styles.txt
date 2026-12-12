@@ -1,0 +1,17 @@
+# Caption styles chosen by Andrei, 2026-12-12 (from 20 variants on 05-body-go)
+# Use: python3 pipeline/caption_styles.py ... --styles 01,02,04,06,07,11,12,15,16,17,18,19,20,21
+01-karaoke
+02-pop
+04-minimal
+06-pov-hook
+07-typewriter
+11-outline
+12-outline-fill
+15-typewriter-soft
+16-outline-echo
+17-outline-letters
+18-typewriter-letters
+19-outline-tilt
+20-solid-hollow
+21-outline-accent
+# dropped: 03-highlight (green), 05-editorial, 08-neon, 09-stack, 10-cinematic, 13-typewriter-mono, 14-outline-typed

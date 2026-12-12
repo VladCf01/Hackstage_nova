@@ -1,0 +1,178 @@
+# ai-clipper
+
+Din un video lung (podcast, concert, videoclip) face clipuri verticale 9:16 (720×1280) cu subtitrări karaoke arse în video. Pentru fiecare clip scrie un `manifest.json` cu start/end față de video-ul original, etichetă, motivul alegerii și un scor. Asta e partea „AI moments + auto captions” din Clip Studio.
+
+Totul rulează local, gratis, fără chei API.
+
+> **Important: pasul 3 (alegerea momentelor) nu e încă automat.** Download-ul, transcrierea, detecția fețelor și randarea sunt scripturi. Momentele le alege acum un agent AI (Claude, în Claude Code) sau un om, pe baza transcrierii și a foii de analiză, și le scrie în `moments-<slug>.json`. Pasul automat (Claude API → JSON) e descris mai jos, la „Ce lipsește”.
+
+## Pipeline
+
+| Pas | Ce face | Tool | Output |
+|---|---|---|---|
+| 1. Ingest | descarcă video din link (sau folosești un fișier local) | `yt-dlp` | `media/raw/<id>.h264.mp4` |
+| 2. Transcriere | text cu timp pe fiecare cuvânt | `mlx_whisper` (local) | `<id>.words.json` |
+| 2b. Analiză | foaie cu energie audio (LUFS) + replici repetate | `pipeline/analyze.py` | text în terminal |
+| 3. Momente | alege 7–60 s per moment, cu etichetă, motiv, scor | **agent AI / om** (vezi sus) | `moments-<slug>.json` |
+| 4. Randare | taie 9:16, reîncadrează, arde subtitrările | `pipeline/make_clips.py` (ffmpeg + libass, OpenCV pentru `track`) | `*.mp4` + `*.ass` + `manifest.json` |
+
+## Instalare (macOS, Apple Silicon)
+
+```bash
+brew install ffmpeg node              # ffmpeg trebuie să aibă libass: ffmpeg -filters | grep " ass "
+cd ai-clipper
+pip install -r requirements.txt
+```
+- Modelul de detecție a fețelor (YuNet, 230 KB, licență MIT) e deja în `pipeline/models/`. Sursa: `https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx`.
+- `mlx_whisper` merge **doar pe Apple Silicon**. Pe Linux, Windows sau Intel: `pip install openai-whisper`, cu aceleași flaguri (comanda `whisper`).
+- OpenCV e necesar doar pentru `--layout track`. Fără el, `crop` și `blur` merg la fel.
+
+## Rulare: comenzile exacte
+
+Intrarea e **un link** (YouTube, TikTok, IG) **sau un fișier video local**. Comenzile se rulează din `ai-clipper/`.
+
+```bash
+# 1. ingest (sări peste dacă ai deja fișierul; pune-l în media/raw/)
+yt-dlp --js-runtimes node -S "vcodec:h264,res:1080,acodec:m4a" -f "bv*+ba/b" --no-playlist \
+  --merge-output-format mp4 -o "media/raw/%(id)s.h264.%(ext)s" "<LINK>"
+
+# 2. transcriere (--language ro pentru română; --condition-on-previous-text False e OBLIGATORIU pe muzică,
+#    altfel Whisper intră în buclă pe instrumental)
+mkdir -p media/work
+ffmpeg -i media/raw/<id>.h264.mp4 -ac 1 -ar 16000 media/work/audio.wav
+mlx_whisper media/work/audio.wav --model mlx-community/whisper-large-v3-turbo --language ro \
+  --word-timestamps True --condition-on-previous-text False --hallucination-silence-threshold 2 \
+  --output-format json --output-dir media/work --output-name <id>.words
+#    (mlx_whisper scrie media/work/<id>.words.json)
+
+# 2b. foaia de analiză pentru alegerea momentelor
+python3 pipeline/analyze.py media/raw/<id>.h264.mp4 media/work/<id>.words.json > media/work/analysis.txt
+
+# 3. scrie media/work/moments-<slug>.json (agent AI / om; formatul e mai jos)
+
+# 4. randare
+python3 pipeline/make_clips.py media/raw/<id>.h264.mp4 media/work/<id>.words.json \
+  media/work/moments-<slug>.json media/clips-<slug> --layout track
+```
+
+**Layout** (flag global sau `"layout"` per moment, care are prioritate):
+- `crop` (implicit): crop fix pe centru. Bun pentru videoclipuri și prim-planuri.
+- `blur`: tot cadrul peste o copie blurată. Bun pentru cadre largi de concert.
+- `track`: pentru podcasturi și interviuri multi-cam. Pe fiecare shot detectează fața și centrează crop-ul pe ea; dacă persoana se mișcă, cadrul o urmărește lin; pe cadrele largi trece pe blur. Tăieturile sunt exacte la nivel de frame.
+
+**Stiluri de subtitrare** (opțional): `pipeline/caption_styles.py` randează același moment în mai multe stiluri. Stilurile alese de echipă sunt în `pipeline/chosen-styles.txt`. Exemplu:
+`python3 pipeline/caption_styles.py <video> <words.json> <moments.json> <moment_id> <out_dir> --layout track --styles 07,11`
+
+## Intrare: `moments-<slug>.json`
+
+```json
+{
+  "source": { "youtube_id": "g_TOuKsXbRs", "title": "...", "artist": "Antonia",
+              "type": "podcast", "duration_s": 3603, "rights": "demo only" },
+  "moments": [
+    { "id": "02-bad-cop", "label": "„I'm bad cop” (mama a 3 copii)", "start": 672.32, "end": 703.68,
+      "kind": "quote", "why": "...", "score": 0.86, "layout": "track",
+      "fix": { "alucat": "aruncat" } }
+  ]
+}
+```
+- `fix` (opțional) corectează cuvinte auzite greșit de Whisper doar în subtitrări (`""` șterge cuvântul).
+- Durata unui moment trebuie să fie între 7 și 60 s.
+
+## Ieșire: câmp cu câmp
+
+`media/clips-<slug>/manifest.json`: exemplu real în `samples/antonia-dabravo/manifest.json`.
+
+**`source`**, o dată per video:
+
+| Câmp | Tip | Exemplu | Ce e |
+|---|---|---|---|
+| `youtube_id` | string | `"g_TOuKsXbRs"` | ID-ul sursei (link: `https://youtu.be/<id>`) |
+| `title` | string | `"DA BRAVO! Podcast #82 cu Antonia"` | titlul video-ului sursă |
+| `artist` | string | `"Antonia"` | |
+| `type` | string | `"podcast"` | `concert` / `music_video` / `podcast` |
+| `duration_s` | number | `3603` | durata sursei, în secunde |
+| `method`, `rights` | string | | cum s-au ales momentele și drepturile |
+
+**`clips[]`**, câte unul per clip:
+
+| Câmp | Tip | Exemplu | Ce e |
+|---|---|---|---|
+| `id` | string | `"02-bad-cop"` | ID stabil al momentului |
+| `label` | string | `"„I'm bad cop” (mama a 3 copii)"` | titlul/eticheta momentului |
+| `start`, `end` | number (s) | `672.32`, `703.68` | **față de video-ul original**, aliniate pe timpii cuvintelor |
+| `kind` | string | `"quote"` | `quote` / `story` / `reaction` / `chorus` / `hype` / … |
+| `why` | string | `"Antonia despre…"` | de ce l-a ales AI-ul |
+| `score` | number 0–1 | `0.86` | cât de bun e pentru TikTok/Reels |
+| `layout` | string | `"track"` | cum s-a reîncadrat |
+| `fix` | object | `{"alucat":"aruncat"}` | corecturile aplicate subtitrărilor (dacă există) |
+| `file` | string | `"02-bad-cop.mp4"` | clipul randat (H.264/AAC, 30 fps, faststart) |
+| `captions` | string | `"02-bad-cop.ass"` | subtitrările, editabile |
+| `width`, `height` | number | `720`, `1280` | dimensiunea clipului |
+
+**Subtitrările cu timp pe cuvânt** se găsesc în două locuri:
+1. `<id>.ass` (Advanced SubStation): o linie pe rând de 1–3 cuvinte, timpi **relativi la începutul clipului**, iar `{\kf56}` = durata cuvântului în centisecunde:
+   `Dialogue: 0,0:00:00.20,0:00:01.26,Cap,,0,0,0,,{\kf56}CUM {\kf12}TE {\kf39}DESCURCI`
+   Acesta e textul final, cu corecturile `fix` aplicate.
+2. `<id>.words.json` (Whisper brut, **fără** corecturile `fix`), cu timpi **absoluți** față de sursă:
+   `segments[].words[] = {"word": " asta", "start": 846.48, "end": 846.64, "probability": 0.07}`
+   Pentru un clip iei cuvintele cu mijlocul în `[start, end]`.
+
+## Cum se potrivește cu aplicația (`rehearsal/`)
+
+Față de `manifest.json` din `docs/superurzi/SUPERURZI-CLIPPING-PLAYBOOK.md` (Faza 7), formatul e același. În plus are `layout` și `fix`, iar `source` are `method`/`rights`. Tool-ul nu a fost schimbat ca să se potrivească; maparea pe schema reală (`rehearsal/src/db/schema.sql`) e:
+
+| Aplicație | Din ai-clipper |
+|---|---|
+| `kits.video_url` | video-ul **sursă** (aplicația taie singură din el după `start_s`/`end_s`). Nu e în git; trebuie urcat în storage (ex. Vercel Blob). |
+| `kits.title` / `kits.duration_s` | `source.title` / `source.duration_s` |
+| `kits.kind` | `source.type`. Atenție: schema acceptă doar `concert / studio / bts / song`, deci **`podcast` pică check-ul**. Fie se adaugă `podcast` în schemă, fie se mapează pe `bts`. |
+| `kits.song_id`, `artist_id` | nu le dă tool-ul; le alege echipa la import |
+| `kit_moments.start_s` / `end_s` | `clips[].start` / `end` |
+| `kit_moments.label` | `clips[].label` |
+| `kit_moments.lyric` | textul subtitrării (din `.ass`, fără tag-uri) sau o replică scurtă din el |
+| `kit_moments.sort` | ordinea după `score` descrescător |
+| — (nu există coloane) | `why`, `score`, `kind`, `file`, `captions`: pentru ele ar trebui coloane noi, dacă aplicația vrea să le arate echipei artistului |
+| clipurile randate `*.mp4` | opționale pentru aplicație (ea randează din sursă); utile ca preview/„clip gata făcut” |
+
+## Cost și durată pentru 1 h de video
+
+**Local (cum rulează acum), măsurat pe podcastul de 1 h din samples, MacBook Apple Silicon:**
+
+| Pas | Durată | Cost |
+|---|---|---|
+| Download 1 h, 1080p (~500 MB) | ~5 min (depinde de net) | 0 |
+| Transcriere Whisper large-v3-turbo | 7 min 45 s | 0 |
+| Alegere momente (agent) | câteva minute | inclus în abonamentul Claude |
+| Randare 8 clipuri cu `track` | ~65–75 s | 0 |
+
+**În cloud (estimare, nemăsurat)**, pentru 1 h → 8–9 clipuri: transcriere API ~$0.15 + alegere momente cu Claude Sonnet 5.5 (~36k tokeni input + ~10k output) ~$0.17 + randare în sandbox ~$0.10 ≈ **$0.40 (~1,80 lei)**.
+
+## Variabile de mediu / chei
+
+**Niciuna.** Vezi `.env.example`. Când se face pasul 3 automat, va fi nevoie de `ANTHROPIC_API_KEY`.
+
+## Exemplu: `samples/antonia-dabravo/`
+
+Sursă: *DA BRAVO! Podcast #82 cu Antonia* (`g_TOuKsXbRs`, 1 h, 1080p). Video-ul sursă **nu** e în repo (500 MB).
+
+| Fișier | Ce e |
+|---|---|
+| `manifest.json` | output-ul tool-ului, exact cum îl scoate (8 clipuri) |
+| `*.ass` | subtitrările pentru toate cele 8 clipuri |
+| `02-bad-cop.mp4` (31 s, 5.8 MB), `07-buna-seara-timisoara.mp4` (34 s, 7.8 MB) | **doar 2 din cele 8** clipuri randate, ca să nu umflăm repo-ul |
+| `moments-antonia-dabravo.json` | intrarea pasului 4 (momentele alese) |
+| `g_TOuKsXbRs.words.json` | transcrierea completă cu timpi pe cuvânt (Whisper brut) |
+| `snap_moments_dabravo.py` | cum s-a generat fișierul de momente: aliniere pe timpii cuvintelor + corecturile Whisper. Momentele sunt scrise de mână în el, deci e un exemplu, nu un tool general. |
+
+**Drepturi:** material terț (© DA BRAVO! / Mihai Bobonete, Antonia), doar pentru demo intern HACKSTAGE. **Repo-ul trebuie să rămână privat.** Clipurile rămân în istoricul git chiar dacă sunt șterse ulterior. În produs, footage-ul vine uploadat de echipa artistului, nu descărcat de pe YouTube (descărcarea încalcă ToS-ul YouTube).
+
+## Ce lipsește / următorii pași
+
+1. **Pasul 3 automat:** `analysis.txt` + transcrierea trimise la Claude API (`claude-sonnet-5-5`), cu răspuns structurat (JSON) în formatul `moments-<slug>.json` de mai sus. Asta e singura bucată care lipsește ca tool-ul să meargă de la link la clipuri fără om.
+2. **Versuri oficiale:** forced alignment pe versurile de la label, ca subtitrările să nu mai aibă greșeli Whisper.
+3. **Import în aplicație:** un script care citește `manifest.json` și inserează `kits` + `kit_moments` (vezi tabelul de mapare), după ce se rezolvă `kind = podcast`.
+
+## Documentație extinsă
+
+`docs/superurzi/SUPERURZI-CLIPPING-PLAYBOOK.md` descrie pas cu pas ingest, analiză, rubrica de alegere a momentelor, randare și QA. **E puțin mai veche decât codul de aici**: nu are încă `--layout track`, câmpul `fix` și `layout` per moment. Pentru acestea, acest README e sursa corectă.

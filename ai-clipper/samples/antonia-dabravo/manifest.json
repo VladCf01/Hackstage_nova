@@ -1,0 +1,157 @@
+{
+  "source": {
+    "youtube_id": "g_TOuKsXbRs",
+    "title": "DA BRAVO! Podcast #82 cu Antonia",
+    "artist": "Antonia",
+    "type": "podcast",
+    "duration_s": 3603,
+    "method": "Whisper large-v3-turbo (ro) word timestamps; quotable lines 20-45 s picked by Claude from full transcript; face-tracked reframe (layout track)",
+    "rights": "demo only (HACKSTAGE jury) - \u00a9 DA BRAVO! / Mihai Bobonete, not for public distribution without consent"
+  },
+  "clips": [
+    {
+      "id": "01-femeie-independenta",
+      "label": "\u201eS\u0103 fii femeie independent\u0103\u201d",
+      "start": 569.76,
+      "end": 615.0,
+      "kind": "quote",
+      "why": "Lec\u021bia mamei: independen\u021b\u0103 + bani pentru zile negre; replic\u0103 citabil\u0103, empowerment",
+      "score": 0.93,
+      "layout": "track",
+      "fix": {
+        "am": "mama:",
+        "am\u0103zut": "",
+        "str\u0103u": "strad\u0103",
+        "alt": "albi",
+        "binemersi": "bine-mersi"
+      },
+      "file": "01-femeie-independenta.mp4",
+      "captions": "01-femeie-independenta.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "02-bad-cop",
+      "label": "\u201eI'm bad cop\u201d (mama a 3 copii)",
+      "start": 672.32,
+      "end": 703.68,
+      "kind": "quote",
+      "why": "Antonia despre educa\u021bia b\u0103ie\u021bilor: 'nu sunt pe modern parenting' + punchline 'I'm bad cop'",
+      "score": 0.86,
+      "layout": "track",
+      "file": "02-bad-cop.mp4",
+      "captions": "02-bad-cop.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "03-furtul-ca-sa-fiu-cool",
+      "label": "Prima \u0219i ultima dat\u0103 c\u00e2nd a furat",
+      "start": 360.48,
+      "end": 390.24,
+      "kind": "story",
+      "why": "Poveste cu punchline din copil\u0103rie (l-a aruncat la gunoi de fric\u0103); ton confesiv, foarte share-uibil",
+      "score": 0.84,
+      "layout": "track",
+      "fix": {
+        "alucat": "aruncat",
+        "urm\u0103ra": "urm\u0103rea"
+      },
+      "file": "03-furtul-ca-sa-fiu-cool.mp4",
+      "captions": "03-furtul-ca-sa-fiu-cool.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "04-nuclear-fusion",
+      "label": "Bomboana acr\u0103 \u201eNuclear Fusion\u201d",
+      "start": 1369.7,
+      "end": 1405.18,
+      "kind": "reaction",
+      "why": "Reac\u021bie vizual\u0103 + r\u00e2s ('mi-au dat lacrimile'); format challenge, merge f\u0103r\u0103 context",
+      "score": 0.9,
+      "layout": "track",
+      "fix": {
+        "Doxic": "Toxic",
+        "Ai": "Hai,",
+        "c\u0103lzici": "c\u0103 zici"
+      },
+      "file": "04-nuclear-fusion.mp4",
+      "captions": "04-nuclear-fusion.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "05-mi-e-rusine",
+      "label": "\u201eVorbesc lini\u0219tit pentru c\u0103 mi-e ru\u0219ine\u201d",
+      "start": 1483.28,
+      "end": 1507.92,
+      "kind": "quote",
+      "why": "Vulnerabilitate rar\u0103: timiditate \u0219i lips\u0103 de \u00eencredere, apoi 'dar vorbesc'",
+      "score": 0.88,
+      "layout": "track",
+      "fix": {
+        "credere": "\u00eencredere"
+      },
+      "file": "05-mi-e-rusine.mp4",
+      "captions": "05-mi-e-rusine.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "06-nu-sunt-antonia-adevarata",
+      "label": "Fanul care a zis c\u0103 nu e Antonia adev\u0103rat\u0103",
+      "start": 1950.19,
+      "end": 1989.72,
+      "kind": "story",
+      "why": "Poveste incredibil\u0103: fan a falsificat pa\u0219aportul \u0219i a sunat la poli\u021bie; hook puternic",
+      "score": 0.91,
+      "layout": "track",
+      "fix": {
+        "secestrat\u0103": "sechestrat\u0103",
+        "ficei": "fiicei",
+        "fii": "fiica",
+        "h\u00e2r\u021buit\u0103": "h\u0103r\u021buit\u0103"
+      },
+      "file": "06-nu-sunt-antonia-adevarata.mp4",
+      "captions": "06-nu-sunt-antonia-adevarata.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "07-buna-seara-timisoara",
+      "label": "\u201eBun\u0103 seara, Timi\u0219oara!\u201d (dar nu era)",
+      "start": 2784.24,
+      "end": 2818.2,
+      "kind": "story",
+      "why": "Gaf\u0103 pe scen\u0103 salvat\u0103 din mers; relatable, amuzant",
+      "score": 0.85,
+      "layout": "track",
+      "fix": {
+        "C\u00e2te": "C\u00e2t de",
+        "pe-am": "am"
+      },
+      "file": "07-buna-seara-timisoara.mp4",
+      "captions": "07-buna-seara-timisoara.ass",
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "id": "08-varsta-biologica-69",
+      "label": "V\u00e2rsta biologic\u0103 69 de la stres",
+      "start": 2818.24,
+      "end": 2844.47,
+      "kind": "quote",
+      "why": "Analize: v\u00e2rst\u0103 biologic\u0103 69 din cauza stresului, acum terapie; subiect wellness cu discu\u021bii \u00een comentarii",
+      "score": 0.87,
+      "layout": "track",
+      "fix": {
+        "c\u00e2t": "c\u0103"
+      },
+      "file": "08-varsta-biologica-69.mp4",
+      "captions": "08-varsta-biologica-69.ass",
+      "width": 720,
+      "height": 1280
+    }
+  ]
+}

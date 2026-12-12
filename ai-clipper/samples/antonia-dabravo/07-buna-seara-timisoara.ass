@@ -1,0 +1,45 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Helvetica Neue,62,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,50,50,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.20,0:00:00.94,Cap,,0,0,0,,{\kf32}AM {\kf27}ZIS {\kf15}EU
+Dialogue: 0,0:00:00.96,0:00:01.80,Cap,,0,0,0,,{\kf38}CEVA, {\k18}{\kf13}ERAM {\kf15}NU
+Dialogue: 0,0:00:01.82,0:00:02.48,Cap,,0,0,0,,{\kf15}ȘTIU {\kf16}UNDE, {\k15}{\kf19}ERAM
+Dialogue: 0,0:00:02.50,0:00:04.08,Cap,,0,0,0,,{\kf70}ÎNTR-UN {\kf51}ORAȘ {\kf38}ȘI
+Dialogue: 0,0:00:04.10,0:00:04.95,Cap,,0,0,0,,{\kf13}AM {\kf46}SPUS
+Dialogue: 0,0:00:06.62,0:00:08.28,Cap,,0,0,0,,{\kf32}BUNĂ {\kf28}SEARA, {\k30}{\kf67}TIMIȘOARA,
+Dialogue: 0,0:00:08.30,0:00:08.64,Cap,,0,0,0,,{\kf9}DAR {\kf12}NU {\kf13}ERA
+Dialogue: 0,0:00:08.66,0:00:10.01,Cap,,0,0,0,,{\kf53}TIMIȘOARA, {\k9}{\kf7}ERA {\kf38}ALTCEVA.
+Dialogue: 0,0:00:10.50,0:00:11.24,Cap,,0,0,0,,{\kf16}ȘI {\kf33}ȚI-AU {\kf22}ZIS.
+Dialogue: 0,0:00:11.26,0:00:12.04,Cap,,0,0,0,,{\kf11}CÂT DE {\kf61}PENIBIL. {\kf6}A
+Dialogue: 0,0:00:12.06,0:00:13.04,Cap,,0,0,0,,{\kf29}VENIT {\kf44}ASTA, {\k11}{\kf14}NICI
+Dialogue: 0,0:00:13.06,0:00:13.54,Cap,,0,0,0,,{\kf21}MĂCAR {\kf9}NU {\kf18}ȘTIU
+Dialogue: 0,0:00:13.56,0:00:14.01,Cap,,0,0,0,,{\kf19}UNDE.
+Dialogue: 0,0:00:14.80,0:00:15.56,Cap,,0,0,0,,{\kf32}NU, {\kf32}NICI {\kf14}N-AM
+Dialogue: 0,0:00:15.58,0:00:16.36,Cap,,0,0,0,,{\kf29}APUCAT {\kf14}SĂ {\kf25}SPUN.
+Dialogue: 0,0:00:16.38,0:00:16.94,Cap,,0,0,0,,{\kf9}AM {\kf16}ZIS {\kf31}BUNĂ
+Dialogue: 0,0:00:16.96,0:00:17.49,Cap,,0,0,0,,{\kf28}SEARA,
+Dialogue: 0,0:00:17.92,0:00:19.62,Cap,,0,0,0,,{\kf14}ȘI {\kf55}M-AM {\kf101}OPRIT
+Dialogue: 0,0:00:19.64,0:00:20.38,Cap,,0,0,0,,{\kf19}ȘI {\kf13}AM {\kf42}FĂCUT
+Dialogue: 0,0:00:20.40,0:00:21.60,Cap,,0,0,0,,{\kf36}O {\kf53}CHESTIE. {\k19}{\kf12}AM
+Dialogue: 0,0:00:21.62,0:00:22.93,Cap,,0,0,0,,{\kf105}FĂCUT...
+Dialogue: 0,0:00:24.20,0:00:25.23,Cap,,0,0,0,,{\kf36}ȘI {\kf13}AM {\kf27}FĂCUT...
+Dialogue: 0,0:00:25.38,0:00:26.12,Cap,,0,0,0,,{\kf36}BUNĂ {\kf28}SEARA {\kf11}ȘI
+Dialogue: 0,0:00:26.14,0:00:26.96,Cap,,0,0,0,,{\kf9}AM {\kf28}SPUS {\kf45}ORAȘUL
+Dialogue: 0,0:00:26.98,0:00:27.34,Cap,,0,0,0,,{\kf14}CA {\kf9}ȘI {\kf13}CUM
+Dialogue: 0,0:00:27.36,0:00:28.14,Cap,,0,0,0,,{\kf13}NU {\kf36}MERGEA {\kf30}GEN
+Dialogue: 0,0:00:28.16,0:00:28.94,Cap,,0,0,0,,{\kf21}ALA, {\k18}{\kf11}ȘTII? {\k11}{\kf15}M-AM
+Dialogue: 0,0:00:28.96,0:00:29.90,Cap,,0,0,0,,{\kf32}OPRIT {\kf26}FIX {\kf37}CÂND...
+Dialogue: 0,0:00:29.92,0:00:30.54,Cap,,0,0,0,,{\kf14}ȚI-A {\kf29}VENIT {\kf20}ASTA
+Dialogue: 0,0:00:30.56,0:00:31.40,Cap,,0,0,0,,{\kf21}PE {\kf21}LOC? {\k14}{\kf27}BINE
+Dialogue: 0,0:00:31.42,0:00:31.76,Cap,,0,0,0,,{\kf22}A {\kf13}FOST. {\kf1}TE-AI
+Dialogue: 0,0:00:31.78,0:00:32.58,Cap,,0,0,0,,{\kf26}SCOS? {\k7}{\kf23}M-AM {\kf24}SCOS
+Dialogue: 0,0:00:32.60,0:00:33.81,Cap,,0,0,0,,{\kf29}BINE. {\k14}{\kf21}CRED, {\k15}{\kf14}SPER.

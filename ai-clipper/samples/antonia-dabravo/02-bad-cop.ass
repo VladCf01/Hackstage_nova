@@ -1,0 +1,39 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Helvetica Neue,62,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,50,50,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.20,0:00:01.26,Cap,,0,0,0,,{\kf56}CUM {\kf12}TE {\kf39}DESCURCI
+Dialogue: 0,0:00:01.28,0:00:01.96,Cap,,0,0,0,,{\kf13}CU {\kf34}BĂIEȚII? {\k9}{\kf12}E
+Dialogue: 0,0:00:01.98,0:00:03.70,Cap,,0,0,0,,{\kf22}MAI {\kf51}GREU {\kf100}DECÂT
+Dialogue: 0,0:00:03.72,0:00:05.18,Cap,,0,0,0,,{\kf25}CU {\kf64}FETELE? {\k17}{\kf39}E
+Dialogue: 0,0:00:05.20,0:00:05.92,Cap,,0,0,0,,{\kf18}MAI {\kf39}GREU {\kf15}DIN
+Dialogue: 0,0:00:05.94,0:00:06.66,Cap,,0,0,0,,{\kf24}PUNCT {\kf15}DE {\kf34}VEDERE
+Dialogue: 0,0:00:06.68,0:00:07.56,Cap,,0,0,0,,{\kf24}CĂ {\kf17}AU {\kf48}FOARTE
+Dialogue: 0,0:00:07.58,0:00:09.17,Cap,,0,0,0,,{\kf32}MULTĂ {\kf45}ENERGIE. {\k37}{\kf18}DA.
+Dialogue: 0,0:00:10.62,0:00:11.91,Cap,,0,0,0,,{\kf55}CE {\kf13}SĂ {\kf34}SPUN?
+Dialogue: 0,0:00:13.16,0:00:14.16,Cap,,0,0,0,,{\kf55}CONSIDER {\kf22}CĂ {\kf24}I-AM
+Dialogue: 0,0:00:14.18,0:00:15.16,Cap,,0,0,0,,{\kf65}EDUCAT {\kf25}CÂT {\kf8}DE
+Dialogue: 0,0:00:15.18,0:00:16.58,Cap,,0,0,0,,{\kf53}CÂT {\kf42}OK {\kf45}ȘI
+Dialogue: 0,0:00:16.60,0:00:17.54,Cap,,0,0,0,,{\kf20}MĂ {\kf48}ASCULTĂ {\kf27}DACĂ
+Dialogue: 0,0:00:17.56,0:00:18.30,Cap,,0,0,0,,{\kf39}VĂD {\kf16}CĂ {\kf19}EU
+Dialogue: 0,0:00:18.32,0:00:19.62,Cap,,0,0,0,,{\kf30}SUNT {\kf71}NERVOASĂ {\kf30}SAU
+Dialogue: 0,0:00:19.64,0:00:20.78,Cap,,0,0,0,,{\kf71}STRÂNG {\kf18}DIN {\kf25}DINȚI
+Dialogue: 0,0:00:20.80,0:00:21.75,Cap,,0,0,0,,{\kf10}CUM {\kf33}FĂCEA {\kf26}MAMA.
+Dialogue: 0,0:00:21.96,0:00:22.86,Cap,,0,0,0,,{\kf56}NU {\kf19}SUNT {\kf16}PE
+Dialogue: 0,0:00:22.88,0:00:23.96,Cap,,0,0,0,,{\kf33}MODERN {\kf50}PARENTING, {\k13}{\kf12}ÎMI
+Dialogue: 0,0:00:23.98,0:00:24.38,Cap,,0,0,0,,{\kf16}PARE {\kf1}RĂU. {\kf24}DAR
+Dialogue: 0,0:00:24.40,0:00:25.24,Cap,,0,0,0,,{\kf41}EI {\kf22}PE {\kf22}CINE
+Dialogue: 0,0:00:25.26,0:00:26.57,Cap,,0,0,0,,{\kf57}CONSIDERĂ {\kf16}CĂ {\kf31}ESTE
+Dialogue: 0,0:00:27.18,0:00:27.98,Cap,,0,0,0,,{\kf39}GOOD {\kf15}COP, {\k10}{\kf16}BAD
+Dialogue: 0,0:00:28.00,0:00:28.56,Cap,,0,0,0,,{\kf23}COP, {\k8}{\kf10}CUM {\kf15}E
+Dialogue: 0,0:00:28.58,0:00:29.36,Cap,,0,0,0,,{\kf15}ȘI {\kf16}LA {\kf22}MINE?
+Dialogue: 0,0:00:29.38,0:00:30.13,Cap,,0,0,0,,{\kf19}I'M {\kf15}BAD {\kf14}COP.
+Dialogue: 0,0:00:30.18,0:00:31.21,Cap,,0,0,0,,{\kf22}TU {\kf31}EȘTI? {\k13}{\kf10}DA.

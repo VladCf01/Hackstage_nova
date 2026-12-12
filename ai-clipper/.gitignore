@@ -1,0 +1,18 @@
+# local work: source videos, audio, renders (sources are often >100 MB, GitHub refuses them)
+media/
+*.wav
+*.m4a
+*.webm
+*.mkv
+*.part
+*.info.json
+# secrets and caches
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+.DS_Store
+# mp4 are ignored everywhere except the curated examples in samples/
+*.mp4
+!samples/**/*.mp4

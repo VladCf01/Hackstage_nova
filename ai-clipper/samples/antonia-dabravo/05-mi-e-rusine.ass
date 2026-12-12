@@ -1,0 +1,37 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Helvetica Neue,62,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,5,2,2,50,50,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.20,0:00:00.68,Cap,,0,0,0,,{\kf13}DAR {\kf14}ÎMI {\kf22}PLACE
+Dialogue: 0,0:00:00.70,0:00:01.47,Cap,,0,0,0,,{\kf24}ASTA {\kf27}CĂ
+Dialogue: 0,0:00:02.34,0:00:03.10,Cap,,0,0,0,,{\kf35}A {\kf25}VENIT {\kf16}EA
+Dialogue: 0,0:00:03.12,0:00:04.56,Cap,,0,0,0,,{\kf48}DRĂGUȚĂ, {\k9}{\kf35}VORBEȘTE {\kf51}LINIȘTITĂ
+Dialogue: 0,0:00:04.58,0:00:04.92,Cap,,0,0,0,,{\kf12}AȘA {\kf9}ȘI {\kf14}NE-AM
+Dialogue: 0,0:00:04.94,0:00:05.32,Cap,,0,0,0,,{\kf9}DAT {\kf14}AICI, {\k7}{\kf7}STAI
+Dialogue: 0,0:00:05.34,0:00:06.14,Cap,,0,0,0,,{\kf20}SĂ-ȚI {\kf10}DAU {\kf25}CEVA.
+Dialogue: 0,0:00:06.16,0:00:07.30,Cap,,0,0,0,,{\kf35}VORBESC {\kf53}LINIȘTITĂ {\kf25}PENTRU
+Dialogue: 0,0:00:07.32,0:00:08.30,Cap,,0,0,0,,{\kf24}CĂ {\kf40}MI-E {\kf35}RUȘINE
+Dialogue: 0,0:00:08.32,0:00:09.04,Cap,,0,0,0,,{\kf16}ȘI {\kf20}N-AM {\kf37}ÎNCREDERE
+Dialogue: 0,0:00:09.06,0:00:09.42,Cap,,0,0,0,,{\kf10}ÎN {\kf9}MINE. {\k14}{\kf3}VĂ
+Dialogue: 0,0:00:09.44,0:00:10.04,Cap,,0,0,0,,{\kf16}ZIC {\kf9}DE {\kf20}ACUM,
+Dialogue: 0,0:00:10.06,0:00:11.25,Cap,,0,0,0,,{\kf8}DAR {\kf15}EU {\kf70}VORBESC.
+Dialogue: 0,0:00:11.90,0:00:12.58,Cap,,0,0,0,,{\kf35}CĂ {\kf14}NU {\kf20}ȘTIU
+Dialogue: 0,0:00:12.60,0:00:13.20,Cap,,0,0,0,,{\kf19}DACĂ {\kf24}ZIC {\kf18}O
+Dialogue: 0,0:00:13.22,0:00:14.40,Cap,,0,0,0,,{\kf70}PROSTIE, {\k18}{\kf17}DACĂ {\kf14}NU
+Dialogue: 0,0:00:14.42,0:00:15.61,Cap,,0,0,0,,{\kf44}VORBESC {\kf50}CORECT.
+Dialogue: 0,0:00:17.10,0:00:18.14,Cap,,0,0,0,,{\kf48}ASTA. {\kf48}I {\kf10}HAVE
+Dialogue: 0,0:00:18.16,0:00:18.99,Cap,,0,0,0,,{\kf9}A {\kf16}LITTLE {\kf31}TRAUMA.
+Dialogue: 0,0:00:19.06,0:00:19.52,Cap,,0,0,0,,{\kf1}AM {\kf24}VĂZUT {\kf24}ASTA
+Dialogue: 0,0:00:19.54,0:00:20.52,Cap,,0,0,0,,{\kf25}CĂ {\kf46}ȚI-E {\kf27}TEAMĂ
+Dialogue: 0,0:00:20.54,0:00:21.22,Cap,,0,0,0,,{\kf14}DE {\kf44}MULTE {\kf7}ORI.
+Dialogue: 0,0:00:21.24,0:00:21.86,Cap,,0,0,0,,{\kf12}DA, {\k9}{\kf25}DE-AIA {\kf16}SUNT
+Dialogue: 0,0:00:21.88,0:00:22.50,Cap,,0,0,0,,{\kf31}AȘA, {\k16}{\kf1}CĂ {\kf15}SUNT
+Dialogue: 0,0:00:22.52,0:00:24.49,Cap,,0,0,0,,{\kf42}DE... {\kf66}DAR {\kf63}VORBESC.

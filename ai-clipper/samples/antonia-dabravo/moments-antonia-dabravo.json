@@ -1,0 +1,125 @@
+{
+  "source": {
+    "youtube_id": "g_TOuKsXbRs",
+    "title": "DA BRAVO! Podcast #82 cu Antonia",
+    "artist": "Antonia",
+    "type": "podcast",
+    "duration_s": 3603,
+    "method": "Whisper large-v3-turbo (ro) word timestamps; quotable lines 20-45 s picked by Claude from full transcript; face-tracked reframe (layout track)",
+    "rights": "demo only (HACKSTAGE jury) - © DA BRAVO! / Mihai Bobonete, not for public distribution without consent"
+  },
+  "moments": [
+    {
+      "id": "01-femeie-independenta",
+      "label": "„Să fii femeie independentă”",
+      "start": 569.76,
+      "end": 615.0,
+      "kind": "quote",
+      "why": "Lecția mamei: independență + bani pentru zile negre; replică citabilă, empowerment",
+      "score": 0.93,
+      "layout": "track",
+      "fix": {
+        "am": "mama:",
+        "amăzut": "",
+        "strău": "stradă",
+        "alt": "albi",
+        "binemersi": "bine-mersi"
+      }
+    },
+    {
+      "id": "02-bad-cop",
+      "label": "„I'm bad cop” (mama a 3 copii)",
+      "start": 672.32,
+      "end": 703.68,
+      "kind": "quote",
+      "why": "Antonia despre educația băieților: 'nu sunt pe modern parenting' + punchline 'I'm bad cop'",
+      "score": 0.86,
+      "layout": "track"
+    },
+    {
+      "id": "03-furtul-ca-sa-fiu-cool",
+      "label": "Prima și ultima dată când a furat",
+      "start": 360.48,
+      "end": 390.24,
+      "kind": "story",
+      "why": "Poveste cu punchline din copilărie (l-a aruncat la gunoi de frică); ton confesiv, foarte share-uibil",
+      "score": 0.84,
+      "layout": "track",
+      "fix": {
+        "alucat": "aruncat",
+        "urmăra": "urmărea"
+      }
+    },
+    {
+      "id": "04-nuclear-fusion",
+      "label": "Bomboana acră „Nuclear Fusion”",
+      "start": 1369.7,
+      "end": 1405.18,
+      "kind": "reaction",
+      "why": "Reacție vizuală + râs ('mi-au dat lacrimile'); format challenge, merge fără context",
+      "score": 0.9,
+      "layout": "track",
+      "fix": {
+        "Doxic": "Toxic",
+        "Ai": "Hai,",
+        "călzici": "că zici"
+      }
+    },
+    {
+      "id": "05-mi-e-rusine",
+      "label": "„Vorbesc liniștit pentru că mi-e rușine”",
+      "start": 1483.28,
+      "end": 1507.92,
+      "kind": "quote",
+      "why": "Vulnerabilitate rară: timiditate și lipsă de încredere, apoi 'dar vorbesc'",
+      "score": 0.88,
+      "layout": "track",
+      "fix": {
+        "credere": "încredere"
+      }
+    },
+    {
+      "id": "06-nu-sunt-antonia-adevarata",
+      "label": "Fanul care a zis că nu e Antonia adevărată",
+      "start": 1950.19,
+      "end": 1989.72,
+      "kind": "story",
+      "why": "Poveste incredibilă: fan a falsificat pașaportul și a sunat la poliție; hook puternic",
+      "score": 0.91,
+      "layout": "track",
+      "fix": {
+        "secestrată": "sechestrată",
+        "ficei": "fiicei",
+        "fii": "fiica",
+        "hârțuită": "hărțuită"
+      }
+    },
+    {
+      "id": "07-buna-seara-timisoara",
+      "label": "„Bună seara, Timișoara!” (dar nu era)",
+      "start": 2784.24,
+      "end": 2818.2,
+      "kind": "story",
+      "why": "Gafă pe scenă salvată din mers; relatable, amuzant",
+      "score": 0.85,
+      "layout": "track",
+      "fix": {
+        "Câte": "Cât de",
+        "pe-am": "am"
+      }
+    },
+    {
+      "id": "08-varsta-biologica-69",
+      "label": "Vârsta biologică 69 de la stres",
+      "start": 2818.24,
+      "end": 2844.47,
+      "kind": "quote",
+      "why": "Analize: vârstă biologică 69 din cauza stresului, acum terapie; subiect wellness cu discuții în comentarii",
+      "score": 0.87,
+      "layout": "track",
+      "fix": {
+        "cât": "că"
+      }
+    }
+  ]
+}

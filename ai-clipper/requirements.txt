@@ -1,0 +1,6 @@
+# System tools (not pip): ffmpeg + ffprobe built with libass, node (yt-dlp JS runtime)
+#   macOS: brew install ffmpeg node
+yt-dlp[default]>=2026.12.6        # ingest from YouTube/TikTok/IG links (keep it current, old versions get HTTP 403)
+mlx-whisper>=0.4                  # word-level transcription, Apple Silicon only; elsewhere use: openai-whisper
+opencv-python-headless>=4.10      # only for --layout track (face-tracked reframe)
+numpy
