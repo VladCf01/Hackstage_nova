@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { Clock, Crown, LogOut, Plus, Stamp } from "lucide-react";
+import { Clock, Crown, Plus, Stamp } from "lucide-react";
 import { api } from "@/lib/client";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { btnPink, btnPrimary, Card, field, linkBtn, SectionTitle, TierTag } from "./ui";
@@ -11,8 +11,8 @@ import type { Act, PointRec } from "./types";
 
 
 export function PassTab({
-  data, slug, act, onSeeAll, onHow, onLogout,
-}: { data: MemberData; slug: string; act: Act; onSeeAll: () => void; onHow: () => void; onLogout: () => void }) {
+  data, slug, act, onSeeAll, onHow,
+}: { data: MemberData; slug: string; act: Act; onSeeAll: () => void; onHow: () => void }) {
   const toast = useToast();
   const { me, tier, extras } = data;
   const active = me.activeTiers.find((t) => t.artist_slug === slug);
@@ -107,10 +107,6 @@ export function PassTab({
         <PointsList points={data.points.slice(0, 3)} />
       </Card>
       )}
-
-      <button onClick={onLogout} className="mx-auto mt-2 flex min-h-11 items-center gap-2 px-4 text-[13px] text-dim hover:text-foreground">
-        <LogOut size={16} aria-hidden /> Ieși din cont
-      </button>
     </div>
   );
 }

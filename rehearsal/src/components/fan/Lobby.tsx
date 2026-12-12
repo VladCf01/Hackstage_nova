@@ -1,14 +1,16 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { api, ApiError, usePoll } from "@/lib/client";
 import { ToastProvider, useToast } from "./Toast";
 import { TierTag } from "./ui";
-import { num } from "./ro";
+import { errText, num } from "./ro";
+import { Avatar, ProfileSheet } from "./ProfileSheet";
+import type { Act, Me } from "./types";
 
 interface LobbyArtist { slug: string; name: string; tagline: string | null; imageUrl: string | null; roomOpen: boolean; fans: number; joined?: boolean }
-interface LobbyMe { fan: { name: string }; balance: number }
+type LobbyMe = Me;
 
 async function loadLobby() {
   let me: LobbyMe | null = null;
@@ -31,17 +33,36 @@ export function Lobby() {
 
 function Inner() {
   // Fetch on load; no real polling needed here.
-  const { data, error } = usePoll(loadLobby, 3_600_000);
+  const { data, error, reload } = usePoll(loadLobby, 3_600_000);
+  const toast = useToast();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const act: Act = useCallback(
+    async (fn) => {
+      try {
+        return await fn();
+      } catch (e) {
+        toast(errText(e), "error");
+      } finally {
+        await reload();
+      }
+    },
+    [reload, toast],
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+32px)] min-[431px]:border-x">
       <div className="flex min-h-11 items-center justify-between text-[12px] font-semibold uppercase tracking-[.14em] text-dim">
         <span>Superurzi</span>
         {data?.me ? (
-          <span className="flex items-baseline gap-2 normal-case tracking-normal">
+          <button
+            onClick={() => setProfileOpen(true)}
+            aria-label={`Profilul tău, ${data.me.fan.name}`}
+            className="-mr-2 flex min-h-11 items-center gap-2 rounded-full pl-1 pr-2 normal-case tracking-normal hover:bg-raise"
+          >
+            <Avatar name={data.me.fan.name} />
             <span className="text-[13px]">{data.me.fan.name.split(" ")[0]}</span>
             <span><b className="font-display text-[14px] font-semibold text-foreground">{num(data.me.balance)}</b> pct</span>
-          </span>
+          </button>
         ) : data ? (
           <Link href="/antonia" className="-mr-2 flex min-h-11 items-center px-2 hover:text-foreground">Intră</Link>
         ) : null}
@@ -59,6 +80,20 @@ function Inner() {
             <Tile key={a.slug} a={a} i={i} featured={i === 0} />
           ))}
         </div>
+      )}
+
+      {data?.me && (
+        <ProfileSheet
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          me={data.me}
+          act={act}
+          onLogout={async () => {
+            await api("/api/auth/logout", "POST", {});
+            await reload();
+            toast("Ai ieșit din cont.");
+          }}
+        />
       )}
     </main>
   );

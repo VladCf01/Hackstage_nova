@@ -16,6 +16,7 @@ import { RoomTab } from "./RoomTab";
 import { StudioTab } from "./StudioTab";
 import { RewardsTab } from "./RewardsTab";
 import { DropsTab, AlertList } from "./DropsTab";
+import { Avatar, ProfileSheet } from "./ProfileSheet";
 import { errText, REASON_TOAST, signed } from "./ro";
 import type { Act, Extras, FanData, Me, Tab } from "./types";
 
@@ -46,6 +47,7 @@ function Inner({ slug }: { slug: string }) {
   const [allPoints, setAllPoints] = useState(false);
   const [how, setHow] = useState(false);
   const [topOpen, setTopOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [freshAlerts, setFreshAlerts] = useState<number[]>([]);
   const seen = useRef<Map<number, string> | null>(null);
 
@@ -139,23 +141,27 @@ function Inner({ slug }: { slug: string }) {
   return (
     <ClockOffset.Provider value={d.clockOffset}>
       <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col border-line bg-background min-[431px]:border-x">
-        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)]">
-          <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 items-center gap-1 pl-1 pr-2">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-1 border-b border-line bg-background/95 px-5 pt-[env(safe-area-inset-top)]">
+          <Link href="/" aria-label="Înapoi la toate camerele" className="-ml-2 flex min-h-11 min-w-0 items-center gap-1 pl-1 pr-1">
             <ChevronLeft size={18} aria-hidden className="shrink-0 text-dim" />
-            <span className="font-display text-[17px] font-extrabold uppercase tracking-tight text-accent">{d.artist.artist.name}</span>
+            <span className="truncate font-display text-[17px] font-extrabold uppercase tracking-tight text-accent">{d.artist.artist.name}</span>
           </Link>
-          <div className="flex items-center gap-1">
-            <div className="text-right leading-none">
+          <div className="flex shrink-0 items-center">
+            <button
+              onClick={() => setProfileOpen(true)}
+              aria-label={`Profilul tău, ${d.me.balance} puncte`}
+              className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full pl-0.5 pr-1.5 leading-none hover:bg-raise"
+            >
+              <Avatar name={d.me.fan.name} size={26} />
               <AnimatedNumber value={d.me.balance} className="font-display text-[15px] font-semibold text-foreground" />
-              <span className="ml-1 text-[12px] text-dim">pct</span>
-            </div>
-            <button aria-label="Top fani" onClick={() => setTopOpen(true)} className="flex size-11 items-center justify-center rounded-full text-accent hover:bg-raise">
+            </button>
+            <button aria-label="Top fani" onClick={() => setTopOpen(true)} className="flex h-11 w-10 items-center justify-center rounded-full text-accent hover:bg-raise">
               <Trophy size={21} aria-hidden />
             </button>
-            <button aria-label="Cum funcționează" onClick={() => setHow(true)} className="flex size-11 items-center justify-center rounded-full text-foreground hover:bg-raise">
+            <button aria-label="Cum funcționează" onClick={() => setHow(true)} className="flex h-11 w-10 items-center justify-center rounded-full text-foreground hover:bg-raise">
               <Info size={22} aria-hidden />
             </button>
-            <button aria-label={unread ? `Alerte, ${unread} necitite` : "Alerte"} onClick={openAlerts} className="relative flex size-11 items-center justify-center rounded-full text-foreground hover:bg-raise">
+            <button aria-label={unread ? `Alerte, ${unread} necitite` : "Alerte"} onClick={openAlerts} className="relative flex h-11 w-10 items-center justify-center rounded-full text-foreground hover:bg-raise">
               <Bell size={22} aria-hidden />
               {unread > 0 && (
                 <span className="absolute right-0.5 top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[12px] font-bold leading-[18px] text-black">
@@ -167,7 +173,7 @@ function Inner({ slug }: { slug: string }) {
         </header>
 
         <main className="flex-1 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+104px)]">
-          {tab === "pass" && <PassTab data={d} slug={slug} act={act} onSeeAll={() => setAllPoints(true)} onHow={() => setHow(true)} onLogout={async () => { await api("/api/auth/logout", "POST", {}); seen.current = null; await reload(); }} />}
+          {tab === "pass" && <PassTab data={d} slug={slug} act={act} onSeeAll={() => setAllPoints(true)} onHow={() => setHow(true)} />}
           {tab === "room" && <RoomTab data={d} slug={slug} act={act} goPass={() => changeTab("pass")} />}
           {tab === "studio" && <StudioTab data={d} act={act} onHow={() => setHow(true)} />}
           {tab === "rewards" && <RewardsTab data={d} act={act} goPass={() => changeTab("pass")} />}
@@ -209,6 +215,19 @@ function Inner({ slug }: { slug: string }) {
           <Leaderboard data={d} />
         </div>
       </Sheet>
+
+      <ProfileSheet
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        me={d.me}
+        act={act}
+        onLogout={async () => {
+          await api("/api/auth/logout", "POST", {});
+          seen.current = null;
+          setTab("pass");
+          await reload();
+        }}
+      />
 
       {welcome && <Welcome name={d.artist.artist.name} onDone={() => setWelcome(false)} />}
     </ClockOffset.Provider>
