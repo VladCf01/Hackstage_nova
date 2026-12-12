@@ -9,7 +9,8 @@ Demo-ul rulează **doar pe laptop**. Legendă: ✅ avem răspuns · ⚠️ avem 
 
 | Întrebare | Stare | Răspuns scurt |
 |---|---|---|
-| **Unde e AI-ul?** (obligatoriu) | ❌ → în lucru | Tool-ul care taie un video lung în clipuri cu subtitrări. Legătura cu aplicația: momentele alese de AI apar direct în Clip Studio. **Trebuie să fie în demo.** |
+| **Unde e AI-ul?** (obligatoriu) | ⚠️ merge, lipsește video-ul sursă | Claude ascultă un video lung (podcast de 1 h: ~35 s, ~0,14 $) și alege momentele bune, cu scor și motiv. Pe `/staff` → Material → „Import din AI clipper” intră în așteptare; echipa le vede cu scorul și motivul, le aprobă, iar fanii le primesc în Clip Studio („Momente alese de AI”). **Pentru demo trebuie podcastul la 480p** în `public/material/` (vezi [../ai-import.md](../ai-import.md)). |
+| **Dacă AI-ul alege ceva nepotrivit pentru artist?** | ✅ | Nimic nu ajunge la fani fără om: importul intră în așteptare, echipa vede de ce a ales AI-ul fiecare moment, șterge ce nu se potrivește, apoi aprobă. Reguli automate de brand safety sunt planificate. |
 | **De ce ar plăti un fan 18 lei?** | ✅ | Camera artistului: chat, sondaje, Q&A, coduri de pre-sale, drop-uri. Punctele vin separat, doar din clipuri. |
 | **De ce ar face fanul clipuri?** | ✅ | Puncte pe vizualizări, schimbate pe recompense reale (poster semnat, bilete etc.). |
 | **Cum știți că fanul chiar a postat, de pe contul lui?** | ✅ | Cod personal în descriere (SU + 4 caractere), contul trebuie să corespundă, staff-ul verifică codul. |
@@ -43,7 +44,7 @@ Demo-ul rulează **doar pe laptop**. Legendă: ✅ avem răspuns · ⚠️ avem 
 | **Pot încerca jurații pe telefon?** | ✅ (decis) | Nu, demo doar pe laptop. Accesul public ar cere întâi protejarea paginii staff și a reset-ului (în [future-ideas.md](future-ideas.md)). |
 
 ## De făcut până la pitch
-1. **AI-ul în demo** (tool-ul + legătura cu Clip Studio).
+1. **AI-ul în demo:** legătura e făcută (branch `ai-import`); mai trebuie podcastul la 480p de la Andrei și o repetiție a fluxului import → aprobare → fan.
 2. **O cifră de CPM cu sursă** pentru slide-ul „noi vs. reclame”.
 3. **Răspunsuri pregătite** pentru boți, minori, giveaway, GDPR.
 4. **Repetiție cap-coadă** pe build-ul de producție: clipul prezentatorului aprobat primul (setat „viral”), apoi +1 / +7 / +28 zile ca să crească cifrele.
