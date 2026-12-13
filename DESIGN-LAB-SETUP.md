@@ -8,7 +8,7 @@ Integrarea tool-ului de clipping (ai-clipper) în platformă și zona pentru ech
 zona de staff rămâne deschisă, ca înainte de login.
 
 ## Ce conține
-- **Clip Studio v2** (fani): 6 video-uri lungi la 1080p (4 videoclipuri, podcast, concert) cu momentele alese de pipeline
+- **Clip Studio v2** (fani): 5 video-uri lungi la 1080p (3 videoclipuri, podcast, concert) cu momentele alese de pipeline
   (tip, motiv, scor, încadrare aprobată), preview pe canvas identic cu exportul (încadrare automată, text, 14 stiluri
   de subtitrare filtrate pe format), export 1080×1920.
 - **Zona Global** (`/global`, login): `/label` (material nou prin upload sau link → procesare automată → verificare →
@@ -32,7 +32,6 @@ Pune-le în `rehearsal/public/material/` cu exact aceste nume (transcrierile, î
 | `galaxia-1080.mp4` | Antonia – LIVE @ GALAXIA Festival / NIBIRU 2026 (FULL), `https://www.youtube.com/watch?v=JuPk9VTSpcU` (1080p) |
 | `marabou-1080.mp4` | Antonia – Marabou (Official Video), `https://www.youtube.com/watch?v=ryxd76dYMlA` (1080p) |
 | `matame-1080.mp4` | Antonia – Mátame (Official Video), `https://www.youtube.com/watch?v=liezUtYiVc4` (1080p) |
-| `gresesc-1080.mp4` | Antonia – Greșesc (Official Video), `https://www.youtube.com/watch?v=Ja2PEFD6t-c` (1080p) |
 
 ```bash
 yt-dlp --js-runtimes node -S "vcodec:h264,res:1080,acodec:m4a" -f "bv*+ba/b" --merge-output-format mp4 -o levitate-1080.mp4 <link>

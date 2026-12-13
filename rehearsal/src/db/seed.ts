@@ -79,7 +79,7 @@ export async function seedCore(db: Db) {
       [artist.id],
     );
 
-    // Kits are SOURCE MATERIAL: long-form videos at 1080p (four music videos, a podcast, a concert), with the moments
+    // Kits are SOURCE MATERIAL: long-form videos at 1080p (three music videos, a podcast, a concert), with the moments
     // the ai-clipper pipeline picked (src/db/material.json, built by pipeline/build_app_material.py). The videos are
     // local files (not in git); words / reframe / energy are precomputed next to them (kits.assets).
     const SOUND = "https://www.tiktok.com/search?q=Antonia%20Levitate";
