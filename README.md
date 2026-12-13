@@ -2,7 +2,7 @@
 
 **Fanii își monetizează pasiunea, iar artiștii câștigă vizualizări.**
 
-Pe Nova, fanii își aleg artiștii Global Records, fac clipuri din material oficial și le postează pe TikTok, Instagram sau YouTube Shorts. Fiecare clip care trece de 1.000 de vizualizări aduce puncte, pe care le schimbă pe bilete, credit în magazinul Global sau un listening party cu artistul. Echipa Global aprobă clipurile și urmărește campania din aceeași aplicație.
+Pe Nova, fanii își aleg artiștii Global Records, fac clipuri din material oficial și le postează pe TikTok, Instagram sau YouTube Shorts. Fiecare clip care trece de 1.000 de vizualizări aduce puncte, pe care le pot schimba pe bilete, credit în magazinul Global sau un listening party cu artistul. Echipa Global aprobă clipurile și urmărește campania din aceeași aplicație.
 
 ## Ce face
 
@@ -13,7 +13,7 @@ Pe Nova, fanii își aleg artiștii Global Records, fac clipuri din material ofi
 - **Recompense**: credit în magazinul Global, bilete de o zi la Nibiru, piese ascultate cu 48 de ore înainte, postere semnate, bilete la concert, listening party la label.
 - **Dropuri**: lansări, turnee, merch, cu pre-sale pentru membri.
 
-**Pentru label** (zona Global)
+**Pentru label** (Global Records)
 - Materialul pentru clipperi: încarci un video, AI-ul propune momentele, echipa le aprobă.
 - Aprobarea clipurilor fanilor, campania de puncte, cifrele.
 
