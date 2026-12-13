@@ -67,15 +67,15 @@ export function ClipPreview({
   const codeText = clip.code_status === "found" ? "found" : clip.code_status === "missing" ? "missing" : "pending";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={onClose} role="presentation">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose} role="presentation">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Preview of clip #${clip.id}`}
-        className="flex max-h-full w-full max-w-2xl gap-5 overflow-auto border border-line bg-panel p-4 text-xs"
+        className="flex max-h-full w-full max-w-2xl gap-6 overflow-auto rounded-3xl border border-line bg-panel p-5 text-[13px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative aspect-[9/16] w-[270px] shrink-0 overflow-hidden border border-line bg-black" style={{ containerType: "inline-size" }}>
+        <div className="relative aspect-[9/16] w-[270px] shrink-0 overflow-hidden rounded-2xl border border-line bg-black" style={{ containerType: "inline-size" }}>
           {src && !missing ? (
             <>
               <ClipCanvas src={src} start={start} end={end > start ? end : start + 15} spec={spec} muted={muted} className="absolute inset-0 size-full" />
@@ -90,10 +90,10 @@ export function ClipPreview({
 
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-sm font-semibold">Clip #{clip.id}</h2>
-            <button className="border border-line px-2 py-1 hover:border-accent hover:text-accent" onClick={onClose} aria-label="Close preview">Close</button>
+            <h2 className="font-display text-[18px] font-bold tracking-tight">Clip #{clip.id}</h2>
+            <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={onClose} aria-label="Close preview">Close</button>
           </div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
             <dt className="text-dim">Fan</dt><dd>{clip.fan_name} <span className="text-dim">{clip.fan_city}</span></dd>
             <dt className="text-dim">Footage</dt><dd>{clip.kit_title}</dd>
             <dt className="text-dim">Cut</dt><dd>{mmss(start)}–{mmss(end)} · {Math.round(end - start)} s</dd>
@@ -107,14 +107,14 @@ export function ClipPreview({
           </dl>
           {src && !missing && (
             <div className="flex gap-2">
-              <button className="border border-line px-2 py-1 hover:border-accent hover:text-accent" onClick={() => setMuted(!muted)}>{muted ? "Sound on" : "Sound off"}</button>
-              <button className="border border-line px-2 py-1 hover:border-accent hover:text-accent" onClick={toStart}>Replay</button>
+              <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={() => setMuted(!muted)}>{muted ? "Sound on" : "Sound off"}</button>
+              <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={toStart}>Replay</button>
             </div>
           )}
-          {failed && error && <p role="alert" className="mt-auto border border-red-500 px-3 py-2 text-red-300">{error}</p>}
+          {failed && error && <p role="alert" className="mt-auto rounded-2xl border border-red-500/60 px-4 py-2.5 text-red-300">{error}</p>}
           <div className={`${failed && error ? "" : "mt-auto "}flex gap-2 border-t border-line pt-3`}>
-            <button className="bg-accent px-3 py-1.5 font-semibold text-black hover:opacity-80 disabled:opacity-40" disabled={busy} onClick={() => decide(onApprove)}>Approve</button>
-            <button className="border border-line px-3 py-1.5 hover:border-accent hover:text-accent disabled:opacity-40" disabled={busy} onClick={() => decide(onReject)}>Reject</button>
+            <button className="rounded-full bg-accent px-4 py-2 font-bold text-black transition hover:brightness-110 disabled:opacity-40" disabled={busy} onClick={() => decide(onApprove)}>Approve</button>
+            <button className="rounded-full border border-red-500/40 px-4 py-2 font-semibold text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-40" disabled={busy} onClick={() => decide(onReject)}>Reject</button>
           </div>
         </div>
       </div>
