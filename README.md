@@ -17,6 +17,7 @@ Pe Nova, fanii își aleg artiștii Global Records, fac clipuri din material ofi
 **Pentru label** (Global Records, contul demo `global10` / `0000`)
 - **Material pentru clipperi**: urci un fișier sau lipești orice link. Sistemul face singur transcrierea, analiza de volum, încadrarea verticală și momentele; un podcast de o oră e gata în circa 14 minute. Echipa ascultă momentele, cere altele („Alege din nou cu AI”) și publică materialul în Clip Studio.
 - **Aprobări și campanie**: aprobarea clipurilor fanilor (cu preview), pool-ul de puncte, vizualizări, clipuri, fani și costul la 1.000 de vizualizări.
+- **Puncte bonus pe artist**: din Acasă, echipa Global alege unul sau mai mulți artiști și un bonus între ×1,25 și ×5, cu dată de final dacă vrea. Se înmulțesc doar punctele din vizualizări, pentru clipurile trimise cât bonusul e pornit; fanii văd bonusul în aplicație, iar bugetul campaniei rămâne același.
 
 ## Unde e AI-ul
 
@@ -57,4 +58,4 @@ npm run dev                  # http://localhost:3000
 - AI-ul folosește Claude Code de pe laptop (logat cu contul Claude) sau `ANTHROPIC_API_KEY` din `.env.local`.
 - Procesarea materialului urcat cere `ffmpeg` și dependențele din `ai-clipper/requirements.txt` (vezi [ai-clipper/README.md](ai-clipper/README.md)).
 - Video-urile sursă mari (concertul, podcastul, videoclipul la 1080p) nu sunt în git. Cum le descarci: [DESIGN-LAB-SETUP.md](DESIGN-LAB-SETUP.md).
-- Testul de acceptanță (31 de pași prin tot fluxul): `npm run loop`.
+- Testul de acceptanță (33 de pași prin tot fluxul): `npm run loop`.

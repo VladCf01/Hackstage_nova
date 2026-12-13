@@ -36,7 +36,7 @@ Pune-le în `rehearsal/public/material/` cu exact aceste nume (transcrierile, î
 ```bash
 yt-dlp --js-runtimes node -S "vcodec:h264,res:1080,acodec:m4a" -f "bv*+ba/b" --merge-output-format mp4 -o levitate-1080.mp4 <link>
 ```
-(Material de la terți, doar pentru demo intern; repo-ul trebuie să rămână privat.)
+(Material de la terți, folosit doar pentru demo.)
 
 ```bash
 npm run dev        # http://localhost:3000
