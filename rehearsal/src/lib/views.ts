@@ -21,8 +21,9 @@ export async function bandedBase(db: Db, totalViews: number): Promise<number> {
 /**
  * Stores the reading. Pays nothing unless the clip is approved and the reading reaches `clip_min_views`.
  * Then: the one-time `clip_bonus` (first release stage) if the clip has none yet, and the difference between the
- * banded total (from zero) and the base already recorded for the clip's views, as two pending halves
- * (release stages from settings). Both come out of the clip's pool, never beyond what it has left.
+ * banded total (from zero) and the base already recorded for the clip's views, as two pending halves (release stages
+ * from settings), times the artist's points bonus stamped on the clip. Both come out of the clip's pool, never beyond
+ * what it has left.
  */
 export async function applyViewReading(db: Db, clipId: number, totalViews: number, source = "staff") {
   if (!Number.isInteger(totalViews) || totalViews < 0) {
@@ -31,8 +32,8 @@ export async function applyViewReading(db: Db, clipId: number, totalViews: numbe
   return db.tx(async (t) => {
     // The clip row stays locked until commit: a second reading for this clip waits here, then sees the first
     // one's records when it computes what is already paid. (Also serialises with approving/rejecting the clip.)
-    const clip = await t.one<{ id: number; fan_id: number; artist_id: number; pool_id: number | null; status: string }>(
-      "select id, fan_id, artist_id, pool_id, status from clips where id=$1 for update",
+    const clip = await t.one<{ id: number; fan_id: number; artist_id: number; pool_id: number | null; status: string; views_multiplier: number }>(
+      "select id, fan_id, artist_id, pool_id, status, views_multiplier from clips where id=$1 for update",
       [clipId],
     );
     if (!clip) throw new AppError("NOT_FOUND", "Clip not found", 404);
@@ -75,7 +76,10 @@ export async function applyViewReading(db: Db, clipId: number, totalViews: numbe
     );
     let diff = total - paid!.s;
     if (diff <= 0) return result;
-    diff = Math.min(diff, await poolLeft());
+    // The artist's points bonus (stamped at submission) multiplies what the fan gets and what the pool pays,
+    // so the cap is in base points: base x multiplier never exceeds what the pool has left.
+    const mult = clip.views_multiplier > 1 ? clip.views_multiplier : 1;
+    diff = Math.min(diff, Math.floor((await poolLeft()) / mult));
     if (diff <= 0) return result;
 
     const half = Math.floor(diff / 2);
@@ -95,6 +99,7 @@ export async function applyViewReading(db: Db, clipId: number, totalViews: numbe
         clipId,
         poolId: clip.pool_id,
         basePoints: p.base,
+        multiplier: mult,
         status: "pending",
         releaseStage: p.stage,
       });

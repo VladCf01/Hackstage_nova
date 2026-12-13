@@ -6,7 +6,10 @@ create table artists (
   name text not null,
   tagline text,
   image_url text,
-  room_open boolean not null default false
+  room_open boolean not null default false,
+  -- points bonus set by the Global team: view points of clips SUBMITTED while it is active are multiplied
+  points_multiplier double precision not null default 1 check (points_multiplier >= 1 and points_multiplier <= 5),
+  boost_until timestamptz -- null = until the team turns it off
 );
 
 create table songs (
@@ -120,7 +123,8 @@ create table clips (
   code_checked_mocked boolean not null default false,
   account_handle text,
   sim_days numeric not null default 0,
-  sim_potential int -- demo: staff-chosen eventual views; null = derived from the clip id
+  sim_potential int, -- demo: staff-chosen eventual views; null = derived from the clip id
+  views_multiplier double precision not null default 1 -- the artist's points bonus when the clip was submitted
 );
 
 create table caption_codes (

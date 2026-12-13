@@ -5,13 +5,13 @@ import { ArrowRight } from "lucide-react";
 import { api, ApiError, usePoll } from "@/lib/client";
 import { ToastProvider, useToast } from "./Toast";
 import { btnWhite, TierTag } from "./ui";
-import { errText, num } from "./ro";
+import { boostUntilText, errText, multText, num } from "./ro";
 import { Avatar, ProfileSheet } from "./ProfileSheet";
 import { AccountSteps } from "./AccountSteps";
 import { NovaLogo } from "./NovaLogo";
 import type { Act, Me } from "./types";
 
-interface LobbyArtist { slug: string; name: string; tagline: string | null; imageUrl: string | null; roomOpen: boolean; fans: number; joined?: boolean }
+interface LobbyArtist { slug: string; name: string; tagline: string | null; imageUrl: string | null; roomOpen: boolean; fans: number; joined?: boolean; boost?: { multiplier: number; until: string | null } | null }
 type LobbyMe = Me;
 
 async function loadLobby() {
@@ -172,6 +172,11 @@ function Tile({ a, i, featured }: { a: LobbyArtist; i: number; featured: boolean
         <img ref={img} src={a.imageUrl} alt="" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />
       ) : (
         <Placeholder name={a.name} i={i} featured={featured} />
+      )}
+      {a.boost && (
+        <span className={`absolute left-2 top-2 rounded-full bg-accent font-bold text-black ${featured ? "px-3 py-1 text-[13px]" : "px-2 py-0.5 text-[11px]"}`}>
+          Puncte {multText(a.boost.multiplier)}{featured && a.boost.until ? ` · ${boostUntilText(a.boost.until)}` : ""}
+        </span>
       )}
       <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent ${featured ? "px-4 pb-4 pt-14" : "px-3 pb-3 pt-10"}`}>
         <p className={`font-display font-extrabold uppercase leading-[1.05] tracking-tight text-foreground [overflow-wrap:anywhere] ${featured ? "text-[34px]" : "text-[15px]"}`}>{a.name}</p>

@@ -65,6 +65,8 @@ export interface Clip {
   caption_code: string | null; code_status: "pending" | "found" | "missing"; account_handle: string | null;
   post_url: string; status: "submitted" | "approved" | "rejected"; submitted_at: string; reviewed_at: string | null;
   latest_views: number | null; points_pending: number; points_confirmed: number;
+  /** the artist's points bonus when the clip was sent (1 = none) */
+  views_multiplier?: number;
 }
 export interface Redemption { id: number; code: string; status: string; points_spent: number; created_at: string; reward_title: string; kind?: RewardKind }
 export interface PointRec {
@@ -99,6 +101,8 @@ export interface RoomInfo {
   clipMinViews: number;
   releaseStages: number[];
   partyFans: { partyId: number; joined: number } | null;
+  /** the Global team's points bonus on this artist (view points of clips sent while it lasts); null when off */
+  boost: { multiplier: number; until: string | null } | null;
 }
 export interface Extras {
   rank: number | null; confirmedEarned: number; notifyDropIds: number[]; partyJoined: boolean; alerts: AlertItem[];

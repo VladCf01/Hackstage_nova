@@ -4,7 +4,7 @@ import { Clock, Crown, Plus, Stamp } from "lucide-react";
 import { api } from "@/lib/client";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { btnPink, btnPrimary, Card, field, linkBtn, SectionTitle, TierTag } from "./ui";
-import { calendarDay, dateTime, dayYear, monthsText, monthYear, num, reasonLabel, signed } from "./ro";
+import { calendarDay, dateTime, dayYear, monthsText, monthYear, multText, num, reasonLabel, signed } from "./ro";
 import { useToast } from "./Toast";
 import type { MemberData } from "./FanApp";
 import type { Act, PointRec } from "./types";
@@ -148,6 +148,7 @@ function PointsList({ points }: { points: PointRec[] }) {
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium">
               {reasonLabel(p.reason)}
+              {p.multiplier > 1 ? <span className="font-semibold text-accent"> {multText(p.multiplier)}</span> : null}
               {p.release_stage ? <span className="text-dim"> · ziua {p.release_stage}</span> : null}
             </p>
             <p className="text-[12px] text-dim">{dateTime(p.created_at)}</p>

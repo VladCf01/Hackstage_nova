@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Clapperboard, Film, Loader2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { GlobalNav } from "@/components/global/GlobalNav";
+import { BoostPanel } from "@/components/global/BoostPanel";
 
 /** Home of the Global Records team: what needs attention now, and the way into each area. */
 export default function GlobalHome() {
@@ -54,6 +55,8 @@ export default function GlobalHome() {
           <Area href="/staff" icon={Clapperboard} title="Aprobări și campanie"
             text="Clipurile trimise de fani (cu preview și stilul de subtitrare ales), codurile din descriere, vizualizări, puncte, recompense, drops, postări și cifre." />
         </motion.div>
+
+        <BoostPanel />
       </main>
     </>
   );

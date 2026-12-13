@@ -221,6 +221,10 @@ export async function ensureSchema(db: Db) {
       step text, pct real, message text, error text,
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now())`);
+  // Points bonus per artist (Global team): stamped on clips at submission, multiplies their view points
+  await db.exec(`alter table artists add column if not exists points_multiplier double precision not null default 1;
+    alter table artists add column if not exists boost_until timestamptz;
+    alter table clips add column if not exists views_multiplier double precision not null default 1`);
   // Global staff accounts (zone /global, /label, /staff)
   await ensureStaffUsers(db);
 }

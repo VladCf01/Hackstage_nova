@@ -22,6 +22,7 @@ import { createDb } from "../src/db";
 import { materialOnThisMachine, seedCore } from "../src/db/seed";
 import { hasActiveTier, payTier } from "../src/lib/tiers";
 import { applyViewReading } from "../src/lib/views";
+import { activeMultiplier, listBoosts, setBoost } from "../src/lib/boosts";
 
 let n = 0;
 const step = (msg: string) => console.log(`\n[${++n}] ${msg}`);
@@ -730,6 +731,56 @@ export async function runLoop(db: Db) {
   const oldFan = await loginFan(db, { phone: "0733 111 222", code: "0000" });
   assert.deepEqual([oldFan.created, oldFan.fan.id], [false, legacy.id]);
   say(`fan ${phoneFan.fan.id} reached by 6 spellings; legacy fan ${legacy.id} found by its old spelling`);
+
+  step("Points bonus: Global sets x2 on Antonia; a clip sent now gets double VIEW points (the 300 clip bonus stays x1); a clip sent before keeps x1; x1.5 on two artists at once; bad values refused");
+  const others = await db.query<{ id: number }>("select id from artists where id<>$1 order by id limit 2", [antonia.id]);
+  const soon = new Date(Date.now() + 7 * 86400e3).toISOString();
+  assert.equal(await code(setBoost(db, [antonia.id], 6, null)), "BAD_MULTIPLIER");
+  assert.equal(await code(setBoost(db, [antonia.id], 0.5, null)), "BAD_MULTIPLIER");
+  assert.equal(await code(setBoost(db, [antonia.id], 2, "2020-01-01")), "BAD_DATE");
+  assert.equal(await code(setBoost(db, [], 2, null)), "BAD_ARTIST");
+  await setBoost(db, [antonia.id], 2, null);
+  assert.equal(await activeMultiplier(db, antonia.id), 2);
+  assert.deepEqual((await roomInfo(db, antonia.id)).boost, { multiplier: 2, until: null });
+  const boosted = await clipFan("+40768800001", "Boost Fan");
+  assert.equal((await q<{ m: number }>(db, "select views_multiplier m from clips where id=$1", [boosted.clip.id])).m, 2);
+  const rb = await applyViewReading(db, boosted.clip.id, 12000);
+  assert.deepEqual([rb.bonus?.delta, rb.bonus?.multiplier], [300, 1]);
+  assert.deepEqual(rb.records.map((r) => [r.base_points, r.delta, r.multiplier]), [[2750, 5500, 2], [2750, 5500, 2]]);
+  say(`boosted clip ${boosted.clip.id}, 12,000 views: bonus 300 x1, views ${rb.records.map((r) => `${r.base_points}x2=${r.delta}`).join(" + ")}`);
+  const preBoost = await applyViewReading(db, clipB.id, 12000); // sent before the bonus
+  assert.ok(preBoost.records.length > 0 && preBoost.records.every((r) => r.multiplier === 1 && r.delta === r.base_points));
+  say(`clip ${clipB.id} sent before the bonus: new view points ${preBoost.records.map((r) => r.delta).join(" + ")}, all x1`);
+  const two = await setBoost(db, others.map((o) => o.id), 1.5, soon);
+  assert.deepEqual(two.filter((a) => a.boost).map((a) => a.boost!.multiplier).sort(), [1.5, 1.5, 2]);
+  say(`x1.5 on artists ${others.map((o) => o.id).join(", ")} until ${soon.slice(0, 10)}; Antonia still x2`);
+
+  step("Bonus off or expired: new clips back to x1, the fan app shows no bonus; the clip sent during the bonus keeps x2; pool cap counts the multiplied points");
+  await setBoost(db, [antonia.id], 1, null);
+  assert.equal(await activeMultiplier(db, antonia.id), 1);
+  assert.equal((await roomInfo(db, antonia.id)).boost, null);
+  const after = await clipFan("+40768800002", "After Fan");
+  assert.equal((await q<{ m: number }>(db, "select views_multiplier m from clips where id=$1", [after.clip.id])).m, 1);
+  const postBoost = await applyViewReading(db, boosted.clip.id, 14000);
+  assert.ok(postBoost.records.length > 0 && postBoost.records.every((r) => r.multiplier === 2 && r.delta === r.base_points * 2));
+  say(`bonus off: new clip x1; boosted clip at 14,000 views still pays x2 (${postBoost.records.map((r) => r.delta).join(" + ")})`);
+  await setBoost(db, [antonia.id], 2, soon);
+  await db.query("update artists set boost_until = now() - interval '1 minute' where id=$1", [antonia.id]);
+  assert.equal(await activeMultiplier(db, antonia.id), 1);
+  assert.equal((await roomInfo(db, antonia.id)).boost, null);
+  assert.equal((await listBoosts(db)).find((a) => a.id === antonia.id)!.boost, null);
+  say("expired bonus: multiplier 1, hidden from fans and from the Global list");
+  await setBoost(db, [antonia.id], 2, null);
+  const bpool = await q<{ id: number }>(db,
+    "insert into pools (artist_id,name,budget_points) values ($1,'Boost pool',1000) returning id", [antonia.id]);
+  const capped = await clipFan("+40768800003", "Cap Fan", 0, bpool.id);
+  await applyViewReading(db, capped.clip.id, 1000); // bonus 300; views base 500 x2 = 1000 > 700 left -> base 350, paid 700
+  const bp = await q<{ issued_points: number }>(db, "select issued_points from pools where id=$1", [bpool.id]);
+  const cv = await q<{ b: number; d: number }>(db,
+    "select sum(base_points)::int b, sum(delta)::int d from points_records where clip_id=$1 and reason='views'", [capped.clip.id]);
+  assert.deepEqual([bp.issued_points, cv.b, cv.d], [1000, 350, 700]);
+  await setBoost(db, [antonia.id, ...others.map((o) => o.id)], 1, null);
+  say(`pool 1000 with x2: bonus 300 + views ${cv.b}x2=${cv.d}, issued ${bp.issued_points}/1000; all bonuses off again`);
 
   console.log(`\nALL ${n} STEPS PASSED`);
 }

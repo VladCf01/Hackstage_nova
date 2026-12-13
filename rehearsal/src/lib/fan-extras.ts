@@ -2,6 +2,7 @@ import type { Db } from "../db";
 import { AppError } from "./errors";
 import { fanByPhone, nextParty, normalizePhone, requireMember } from "./fans";
 import { getNum, getStr } from "./settings";
+import { boostOf } from "./boosts";
 
 /** Public facts for the fan app: how many fans are in, the earning rules, the party headcount. */
 export async function roomInfo(db: Db, artistId: number) {
@@ -13,6 +14,9 @@ export async function roomInfo(db: Db, artistId: number) {
   const clipMinViews = await getNum(db, "clip_min_views");
   const stages = (await getStr(db, "view_release_stages")).split(",").map(Number);
   const party = await nextParty(db, artistId);
+  const a = await db.one<{ points_multiplier: number; boost_until: string | null }>(
+    "select points_multiplier, boost_until from artists where id=$1", [artistId],
+  );
   let partyJoined = 0;
   if (party) {
     const r = await db.one<{ n: number }>("select count(*)::int as n from party_joins where party_id=$1", [party.id]);
@@ -26,6 +30,7 @@ export async function roomInfo(db: Db, artistId: number) {
     clipMinViews,
     releaseStages: stages,
     partyFans: party ? { partyId: party.id as number, joined: partyJoined } : null,
+    boost: a ? boostOf(a) : null, // the Global team's points bonus on this artist, null when off
   };
 }
 

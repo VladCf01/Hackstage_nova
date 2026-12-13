@@ -79,3 +79,14 @@ export const mmss = (s: number) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 };
 export const platformLabel = (p: string) => PLATFORMS[p] ?? p;
+
+/** "×2" / "×1,5": the Global team's points bonus as fans read it. */
+export function multText(m: number): string {
+  return `×${String(Math.round(m * 100) / 100).replace(".", ",")}`;
+}
+
+/** "până pe 31 dec." for a bonus end, "" when it has none. */
+export function boostUntilText(until: string | null): string {
+  if (!until) return "";
+  return `până pe ${new Date(until).toLocaleDateString("ro-RO", { day: "numeric", month: "short" })}`;
+}

@@ -6,7 +6,7 @@ import { Progress } from "./Progress";
 import { Cutter } from "./Cutter";
 import { AccountsRow } from "./Accounts";
 import { Card, SectionTitle } from "./ui";
-import { mmss, num, platformLabel, signed } from "./ro";
+import { boostUntilText, mmss, multText, num, platformLabel, signed } from "./ro";
 import type { MemberData } from "./FanApp";
 import type { Act, Clip, Kit } from "./types";
 
@@ -52,6 +52,15 @@ export function StudioTab({ data, act, onHow }: { data: MemberData; act: Act; on
           </div>
           {!open && <p className="mt-2 text-[13px] text-dim">Pool-ul s-a terminat. Nu mai primim clipuri noi.</p>}
         </Card>
+      )}
+
+      {room.boost && (
+        <div className="rounded-3xl border border-accent bg-accent/10 px-4 py-3">
+          <p className="font-display text-[20px] font-extrabold text-accent">Puncte {multText(room.boost.multiplier)} la {artist.artist.name}</p>
+          <p className="text-[14px] text-dim">
+            Clipurile trimise acum primesc puncte {multText(room.boost.multiplier)} din vizualizări{room.boost.until ? `, ${boostUntilText(room.boost.until)}` : "."}
+          </p>
+        </div>
       )}
 
       <AccountsRow accounts={accounts} act={act} />
@@ -121,7 +130,10 @@ function ClipTracker({ clip, minViews, bonus }: { clip: Clip; minViews: number; 
   return (
     <Card>
       <p className="truncate text-[15px] font-semibold">{clip.kit_title}{range && <span className="font-medium text-dim tabular-nums"> · {range}</span>}</p>
-      <p className="text-[13px] text-dim">{platformLabel(clip.platform)}{clip.account_handle && <> · @{clip.account_handle}</>}</p>
+      <p className="text-[13px] text-dim">
+        {platformLabel(clip.platform)}{clip.account_handle && <> · @{clip.account_handle}</>}
+        {(clip.views_multiplier ?? 1) > 1 && <span className="font-semibold text-accent"> · puncte {multText(clip.views_multiplier!)}</span>}
+      </p>
       <ol className="mt-3 grid grid-cols-5 gap-2">
         {steps.map((s, i) => (
           <li key={s.label} className="flex flex-col items-center gap-1 text-center">

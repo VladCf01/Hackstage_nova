@@ -8,7 +8,7 @@ export const GET = handler(async (_req, _ctx, db) => {
     `select c.id, c.kit_id, k.title as kit_title, c.caption, c.lyric_line, c.platform, c.post_url, c.disclosed,
             c.status, c.submitted_at, c.reviewed_at,
             c.start_s::float as start_s, c.end_s::float as end_s, c.moment_id, c.overlay_text, c.lyrics_on, c.caption_style,
-            c.caption_code, c.code_status, c.account_handle,
+            c.caption_code, c.code_status, c.account_handle, c.views_multiplier,
             (select total_views from view_readings v where v.clip_id=c.id order by v.id desc limit 1) as latest_views,
             coalesce((select sum(delta) from points_records r where r.clip_id=c.id and r.status='pending'),0)::int as points_pending,
             coalesce((select sum(delta) from points_records r where r.clip_id=c.id and r.status='confirmed'),0)::int as points_confirmed

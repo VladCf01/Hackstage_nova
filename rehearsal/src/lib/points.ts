@@ -13,6 +13,7 @@ export interface AwardInput {
   clipId?: number | null;
   poolId?: number | null;
   basePoints?: number; // overrides the rule (views)
+  multiplier?: number; // the artist's points bonus stamped on the clip (views only); delta = base x multiplier
   status?: "pending" | "confirmed";
   releaseStage?: number | null;
 }
@@ -31,10 +32,11 @@ export async function awardPoints(
       if (!rule) throw new AppError("NO_RULE", `No earning rule for '${i.action}'`, 500);
       base = rule.points;
     }
-    let delta = base;
+    const mult = i.multiplier && i.multiplier > 1 ? i.multiplier : 1;
+    let delta = Math.round(base * mult);
     if (i.poolId) {
       // What the pool is charged (delta) can never exceed what it has left. The row lock makes concurrent
-      // awards from the same pool take turns. When capped, base shrinks with it (base always equals delta).
+      // awards from the same pool take turns. When capped, base shrinks with it (delta = base x multiplier).
       const pool = await t.one<{ budget_points: number; issued_points: number }>(
         "select budget_points, issued_points from pools where id=$1 for update",
         [i.poolId],
@@ -42,7 +44,7 @@ export async function awardPoints(
       if (pool) {
         const left = Math.max(0, pool.budget_points - pool.issued_points);
         if (delta > left) {
-          base = left;
+          base = Math.floor(left / mult);
           delta = left;
         }
       }
@@ -56,7 +58,7 @@ export async function awardPoints(
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        on conflict (idem_key) do nothing returning *`,
       [
-        i.fanId, i.artistId, delta, base, 1, i.action, i.refType ?? null, i.refId ?? null,
+        i.fanId, i.artistId, delta, base, mult, i.action, i.refType ?? null, i.refId ?? null,
         i.clipId ?? null, i.poolId ?? null, i.status ?? "confirmed", i.releaseStage ?? null, i.idemKey,
       ],
     );
