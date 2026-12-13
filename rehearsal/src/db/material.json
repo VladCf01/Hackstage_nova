@@ -12,54 +12,64 @@
   ],
   "moments": [
    {
-    "start": 0.8,
-    "end": 16.3,
-    "label": "Intro: „Levitate”",
+    "start": 0.7,
+    "end": 55.54,
+    "label": "Intro Levitate în refren",
     "lyric": "Le-le-le-le-le-le-le Le-le-le-le-le-le…",
     "kind": "intro",
-    "why": "Începe direct cu hook-ul din titlu, de două ori; se recunoaște instant și se pune pe loop ușor.",
-    "score": 0.86,
-    "layout": "crop"
+    "why": "Introducerea cu hook-ul „Levitate” prinde imediat atenția și duce spre prima strofă.",
+    "score": 0.7,
+    "layout": null
    },
    {
-    "start": 30.8,
-    "end": 38.3,
-    "label": "„Love me, kiss me” (loop de 7 s)",
+    "start": 30.2,
+    "end": 38.32,
+    "label": "Pre-refren: Love me, kiss me",
     "lyric": "La la la love me, love me, love me, kiss me…",
     "kind": "loop",
-    "why": "Cea mai cântabilă replică din piesă; destul de scurtă pentru un trend sau un dans.",
-    "score": 0.93,
-    "layout": "crop"
+    "why": "Linie scurtă, ușor de cântat și potrivită pentru subtitrări, ideală ca loop.",
+    "score": 0.75,
+    "layout": null
    },
    {
-    "start": 30.8,
-    "end": 54.6,
-    "label": "Refrenul: „Love me” → „Levitate”",
+    "start": 30.2,
+    "end": 56.54,
+    "label": "Refren complet Levitate",
     "lyric": "La la la love me, love me, love me, kiss me…",
     "kind": "chorus",
-    "why": "Pre-refrenul care intră în refren: partea cea mai puternică a piesei.",
+    "why": "Primul refren întreg, cu cea mai energică parte a piesei și hook-ul „let, let, let”.",
     "score": 0.9,
-    "layout": "crop"
+    "layout": null
    },
    {
-    "start": 59.3,
-    "end": 83.7,
-    "label": "Strofa 2: „Butterflies”",
+    "start": 58.42,
+    "end": 115.26,
+    "label": "Strofa 2 spre refren",
     "lyric": "Let me take it around you Time, I ain't got no…",
     "kind": "verse",
-    "why": "Versuri bune pentru POV și edituri („I feel butterflies”).",
-    "score": 0.78,
-    "layout": "crop"
+    "why": "Strofa cu versuri ușor de pus în subtitrări, urcă în pre-refrenul „love me, kiss me”.",
+    "score": 0.8,
+    "layout": null
    },
    {
-    "start": 85.3,
-    "end": 114.4,
-    "label": "Refrenul final",
+    "start": 85.24,
+    "end": 115.06,
+    "label": "Refren final Levitate",
     "lyric": "Le-le-le-le-le-le-le Le-le-le-le-le Levitate…",
     "kind": "chorus",
-    "why": "Ultimul refren, la energie maximă, cu dansul de grup.",
-    "score": 0.82,
-    "layout": "crop"
+    "why": "Refrenul final, cel mai plin, cu hook-ul repetat și cu pre-refrenul care îl încheie.",
+    "score": 0.88,
+    "layout": null
+   },
+   {
+    "start": 114.54,
+    "end": 134.0,
+    "label": "Final: I wanna live",
+    "lyric": "I wanna live, live, live, live, live, live…",
+    "kind": "outro",
+    "why": "Finalul melodiei, cu hook-ul „let me take a round of love”, se potrivește pentru un clip care se termină cu un fade-out.",
+    "score": 0.7,
+    "layout": null
    }
   ]
  },
@@ -76,84 +86,104 @@
   ],
   "moments": [
    {
-    "start": 360.48,
-    "end": 390.24,
-    "label": "Prima și ultima dată când a furat",
-    "lyric": "Și aveam niște prietene nepotrivite. Da. Și ca…",
+    "start": 159.37,
+    "end": 233.77,
+    "label": "Ghost in the graveyard – jocurile copilăriei din Utah",
+    "lyric": "Ce se joacă un copil la Vegas, în afară de…",
     "kind": "story",
-    "why": "Poveste cu punchline din copilărie (l-a aruncat la gunoi de frică); ton confesiv, foarte share-uibil",
-    "score": 0.84,
-    "layout": "track"
+    "why": "Antonia explică amuzant un joc american din copilărie, cu accent și umor spontan.",
+    "score": 0.6,
+    "layout": null
    },
    {
-    "start": 569.76,
-    "end": 615.0,
-    "label": "„Să fii femeie independentă”",
-    "lyric": "Întotdeauna mama: să fii femeie independentă…",
+    "start": 330.44,
+    "end": 392.67,
+    "label": "Furtul din copilărie: bijuteriile aruncate la gunoi",
+    "lyric": "bași gheruța, să te agăzi de ceva ce n-aveai…",
+    "kind": "story",
+    "why": "Poveste haioasă și autentică despre prima ei „infracțiune” și frica de părinți.",
+    "score": 0.7,
+    "layout": null
+   },
+   {
+    "start": 538.44,
+    "end": 619.36,
+    "label": "Sfatul mamei: femeie independentă",
+    "lyric": "vreau să te întreb ce sfaturi ai primit tu de…",
     "kind": "quote",
-    "why": "Lecția mamei: independență + bani pentru zile negre; replică citabilă, empowerment",
-    "score": 0.93,
-    "layout": "track"
+    "why": "Mesaj inspirațional despre independență și muncă, transmis de mama ei.",
+    "score": 0.75,
+    "layout": null
    },
    {
-    "start": 672.32,
-    "end": 703.68,
-    "label": "„I'm bad cop” (mama a 3 copii)",
-    "lyric": "Cum te descurci cu băieții? E mai greu decât…",
-    "kind": "quote",
-    "why": "Antonia despre educația băieților: 'nu sunt pe modern parenting' + punchline 'I'm bad cop'",
-    "score": 0.86,
-    "layout": "track"
-   },
-   {
-    "start": 1369.7,
-    "end": 1405.18,
-    "label": "Bomboana acră „Nuclear Fusion”",
-    "lyric": "Hai, bagă. Hai, că zici până când se face…",
+    "start": 1354.26,
+    "end": 1417.82,
+    "label": "Bomboana toxică: reacția Antoniei",
+    "lyric": "Hai, ești gata? Da, bubuie, fac ceva să fac ce…",
     "kind": "reaction",
-    "why": "Reacție vizuală + râs ('mi-au dat lacrimile'); format challenge, merge fără context",
-    "score": 0.9,
-    "layout": "track"
+    "why": "Reacție spontană și foarte amuzantă la bomboana acră, ideală pentru clip viral.",
+    "score": 0.8,
+    "layout": null
    },
    {
-    "start": 1483.28,
+    "start": 1480.24,
     "end": 1507.92,
-    "label": "„Vorbesc liniștit pentru că mi-e rușine”",
-    "lyric": "Dar îmi place asta că a venit ea drăguță…",
+    "label": "Rușinea și lipsa de încredere: „I have a little trauma”",
+    "lyric": "Ce? Ia... Da, ai puțin limba albastră, da. Dar…",
     "kind": "quote",
-    "why": "Vulnerabilitate rară: timiditate și lipsă de încredere, apoi 'dar vorbesc'",
-    "score": 0.88,
-    "layout": "track"
+    "why": "Confesiune sinceră despre timiditate și lipsa de încredere.",
+    "score": 0.55,
+    "layout": null
    },
    {
-    "start": 1950.19,
-    "end": 1989.72,
-    "label": "Fanul care a zis că nu e Antonia adevărată",
-    "lyric": "După aia am avut un unde a falsificat pozele…",
+    "start": 1901.52,
+    "end": 1985.73,
+    "label": "Fanul care și-a gravat un A pe piele",
+    "lyric": "Da, dar stai, stai că eram la ăla ciudat, unde…",
     "kind": "story",
-    "why": "Poveste incredibilă: fan a falsificat pașaportul și a sunat la poliție; hook puternic",
-    "score": 0.91,
-    "layout": "track"
+    "why": "Poveste șocantă despre un fan obsesiv și falsurile trimise poliției.",
+    "score": 0.7,
+    "layout": null
    },
    {
-    "start": 2784.24,
+    "start": 2496.62,
+    "end": 2541.15,
+    "label": "Intimitatea familiei și postatul copiilor",
+    "lyric": "Nu m-am gândit pentru că sunt o persoană, cum…",
+    "kind": "quote",
+    "why": "Explică cum își protejează viața privată și copiii, în ciuda expunerii.",
+    "score": 0.6,
+    "layout": null
+   },
+   {
+    "start": 2784.44,
     "end": 2818.2,
-    "label": "„Bună seara, Timișoara!” (dar nu era)",
+    "label": "Momentul penibil de pe scenă: „Bună seara...”",
     "lyric": "Am zis eu ceva, eram nu știu unde, eram…",
     "kind": "story",
-    "why": "Gafă pe scenă salvată din mers; relatable, amuzant",
-    "score": 0.85,
-    "layout": "track"
+    "why": "Poveste amuzantă despre o gafă pe scenă și cum s-a scos.",
+    "score": 0.65,
+    "layout": null
    },
    {
     "start": 2818.24,
-    "end": 2844.47,
-    "label": "Vârsta biologică 69 de la stres",
+    "end": 2895.62,
+    "label": "Vârsta biologică de 69 de ani și stresul",
     "lyric": "Am văzut că ți-ai făcut analizele și că ai…",
     "kind": "quote",
-    "why": "Analize: vârstă biologică 69 din cauza stresului, acum terapie; subiect wellness cu discuții în comentarii",
-    "score": 0.87,
-    "layout": "track"
+    "why": "Confesiune vulnerabilă despre stres, terapie și perfecționism.",
+    "score": 0.8,
+    "layout": null
+   },
+   {
+    "start": 3158.0,
+    "end": 3193.32,
+    "label": "Obiceiurile ciudate ale vedetelor",
+    "lyric": "Tu sau prietenii tăi, cunoscuții tăi din…",
+    "kind": "reaction",
+    "why": "Curiozități haioase despre vedete și reacțiile Antoniei.",
+    "score": 0.5,
+    "layout": null
    }
   ]
  },
@@ -170,94 +200,104 @@
   ],
   "moments": [
    {
-    "start": 393.5,
-    "end": 420.0,
-    "label": "„Matame, matame” (refren)",
-    "lyric": "Oh, oh, oh, oh. Now I feel I'm half alive…",
+    "start": 154.2,
+    "end": 166.96,
+    "label": "Hello, you know my name",
+    "lyric": "That's the best, that's the best Hello, hello…",
+    "kind": "loop",
+    "why": "Buclă scurtă, ușor de cântat și de pus pe clip.",
+    "score": 0.6,
+    "layout": null
+   },
+   {
+    "start": 383.36,
+    "end": 418.58,
+    "label": "Matame, matame – moment latino",
+    "lyric": "I'm thinking my lonely pillow. It could be oh…",
     "kind": "chorus",
-    "why": "Cel mai puternic moment din prima parte a show-ului; hook în spaniolă, bun pentru dans.",
-    "score": 0.88,
-    "layout": "crop"
+    "why": "Refren energic, în stil latino, cu linii ușor de reținut.",
+    "score": 0.7,
+    "layout": null
    },
    {
-    "start": 545.0,
-    "end": 572.0,
-    "label": "„Stand up” → „Go ahead!” (drop)",
-    "lyric": "It's such a beautiful life I see the fire…",
-    "kind": "hype",
-    "why": "Build-up care explodează în drop; vârf de volum, publicul sare.",
-    "score": 0.84,
-    "layout": "crop"
-   },
-   {
-    "start": 700.5,
-    "end": 726.5,
-    "label": "„Follow me down” (refren)",
+    "start": 700.12,
+    "end": 756.06,
+    "label": "Refrenul „Follow me down” cu publicul",
     "lyric": "When you're gone, I dream, follow me down to…",
     "kind": "chorus",
-    "why": "Refrenul cântat de două ori la rând; cel mai cântat de public.",
-    "score": 0.8,
-    "layout": "blur"
+    "why": "Refren complet, cântat de public, cu energie în creștere.",
+    "score": 0.85,
+    "layout": null
    },
    {
-    "start": 1061.0,
-    "end": 1080.0,
-    "label": "„La-la-la-bye, under favela sky”",
-    "lyric": "happiness Singing a la-la-la-bye, bye, bye…",
+    "start": 756.66,
+    "end": 805.76,
+    "label": "Oh-oh-oh cu tot publicul",
+    "lyric": "Oh, oh, oh, oh, oh, oh, oh, oh, oh, oh, oh…",
+    "kind": "hype",
+    "why": "Moment de cânt colectiv al publicului, apoi refrenul.",
+    "score": 0.75,
+    "layout": null
+   },
+   {
+    "start": 926.32,
+    "end": 966.56,
+    "label": "I'm gonna be a star",
+    "lyric": "It's so this, but I don't want to be caught…",
+    "kind": "hype",
+    "why": "Hook repetitiv, cântat de public, bun pentru clipuri scurte.",
+    "score": 0.7,
+    "layout": null
+   },
+   {
+    "start": 1046.9,
+    "end": 1096.96,
+    "label": "Favela – La-la-bye bye",
+    "lyric": "They say she's troubled. They say she's no…",
+    "kind": "verse",
+    "why": "Strofa cu refrenul despre favela, linii bune pentru subtitrări.",
+    "score": 0.65,
+    "layout": null
+   },
+   {
+    "start": 1241.54,
+    "end": 1272.82,
+    "label": "Irreplaceable – „Say bye bye”",
+    "lyric": "Irreplaceable, you don't know you. I've been…",
     "kind": "chorus",
-    "why": "Hook scurt, repetabil, cântat cu publicul.",
-    "score": 0.82,
-    "layout": "blur"
+    "why": "Parte cunoscută de public, cântată cu energie.",
+    "score": 0.65,
+    "layout": null
    },
    {
-    "start": 1351.5,
-    "end": 1376.5,
-    "label": "„Make my body go, bing bing bong”",
+    "start": 1349.9,
+    "end": 1408.68,
+    "label": "Bing bing bong – refrenul",
     "lyric": "The cover make my body go Make my body go…",
     "kind": "chorus",
-    "why": "Pauza de dans cu dansatorii; hook onomatopeic făcut pentru TikTok.",
-    "score": 0.9,
-    "layout": "crop"
+    "why": "Refren dansant și plin de energie, cu un hook ușor de ținut minte.",
+    "score": 0.8,
+    "layout": null
    },
    {
-    "start": 1433.0,
-    "end": 1456.5,
-    "label": "Finalul „bing bong” → „Hey! Hey!”",
-    "lyric": "Here we go. You're giving me that bing bing…",
-    "kind": "hype",
-    "why": "Piesa se termină cu publicul scandând „Hey! Hey!”: descărcare de energie.",
-    "score": 0.86,
-    "layout": "crop"
-   },
-   {
-    "start": 1625.5,
-    "end": 1650.0,
-    "label": "„Dependent de tine” (refren în română)",
-    "lyric": "Dependent de tine, tu-i depended de mine Numai…",
+    "start": 1598.26,
+    "end": 1650.08,
+    "label": "Dependent de tine",
+    "lyric": "I need you to find me and when you find me, I…",
     "kind": "chorus",
-    "why": "Refren în română, în cel mai zgomotos bloc al concertului.",
-    "score": 0.92,
-    "layout": "blur"
-   },
-   {
-    "start": 1904.0,
-    "end": 1938.5,
-    "label": "Premieră: „prima dată când cântăm piesa asta”",
-    "lyric": "Thank you, beautiful. Oh, first time we sing…",
-    "kind": "exclusive",
-    "why": "Piesă nouă cântată live în premieră; moment exclusiv, nu există altundeva.",
-    "score": 0.94,
-    "layout": "crop"
-   },
-   {
-    "start": 2224.0,
-    "end": 2241.0,
-    "label": "Final: „I am Antonia!”",
-    "lyric": "Let's go! Thank you very much! What do you…",
-    "kind": "outro",
-    "why": "Antonia mulțumește publicului și echipei; momentul de final.",
+    "why": "Versuri în română, ușor de cântat, bune pentru fani.",
     "score": 0.7,
-    "layout": "crop"
+    "layout": null
+   },
+   {
+    "start": 1906.2,
+    "end": 1951.06,
+    "label": "Prima oară cântă piesa – „Did she just say”",
+    "lyric": "Oh, first time we sing this song. Did she just…",
+    "kind": "exclusive",
+    "why": "Premieră live, cu reacția publicului.",
+    "score": 0.8,
+    "layout": null
    }
   ]
  }
