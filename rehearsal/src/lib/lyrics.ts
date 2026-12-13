@@ -90,8 +90,11 @@ function timedLines(rows: { t: number; text: string }[], words: W[], offset: num
     const start = r.t + offset;
     const nextT = i + 1 < sung.length ? sung[i + 1].t + offset : total;
     const want = new Set(toks(r.text));
-    const mine = words.filter((w) => w[1] >= start - 0.6 && w[2] <= nextT + 0.3 && want.has(norm(w[0])));
-    const lastHeard = mine.length ? mine[mine.length - 1][2] : null;
+    // every word sung in the line's window counts for its end (a misheard word is still sung), matched ones for the flag
+    const heard = words.filter((w) => w[1] >= start - 0.6 && w[1] < nextT - 0.1);
+    const mine = heard.filter((w) => want.has(norm(w[0])));
+    const last = heard.at(-1);
+    const lastHeard = last ? Math.min(last[2], last[1] + 0.8) : null;
     const guess = start + Math.min(nextT - start, 0.32 * Math.max(3, r.text.split(/\s+/).length) + 0.4);
     const end = Math.min(nextT - 0.05, Math.max(start + 0.8, lastHeard ?? guess));
     return { text: r.text, start: Math.max(0, start), end, matched: mine.length > 0 };
@@ -127,6 +130,44 @@ function sectionsOf(lines: LyricLine[]): Section[] {
   return out;
 }
 
+/**
+ * Caption words from the real lyrics: every lyric word, timed by the Whisper word it matches inside its line (in
+ * order), the rest spread evenly between their matched neighbours. Fixes what Whisper mishears, above all the lines
+ * that are not in English ("Rue de Rivoli", not "Hootsa Hivoli").
+ */
+function lyricWords(lines: LyricLine[], words: W[]): W[] {
+  const out: W[] = [];
+  for (const l of lines) {
+    const lw = l.text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    if (!lw.length) continue;
+    const heard = words.filter((w) => w[1] >= l.start - 0.4 && w[1] < l.end + 0.2);
+    const t: (number | null)[] = lw.map(() => null), e: (number | null)[] = lw.map(() => null);
+    let j = 0;
+    lw.forEach((x, i) => {
+      const k = norm(x);
+      if (!k) return;
+      for (let h = j; h < heard.length && h < j + 4; h++) {
+        if (norm(heard[h][0]) === k) { t[i] = heard[h][1]; e[i] = Math.min(heard[h][2], heard[h][1] + 0.8); j = h + 1; break; }
+      }
+    });
+    // anchors: the line's own start and end, then fill the gaps evenly
+    const at = [l.start, ...t.map((x) => x), l.end];
+    for (let i = 1; i <= lw.length; i++) {
+      if (at[i] != null) continue;
+      let n = i; while (at[n] == null) n++;
+      const p = at[i - 1]!, q = at[n]!, steps = n - i + 1;
+      for (let k = i; k < n; k++) at[k] = p + ((q - p) * (k - i + 1)) / steps;
+    }
+    lw.forEach((x, i) => {
+      const st = Math.max(l.start, at[i + 1]!);
+      const next = i + 1 < lw.length ? at[i + 2]! : l.end;
+      const en = e[i] != null ? Math.min(e[i]!, Math.max(st + 0.08, next)) : Math.max(st + 0.08, next);
+      out.push([x, Math.round(st * 100) / 100, Math.round(Math.max(st + 0.08, en) * 100) / 100]);
+    });
+  }
+  return out;
+}
+
 export async function songMap(assets: string, title: string, artist: string, durationS: number | null, words: W[]): Promise<SongMap | null> {
   const cache = path.join(process.cwd(), "public", `${assets}.lyrics.json`);
   let found: { source: string; artist: string; track: string; lrc: string } | null = null;
@@ -145,6 +186,9 @@ export async function songMap(assets: string, title: string, artist: string, dur
   if (rate < 0.25) return null; // the lyrics do not match what is sung: not this song, or a different version
   const total = durationS ?? words.at(-1)?.[2] ?? 0;
   const lines = timedLines(rows, words, offset, total);
+  try { // captions read this before the Whisper words (components/fan/kitAssets)
+    fs.writeFileSync(/*turbopackIgnore: true*/ path.join(process.cwd(), "public", `${assets}.lyricwords.json`), JSON.stringify(lyricWords(lines, words)));
+  } catch { /* read-only host */ }
   return { source: found.source, artist: found.artist, track: found.track, offset, matchRate: Math.round(rate * 100) / 100, lines, sections: sectionsOf(lines) };
 }
 

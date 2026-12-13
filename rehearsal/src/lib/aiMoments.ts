@@ -164,14 +164,13 @@ interface Reviewed { id: number; keep: boolean; start_line: number; end_line: nu
 const SECTION_RUBRIC = `You pick moments from an official music video for the artist's fan club (TikTok / Reels / Shorts).
 You get the song as a map of sections found from its real lyrics: section ids, times, loudness (LUFS, louder = more
 energy) and the lyric lines. The map's edges are exact; you only choose which sections make each clip.
-Pick 4-6 moments, short-form first: most clips 15-35 s, at most ONE longer clip up to 55 s.
-- "chorus": a chorus IN FULL (most clips are these), the last one too: the chorus itself, not the outro after it.
-- "intro": the one longer clip: from the very start (from_section -1) or the first verse through the first chorus,
-  only if it fits in 55 s; otherwise start at the first verse or skip it.
-- "verse": a short verse with the chorus right after it, only when together they stay under 35 s.
-- "loop": one short hook of 7-15 s, if the map has one.
-Each clip spans whole sections from from_section to to_section (inclusive); the app adds a little music before and
-after. Never cut a chorus short to save time: pick fewer sections instead. lead_s and tail_s: 0. Clips may overlap. Labels and reasons in Romanian; why: one sentence
+Pick 4-6 moments:
+- "intro": from the very start of the video (from_section -1) or the first verse, running through the first chorus.
+- "chorus": a chorus IN FULL. The song's last chorus runs to the end of the song (to_section = the last section).
+- "verse": a verse WITH what follows it up to and including the next chorus, when it fits.
+- "loop": one short chorus or hook section of 7-15 s, if the map has one.
+Each clip spans whole sections from from_section to to_section (inclusive) and lasts at most 70 s; the app adds a
+little music before and after. lead_s and tail_s: 0. Clips may overlap. Labels and reasons in Romanian; why: one sentence
 for the artist's team; score 0-1, how well it will do as a short clip.`;
 
 const SECTION_SCHEMA = {
@@ -517,7 +516,8 @@ async function fromSections(db: Db, kitId: number, kit: { title: string; duratio
     };
     const endOf = (k: number) => {
       const next = k + 1 < S.length ? S[k + 1].start - 0.15 : total;
-      return Math.min(next, S[k].end + TAIL_S, total);
+      // after the last sung line the song plays out: keep up to 6 s of it
+      return Math.min(next, S[k].end + (k === S.length - 1 ? 6 : TAIL_S), total);
     };
     const st = startOf();
     while (to > Math.max(0, from) && endOf(to) - st > cap) to--;

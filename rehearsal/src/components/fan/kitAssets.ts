@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 /**
  * Precomputed per-kit assets from the ai-clipper pipeline (pipeline/gen_kit_assets.py), served next to the video:
  *   <assets>.words.json    [[word, start_s, end_s], ...] on the source timeline (lyric fixes applied)
+ *   <assets>.lyricwords.json  same shape, from the song's real lyrics when they were found (lib/lyrics); read first
  *   <assets>.reframe.json  face-tracked 9:16 plan: per camera shot, crop on a face, pan with it, or blur a wide shot
  */
 export type Shot =
@@ -28,8 +29,11 @@ export function loadKitAssets(base: string | null | undefined): Promise<Omit<Kit
   if (!base) return Promise.resolve({ words: null, reframe: null });
   let p = cache.get(base);
   if (!p) {
-    p = Promise.all([getJson<[string, number, number][]>(`${base}.words.json`), getJson<ReframePlan>(`${base}.reframe.json`)])
-      .then(([words, reframe]) => ({ words, reframe }));
+    // real lyrics aligned to the video (lib/lyrics) beat the Whisper words when a song has them
+    p = Promise.all([
+      getJson<[string, number, number][]>(`${base}.lyricwords.json`).then((l) => l ?? getJson<[string, number, number][]>(`${base}.words.json`)),
+      getJson<ReframePlan>(`${base}.reframe.json`),
+    ]).then(([words, reframe]) => ({ words, reframe }));
     cache.set(base, p);
   }
   return p;
