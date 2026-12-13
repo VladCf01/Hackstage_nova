@@ -16,20 +16,20 @@ Pe Nova, fanii își aleg artiștii Global Records, fac clipuri din material ofi
 
 **Pentru label** (Global Records, contul demo `global10` / `0000`)
 - **Material pentru clipperi**: urci un fișier sau lipești orice link. Sistemul face singur transcrierea, analiza de volum, încadrarea verticală și momentele; un podcast de o oră e gata în circa 14 minute. Echipa ascultă momentele, cere altele („Alege din nou cu AI”) și publică materialul în Clip Studio.
-- **Aprobări și campanie**: aprobarea clipurilor fanilor (cu preview), pool-ul de puncte, vizualizări, clipuri, fani și costul la 1.000 de vizualizări.
+- **Aprobări și campanie**: aprobarea clipurilor fanilor (cu preview), pool-ul de puncte, vizualizări, clipuri, fani și costul la 1.000 de vizualizări. Tot de aici: postări ca artistul, sondaje, Q&A, alerte pentru dropuri, stocul recompenselor și listening party.
 - **Puncte bonus pe artist**: din Acasă, echipa Global alege unul sau mai mulți artiști și un bonus între ×1,25 și ×5, cu dată de final dacă vrea. Se înmulțesc doar punctele din vizualizări, pentru clipurile trimise cât bonusul e pornit; fanii văd bonusul în aplicație, iar bugetul campaniei rămâne același.
 
 ## Unde e AI-ul
 
 Un video lung devine clipuri gata de postat, fără editor:
 
-1. **Transcriere** cuvânt cu cuvânt, local (Whisper), plus volumul la fiecare 2 secunde.
+1. **Transcriere** cuvânt cu cuvânt, local (Whisper), plus volumul pe intervale scurte.
 2. **Claude alege momentele** după tipul materialului, apoi le verifică a doua oară cu contextul din jur:
    - **podcast**: povești, momente amuzante, emoționale sau inspiraționale ale artistului; clipul începe cu întrebarea gazdei când e nevoie și se termină pe o idee încheiată (până la 90 s);
    - **videoclip**: variante scurte, medii și lungi pentru fiecare parte bună, refrene întregi, intro-uri care urcă până în refren (până la 75 s);
    - **concert**: refrenele cântate cu publicul, momentele de hype până scade energia, ce spune artistul (până la 90 s).
 3. **Versurile reale**: la piese, sistemul caută singur versurile sincronizate (LRCLIB) și le aliniază pe voce. Din ele iese harta piesei (strofe, refrene), așa că marginile clipurilor sunt aceleași la fiecare rulare, iar subtitrările sunt corecte, inclusiv versurile care nu sunt în engleză. Fără versuri găsite, rămâne transcrierea.
-4. **Reguli în cod**: niciun clip nu începe sau nu se termină în mijlocul unui cuvânt sau al unei fraze, fiecare are fade audio la margini, iar imaginea rămâne mereu verticală: urmărește fața, iar la concert rămâne pe artist sau pe centrul scenei. Fără blur.
+4. **Reguli în cod**: niciun clip nu începe sau nu se termină în mijlocul unui cuvânt sau al unei fraze, fiecare are fade audio la margini, iar imaginea rămâne mereu verticală: urmărește fața, iar la concert rămâne pe artist sau pe centrul scenei. Încadrarea automată nu folosește fundal blurat.
 
 Dacă un videoclip e urcat din greșeală ca podcast, sistemul îl recunoaște după versurile care se repetă și îl tratează ca videoclip.
 
