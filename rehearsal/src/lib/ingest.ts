@@ -6,6 +6,7 @@ import type { Db } from "@/db";
 import { getDb } from "@/db";
 import { AppError } from "./errors";
 import { aiMomentsForKit } from "./aiMoments";
+import { looksLikeSong } from "./kindGuess";
 
 /**
  * Material ingest for the label team: a video arrives (upload or link), and the ai-clipper pipeline prepares it in the
@@ -147,6 +148,12 @@ async function runJob(db: Db, job: Job) {
 
   await db.query("update kits set duration_s=$2, orientation=$3 where id=$1",
     [kit.id, Math.round(d.duration), d.height > d.width ? "portrait" : "landscape"]);
+
+  // sent as a podcast but it is a song (the form starts on "Podcast"): cut it as a music video
+  const k = await db.one<{ kind: string; title: string; assets: string | null }>("select kind, title, assets from kits where id=$1", [kit.id]);
+  if (k && k.kind === "podcast" && k.assets && looksLikeSong(k.assets, d.duration, k.title)) {
+    await db.query("update kits set kind='song' where id=$1", [kit.id]);
+  }
 
   // moments: the same picker as the staff button; without an API key (or credit) the video is still ready for manual marking
   await db.query("update ingest_jobs set step='moments', pct=0, message='AI-ul alege momentele', updated_at=now() where id=$1", [job.id]);
