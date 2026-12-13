@@ -79,19 +79,21 @@ export async function seedCore(db: Db) {
       [artist.id],
     );
 
-    // Kits are SOURCE MATERIAL: three long-form videos at 1080p (music video, podcast, concert), with the moments
+    // Kits are SOURCE MATERIAL: long-form videos at 1080p (four music videos, a podcast, a concert), with the moments
     // the ai-clipper pipeline picked (src/db/material.json, built by pipeline/build_app_material.py). The videos are
     // local files (not in git); words / reframe / energy are precomputed next to them (kits.assets).
     const SOUND = "https://www.tiktok.com/search?q=Antonia%20Levitate";
     const lyricsOld = ["♪ Levitate · Gran Error x Antonia"];
     const { material } = materialOnThisMachine();
     for (const k of material) {
+      // songs beyond Levitate carry their own hashtag, sound link and lyric line
+      const x = k as { hashtag?: string; sound?: string; lyric?: string };
       const kit = (await t.one<{ id: number }>(
         `insert into kits (artist_id,song_id,title,hook_label,video_url,caption_options,lyric_options,status,
                            kind,duration_s,orientation,sound_url,hashtag,poster_url,assets)
-         values ($1,$2,$3,$3,$4,$5::jsonb,$6::jsonb,'approved',$7,$8,'landscape',$9,'#AntoniaLevitate',$10,$11) returning id`,
-        [artist.id, song.id, k.title, `/material/${k.file}.mp4`, JSON.stringify(k.captions), JSON.stringify(lyricsOld),
-          k.kind, k.dur, SOUND, `${k.assets}.jpg`, k.assets],
+         values ($1,$2,$3,$3,$4,$5::jsonb,$6::jsonb,'approved',$7,$8,'landscape',$9,$10,$11,$12) returning id`,
+        [artist.id, song.id, k.title, `/material/${k.file}.mp4`, JSON.stringify(k.captions), JSON.stringify(x.lyric ? [x.lyric] : lyricsOld),
+          k.kind, k.dur, x.sound ?? SOUND, x.hashtag ?? "#AntoniaLevitate", `${k.assets}.jpg`, k.assets],
       ))!;
       let sort = 0;
       for (const m of k.moments) {

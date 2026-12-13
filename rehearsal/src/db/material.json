@@ -74,6 +74,337 @@
   ]
  },
  {
+  "title": "Marabou, videoclipul oficial",
+  "kind": "song",
+  "file": "marabou-1080",
+  "assets": "/material/marabou",
+  "dur": 227,
+  "captions": [
+   "Follow me down to Marabou 🌊",
+   "Refrenul ăsta nu mai iese din cap",
+   "Cântă cu mine #AntoniaMarabou"
+  ],
+  "hashtag": "#AntoniaMarabou",
+  "sound": "https://www.tiktok.com/search?q=Antonia%20Marabou",
+  "lyric": "♪ Marabou · Antonia",
+  "moments": [
+   {
+    "start": 20.15,
+    "end": 55.31,
+    "label": "Strofa 1 + prima parte din refren",
+    "lyric": "As I'm walking down Rue de Rivoli",
+    "kind": "verse",
+    "why": "Povestea din Rue de Rivoli duce direct în refren, ~34 s.",
+    "score": 0.78,
+    "layout": null
+   },
+   {
+    "start": 20.15,
+    "end": 71.47,
+    "label": "Strofa 1 până la refrenul complet",
+    "lyric": "As I'm walking down Rue de Rivoli",
+    "kind": "verse",
+    "why": "Clip lung care urmează construcția completă a piesei, de la strofă la refren, ~50 s.",
+    "score": 0.74,
+    "layout": null
+   },
+   {
+    "start": 34.84,
+    "end": 55.31,
+    "label": "Refren complet – prima jumătate",
+    "lyric": "Follow me down to Marabou (bu)",
+    "kind": "chorus",
+    "why": "Hook-ul principal „Follow me down to Marabou” într-un clip scurt și memorabil.",
+    "score": 0.85,
+    "layout": null
+   },
+   {
+    "start": 34.84,
+    "end": 71.47,
+    "label": "Refren complet (ambele jumătăți)",
+    "lyric": "Follow me down to Marabou (bu)",
+    "kind": "chorus",
+    "why": "Refrenul întreg, ~36 s, ideal pentru un clip mediu cu energie constantă.",
+    "score": 0.9,
+    "layout": null
+   },
+   {
+    "start": 55.3,
+    "end": 71.47,
+    "label": "A doua jumătate a refrenului",
+    "lyric": "Let me put my love into you (you)",
+    "kind": "chorus",
+    "why": "Versurile „Your waves will hit me like deja-vu” sunt ușor de reținut, ~16 s.",
+    "score": 0.7,
+    "layout": null
+   },
+   {
+    "start": 71.1,
+    "end": 122.09,
+    "label": "Strofa 2 + tag + refren",
+    "lyric": "Remember Goodbye Lucille No.1",
+    "kind": "verse",
+    "why": "Pauza de la tag construiește tensiunea înainte de întoarcerea refrenului, ~60 s.",
+    "score": 0.62,
+    "layout": null
+   },
+   {
+    "start": 82.76,
+    "end": 92.4,
+    "label": "Tag „Ma, Marabou”",
+    "lyric": "So tonight I'll just dream about Marabou",
+    "kind": "loop",
+    "why": "Tag repetitiv, bun pentru bucle și sunete virale, dar cu energie mai mică.",
+    "score": 0.5,
+    "layout": null
+   },
+   {
+    "start": 100.67,
+    "end": 139.64,
+    "label": "Al doilea refren complet",
+    "lyric": "Follow me down to Marabou (bu)",
+    "kind": "chorus",
+    "why": "Refren întărit, cu energie crescută la a doua repetare, ~36 s.",
+    "score": 0.84,
+    "layout": null
+   },
+   {
+    "start": 159.04,
+    "end": 198.5,
+    "label": "Refrenul final – cel mai intens",
+    "lyric": "Follow me down to Marabou (bu)",
+    "kind": "chorus",
+    "why": "Ultimul refren, cu cea mai mare energie (-7 LUFS), ~36 s.",
+    "score": 0.88,
+    "layout": null
+   }
+  ]
+ },
+ {
+  "title": "Mátame, videoclipul oficial",
+  "kind": "song",
+  "file": "matame-1080",
+  "assets": "/material/matame",
+  "dur": 182,
+  "captions": [
+   "Mátame, mátame 🔥",
+   "Piesa asta e pe repeat",
+   "Cântă cu mine #AntoniaMatame"
+  ],
+  "hashtag": "#AntoniaMatame",
+  "sound": "https://www.tiktok.com/search?q=Antonia%20Matame",
+  "lyric": "♪ Mátame · Antonia feat. Erik Frank",
+  "moments": [
+   {
+    "start": 16.33,
+    "end": 57.13,
+    "label": "Strofă în refren",
+    "lyric": "Sola, I'm sola",
+    "kind": "verse",
+    "why": "Strofa jucăușă „Sola, I'm sola” duce direct în refren, o poveste completă.",
+    "score": 0.8,
+    "layout": null
+   },
+   {
+    "start": 16.33,
+    "end": 68.1,
+    "label": "Intro până la refren complet",
+    "lyric": "Sola, I'm sola",
+    "kind": "verse",
+    "why": "Versiune lungă: strofa și tot refrenul, pentru fani care vor piesa de la început.",
+    "score": 0.75,
+    "layout": null
+   },
+   {
+    "start": 32.15,
+    "end": 57.13,
+    "label": "Refren complet (prima parte)",
+    "lyric": "Y tu, y yo, ooohh",
+    "kind": "chorus",
+    "why": "Refrenul principal cu hook-ul „Mátame” și „bam bam” este cea mai memorabilă parte.",
+    "score": 0.9,
+    "layout": null
+   },
+   {
+    "start": 32.15,
+    "end": 68.1,
+    "label": "Refren complet cu final",
+    "lyric": "Y tu, y yo, ooohh",
+    "kind": "chorus",
+    "why": "Refrenul întreg, ambele jumătăți, se termină pe „Papi, do it (let's go)”.",
+    "score": 0.88,
+    "layout": null
+   },
+   {
+    "start": 57.22,
+    "end": 68.1,
+    "label": "Hook „Mátame bam bam”",
+    "lyric": "Mátame, mátame",
+    "kind": "loop",
+    "why": "Hook scurt și repetitiv, ideal pentru loop.",
+    "score": 0.7,
+    "layout": null
+   },
+   {
+    "start": 81.38,
+    "end": 123.03,
+    "label": "Strofa 2 în refren",
+    "lyric": "Sabes que te quiero mi bebe en la cama",
+    "kind": "verse",
+    "why": "Strofa în spaniolă duce în refren, bun pentru clipuri medii.",
+    "score": 0.72,
+    "layout": null
+   },
+   {
+    "start": 98.58,
+    "end": 123.03,
+    "label": "Al doilea refren",
+    "lyric": "Y tu, y yo, ooohh",
+    "kind": "chorus",
+    "why": "Refren repetat, energie mare, ușor de folosit ca scurt.",
+    "score": 0.82,
+    "layout": null
+   },
+   {
+    "start": 98.58,
+    "end": 133.18,
+    "label": "Refren 2 complet",
+    "lyric": "Y tu, y yo, ooohh",
+    "kind": "chorus",
+    "why": "Al doilea refren întreg, încheiat curat pe „let's go”.",
+    "score": 0.84,
+    "layout": null
+   },
+   {
+    "start": 145.33,
+    "end": 181.2,
+    "label": "Finalul cu „We gotta go go”",
+    "lyric": "Y tu, y yo, ooohh",
+    "kind": "chorus",
+    "why": "Build-up „We gotta go go” spre refrenul final, un climax complet.",
+    "score": 0.85,
+    "layout": null
+   },
+   {
+    "start": 154.98,
+    "end": 181.2,
+    "label": "Refrenul final (cel mai puternic)",
+    "lyric": "Y tu, y yo, ooohh",
+    "kind": "chorus",
+    "why": "Ultimul refren, cel mai tare (-6 LUFS), încheie cu energie maximă.",
+    "score": 0.88,
+    "layout": null
+   }
+  ]
+ },
+ {
+  "title": "Greșesc, videoclipul oficial",
+  "kind": "song",
+  "file": "gresesc-1080",
+  "assets": "/material/gresesc",
+  "dur": 210,
+  "captions": [
+   "Greșesc cel mai bine 💔",
+   "Versurile astea mă dau gata",
+   "Cântă cu mine #AntoniaGresesc"
+  ],
+  "hashtag": "#AntoniaGresesc",
+  "sound": "https://www.tiktok.com/search?q=Antonia%20Gresesc",
+  "lyric": "♪ Greșesc · Antonia",
+  "moments": [
+   {
+    "start": 12.61,
+    "end": 83.79,
+    "label": "Început până la primul refren",
+    "lyric": "In general, eu nu joc sah, regele e nebun",
+    "kind": "intro",
+    "why": "Povestea completă a piesei, de la «regele e nebun» la primul refren întreg.",
+    "score": 0.72,
+    "layout": null
+   },
+   {
+    "start": 22.26,
+    "end": 65.19,
+    "label": "Strofa 1 până la refren",
+    "lyric": "Tu imi iei tot cand ma imparti, si te miri ca…",
+    "kind": "verse",
+    "why": "Strofa tensionată crește direct în refren și dă o urcare bună în energie.",
+    "score": 0.8,
+    "layout": null
+   },
+   {
+    "start": 42.3,
+    "end": 65.19,
+    "label": "Refren complet – linia subțire",
+    "lyric": "La noi e o linie subtire",
+    "kind": "chorus",
+    "why": "Primul refren, cu versurile-cheie despre linia subțire dintre obsesie și iubire, e cel mai ușor de reținut.",
+    "score": 0.88,
+    "layout": null
+   },
+   {
+    "start": 42.3,
+    "end": 67.43,
+    "label": "Refren prima parte + final",
+    "lyric": "La noi e o linie subtire",
+    "kind": "chorus",
+    "why": "Refrenul se încheie pe «Eu greșesc cel mai bine», o frază foarte potrivită pentru un clip scurt.",
+    "score": 0.85,
+    "layout": null
+   },
+   {
+    "start": 42.3,
+    "end": 83.79,
+    "label": "Refren întreg (2 jumătăți)",
+    "lyric": "La noi e o linie subtire",
+    "kind": "chorus",
+    "why": "Refrenul complet, de la linia subțire până la «dintre toate», cu energia la maxim.",
+    "score": 0.9,
+    "layout": null
+   },
+   {
+    "start": 82.94,
+    "end": 143.83,
+    "label": "Strofa 2 și refrenul",
+    "lyric": "Ochii tai reci au ramas doi ghetari ce ma ard…",
+    "kind": "verse",
+    "why": "Versurile cu ghețarii și «cadoul» duc într-un refren puternic.",
+    "score": 0.78,
+    "layout": null
+   },
+   {
+    "start": 146.88,
+    "end": 173.87,
+    "label": "Dependență de tine",
+    "lyric": "Dependenta de tine",
+    "kind": "chorus",
+    "why": "Puntea «Dependență de tine / Tu, independent de mine» e un moment nou și memorabil.",
+    "score": 0.8,
+    "layout": null
+   },
+   {
+    "start": 173.02,
+    "end": 187.89,
+    "label": "Hook: Eu greșesc cel mai bine",
+    "lyric": "Am nevoie",
+    "kind": "loop",
+    "why": "Hook scurt pe «Am nevoie» și «Eu greșesc cel mai bine», potrivit pentru loop.",
+    "score": 0.7,
+    "layout": null
+   },
+   {
+    "start": 189.47,
+    "end": 208.8,
+    "label": "Refrenul final",
+    "lyric": "Am nevoie sa ai nevoie doar de mine",
+    "kind": "chorus",
+    "why": "Ultimul refren se încheie cu «dintre toate», un final emoționant.",
+    "score": 0.74,
+    "layout": null
+   }
+  ]
+ },
+ {
   "title": "DA BRAVO! Podcast #82 cu Antonia",
   "kind": "podcast",
   "file": "dabravo-82-1080",

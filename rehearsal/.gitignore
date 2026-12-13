@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 .pglite/
 .env*.local
+
+# song lyrics fetched at runtime (LRCLIB) and the captions made from them: copyrighted text, never committed
+public/material/*.lyrics.json
+public/material/*.captions.json
