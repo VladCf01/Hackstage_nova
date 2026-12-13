@@ -1,19 +1,19 @@
 # Nova · HackStage 2026
 
-Aplicația de superfani pentru artiștii Global Records.
+**Fanii își monetizează pasiunea, iar artiștii câștigă vizualizări.**
 
-Fanii intră în camera artistului, fac clipuri din material oficial și primesc puncte din vizualizări, pe care le schimbă pe recompense reale. Labelul vede, aprobă și măsoară totul din aceeași aplicație.
+Pe Nova, fanii își aleg artiștii Global Records, fac clipuri din material oficial și le postează pe TikTok, Instagram sau YouTube Shorts. Fiecare clip care trece de 1.000 de vizualizări aduce puncte, pe care le schimbă pe bilete, credit în magazinul Global sau un listening party cu artistul. Echipa Global aprobă clipurile și urmărește campania din aceeași aplicație.
 
 ## Ce face
 
-**Pentru fani** (`/antonia`)
+**Pentru fani** (demo: Antonia)
 - **Pass**: puncte, statut de membru, ștampile de la concerte.
-- **Cameră**: postări, mesaje vocale și video de la artist, sondaje, Q&A live, chat. Membrii (18 lei/lună) văd tot.
+- **Artist**: postări, mesaje vocale și video de la artist, sondaje, Q&A live, chat. Membrii (18 lei/lună) văd tot.
 - **Clip Studio**: alegi un moment din material oficial (videoclip, concert, podcast), îl tai, pui text și versuri, descarci clipul vertical și îl postezi cu codul tău. Momentele sunt propuse de AI. Peste 1.000 de vizualizări, clipul aduce puncte.
 - **Recompense**: credit în magazinul Global, bilete de o zi la Nibiru, piese ascultate cu 48 de ore înainte, postere semnate, bilete la concert, listening party la label.
-- **Drops**: lansări, turnee, merch, cu pre-sale pentru membri.
+- **Dropuri**: lansări, turnee, merch, cu pre-sale pentru membri.
 
-**Pentru label** (`/global`, `/label`, `/staff`)
+**Pentru label** (zona Global)
 - Materialul pentru clipperi: încarci un video, AI-ul propune momentele, echipa le aprobă.
 - Aprobarea clipurilor fanilor, campania de puncte, cifrele.
 
