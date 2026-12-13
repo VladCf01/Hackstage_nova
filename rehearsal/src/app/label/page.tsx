@@ -48,6 +48,8 @@ export default function LabelPage() {
   }, [load]);
 
   const kitsById = useMemo(() => new Map((data?.kits ?? []).map((k) => [k.id, k])), [data]);
+  // a kit the team took down (status 'rejected') leaves the page with its job card
+  const jobs = (data?.jobs ?? []).filter((j) => kitsById.get(j.kit_id)?.status !== "rejected");
   const jobKitIds = new Set((data?.jobs ?? []).map((j) => j.kit_id));
   const published = (data?.kits ?? []).filter((k) => k.status === "approved" && !jobKitIds.has(k.id));
 
@@ -69,9 +71,9 @@ export default function LabelPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-[13px] font-semibold uppercase tracking-[.1em] text-dim">În lucru și de verificat</h2>
-        {data?.jobs.length ? (
+        {jobs.length ? (
           <AnimatePresence initial={false}>
-            {data.jobs.map((j) => (
+            {jobs.map((j) => (
               <motion.div key={j.id} layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}>
                 <JobCard job={j} kit={kitsById.get(j.kit_id)} reload={load} />
               </motion.div>
