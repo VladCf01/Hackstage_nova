@@ -451,7 +451,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between">
             <p className="text-[15px] font-semibold">Încadrare</p>
-            <p className="text-[12px] text-dim">{frame === "auto" ? "urmărește fața, cadrele largi intră întregi" : frame === "full" ? "tot cadrul, peste fundal blurat" : frame === "center" ? "decupaj pe centru" : "tu alegi"}</p>
+            <p className="text-[12px] text-dim">{frame === "auto" ? (kit.kind === "song" ? "urmărește fața, mereu vertical" : "urmărește fața, cadrele largi intră întregi") : frame === "full" ? "tot cadrul, peste fundal blurat" : frame === "center" ? "decupaj pe centru" : "tu alegi"}</p>
           </div>
           <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Încadrare">
             {modes.map(([m, label]) => (
