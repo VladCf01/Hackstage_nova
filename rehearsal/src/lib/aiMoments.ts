@@ -30,7 +30,8 @@ By kind of material:
 - song (official music video): each chorus IN FULL, from its first line to its last, plus the music after the last
   word until the phrase resolves (kind "chorus"); an intro or pre-chorus that builds momentum runs INTO the chorus or
   drop it builds to and keeps that whole chorus ("intro"); one short chantable loop of 7-10 s ("loop"); a verse with
-  caption-friendly lines that looks good ("verse"). Usually 4-6 moments.
+  caption-friendly lines that looks good, together with its pre-chorus, run into the chorus when it fits ("verse").
+  Usually 4-6 moments; the last chorus runs to the end of the song.
 - concert: song choruses the crowd sings, in full ("chorus"); a song intro that builds, run into its chorus ("intro");
   moments where the crowd screams, a drop, "Hey!" chants, the loudest stretches, kept until the energy comes down
   ("hype"); premieres, guests, the artist talking to the crowd, until they finish speaking ("exclusive"); at most one
@@ -112,6 +113,10 @@ For each candidate you get its current first and last line and the lyrics around
 loudness of each line (LUFS: louder = more energy; a build-up is loudness rising line after line).
 Fix the edges so the clip feels complete and never cuts the best part:
 - chorus: the WHOLE chorus, from its first line to its last; if the chorus repeats right away, keep the repeat when it fits.
+  The song's last chorus runs to the end of the song (an outro chant after it is part of the payoff).
+- loop: one short chantable line, 7-15 s; keep it short. A full chorus is "chorus", never "loop".
+- verse: the verse WITH its pre-chorus, running into the chorus it leads to when it fits. Never leave two clips where
+  one ends exactly where the next starts (a verse cut off from its pre-chorus): make it one clip.
 - intro / build-up: if it rises into a chorus, a drop or a hype part, run it through that payoff and the whole chorus.
 - hype: keep it until the energy comes down, not at its peak.
 - END after the last word of a sung phrase, where the loudness eases or a section ends; never mid-line, never while the
@@ -370,11 +375,24 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     let b = findSeq(words, L1.i0, L1.i1, m.last_words, true) ?? L1.i1;
     if (b <= a) continue;
     if (kit.kind === "podcast") { b = fixEnd(words, a, b, maxS); a = fixStart(words, a, b, maxS); }
-    if (music) { b = fixMusicEnd(words, a, b, maxS); a = fixMusicStart(words, a, b, maxS); }
-    if (used.some(([u0, u1]) => !(b < u0 || a > u1))) continue;
-    const t = music ? snapMusic(words, a, b, maxS, m.lead_s, m.tail_s) : snap(words, a, b, maxS);
+    const loop = m.kind === "loop";
+    if (music && !loop) {
+      b = fixMusicEnd(words, a, b, maxS);
+      // the song's last section runs to its last sung word when that fits (an outro chant is part of the payoff)
+      if (kit.kind === "song" && m.kind === "chorus" && words.at(-1)![2] - words[b][2] < 25 && words.at(-1)![2] - words[a][1] + 1 <= maxS) b = words.length - 1;
+      a = fixMusicStart(words, a, b, maxS);
+    }
+    // music moments may share a stretch (an intro+chorus and the chorus alone are both good clips); drop only near-repeats
+    const clash = ([u0, u1]: [number, number]) => {
+      const ov = Math.min(b, u1) - Math.max(a, u0) + 1;
+      if (ov <= 0) return false;
+      return !music || ov / Math.min(b - a + 1, u1 - u0 + 1) > 0.6;
+    };
+    // a short loop is its own kind of clip: keep it even inside a longer moment
+    if (!(music && loop) && used.some(clash)) continue;
+    const t = music ? snapMusic(words, a, b, loop ? 15 : maxS, m.lead_s, m.tail_s) : snap(words, a, b, maxS);
     if (!t) continue;
-    used.push([a, b]);
+    if (!(music && loop)) used.push([a, b]); // a loop never blocks a longer moment
     rows.push({ start: t[0], end: t[1], label: m.label.trim().slice(0, 120), lyric: shortLine(words.slice(a, b + 1).map((w) => w[0])),
       kind: (KINDS as readonly string[]).includes(m.kind) ? m.kind : "quote", why: m.why.trim().slice(0, 300), score: Math.min(1, Math.max(0, m.score)) });
   }
