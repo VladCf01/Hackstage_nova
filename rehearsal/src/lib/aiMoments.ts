@@ -371,7 +371,7 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
   // songs with real lyrics found online: pick from the song's sections, whose edges come from the lyrics, not the model
   if (kit.kind === "song") {
     const map = await songMap(kit.assets, kit.title, artist?.name ?? "", kit.duration_s, words);
-    if (map) return fromSections(db, kitId, kit, map, energy, maxS, ask);
+    if (map) return fromSections(db, kitId, kit, map, energy, maxS, ask, words);
   }
 
   const lines = toLines(words);
@@ -492,7 +492,7 @@ const LEAD_S = 1, TAIL_S = 2;
 
 async function fromSections(db: Db, kitId: number, kit: { title: string; duration_s: number | null }, map: SongMap,
   energy: { window: number; lufs: Record<string, number> } | null, maxS: number,
-  ask: <T>(system: string, user: string, schema: object) => Promise<Answer<T>>) {
+  ask: <T>(system: string, user: string, schema: object) => Promise<Answer<T>>, words: W[]) {
   const S = map.sections;
   const total = kit.duration_s ?? S.at(-1)!.end + 5;
   const lufsAt = (a: number, b: number) => {
@@ -531,10 +531,21 @@ async function fromSections(db: Db, kitId: number, kit: { title: string; duratio
       en = fit.end + 0.4;
     }
     if (en - st < 7) continue;
-    const near = rows.some((r) => Math.abs(r.start - st) < 1 && Math.abs(r.end - en) < 1);
+    // last guard, on what is actually sung: an edge never falls inside a heard word (lyric line times are approximate)
+    const inside = (t: number) => words.find((w) => w[1] < t - 0.02 && t + 0.02 < Math.min(w[2], w[1] + 1.5)); // a held note counts as sung up to 1.5 s
+    let st2 = st;
+    const ws = inside(st2);
+    if (ws) st2 = Math.max(0, ws[1] - 0.01); // words are often back to back: cut right at the boundary
+    const we = inside(en);
+    if (we) {
+      const after = Math.min(we[2], we[1] + 1.5) + 0.01;
+      en = after - st2 <= cap && !inside(after) ? after : we[1] - 0.01;
+    }
+    if (en - st2 < 7) continue;
+    const near = rows.some((r) => Math.abs(r.start - st2) < 1 && Math.abs(r.end - en) < 1);
     if (near) continue;
     const first = S[Math.max(0, from)].lines[0]?.text ?? "";
-    rows.push({ start: Math.round(st * 100) / 100, end: Math.round(en * 100) / 100, label: m.label.trim().slice(0, 120),
+    rows.push({ start: Math.round(st2 * 100) / 100, end: Math.round(en * 100) / 100, label: m.label.trim().slice(0, 120),
       lyric: shortLine(first.split(/\s+/)), kind: ["intro", "chorus", "verse", "loop"].includes(m.kind) ? m.kind : "chorus",
       why: m.why.trim().slice(0, 300), score: Math.min(1, Math.max(0, m.score)) });
   }

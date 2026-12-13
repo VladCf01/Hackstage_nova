@@ -86,19 +86,29 @@ function align(rows: { t: number; text: string }[], words: W[]) {
 /** Lines with times on the video: start from the lyric time, end at the last Whisper word of the line (else before the next line). */
 function timedLines(rows: { t: number; text: string }[], words: W[], offset: number, total: number): LyricLine[] {
   const sung = rows.filter((r) => r.text);
+  // a line starts when its first word is actually heard: the lyric times are per line and a singer often comes in a
+  // little early, so a clip cut at the lyric time would clip that first word ("Follow" -> "llow")
+  const starts = sung.map((r) => {
+    const t = Math.max(0, r.t + offset);
+    const first = toks(r.text)[0];
+    const same = first ? words.find((w) => norm(w[0]) === first && w[1] >= t - 0.8 && w[1] <= t + 0.8) : undefined;
+    const any = words.find((w) => w[1] >= t - 0.5 && w[1] <= t + 0.5);
+    const heard = same?.[1] ?? any?.[1];
+    return heard != null ? Math.min(t, heard) : t;
+  });
   return sung.map((r, i) => {
-    const start = r.t + offset;
+    const start = starts[i];
     // the last line: whatever follows is the outro, not this line (cap it at a sung line's length)
-    const nextT = i + 1 < sung.length ? sung[i + 1].t + offset : Math.min(total, start + 7);
+    const nextT = i + 1 < sung.length ? starts[i + 1] : Math.min(total, start + 7);
     const want = new Set(toks(r.text));
     // every word sung in the line's window counts for its end (a misheard word is still sung), matched ones for the flag
-    const heard = words.filter((w) => w[1] >= start - 0.6 && w[1] < nextT - 0.1);
+    const heard = words.filter((w) => w[1] >= start - 0.05 && w[1] < nextT - 0.05);
     const mine = heard.filter((w) => want.has(norm(w[0])));
     const last = heard.at(-1);
     const lastHeard = last ? Math.min(last[2], last[1] + 0.8) : null;
     const guess = start + Math.min(nextT - start, 0.32 * Math.max(3, r.text.split(/\s+/).length) + 0.4);
     const end = Math.min(nextT - 0.05, Math.max(start + 0.8, lastHeard ?? guess));
-    return { text: r.text, start: Math.max(0, start), end, matched: mine.length > 0 };
+    return { text: r.text, start, end, matched: mine.length > 0 };
   });
 }
 
