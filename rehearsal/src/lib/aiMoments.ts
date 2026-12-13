@@ -6,6 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "@/db";
 import { AppError } from "./errors";
 import { maxClipS } from "./clipLength";
+import { songMap, type SongMap } from "./lyrics";
 
 /**
  * AI moments for a kit: the in-app version of ai-clipper's pick_moments.py. The kit's transcript (precomputed word
@@ -155,6 +156,47 @@ const REVIEW_SCHEMA = {
 } as const;
 
 interface Reviewed { id: number; keep: boolean; start_line: number; end_line: number; first_words: string; last_words: string; lead_s: number; tail_s: number; note: string }
+
+const SECTION_RUBRIC = `You pick moments from an official music video for the artist's fan club (TikTok / Reels / Shorts).
+You get the song as a map of sections found from its real lyrics: section ids, times, loudness (LUFS, louder = more
+energy) and the lyric lines. The map's edges are exact; you only choose which sections make each clip.
+Pick 4-6 moments:
+- "intro": from the very start of the video (from_section -1) or the first verse, running through the first chorus.
+- "chorus": a chorus IN FULL. The song's last chorus runs to the end of the song (to_section = the last section).
+- "verse": a verse WITH what follows it up to and including the next chorus, when it fits.
+- "loop": one short chorus or hook section of 7-15 s, if the map has one.
+Each clip spans whole sections from from_section to to_section (inclusive) and lasts at most 70 s; the app adds a
+little music before and after. lead_s and tail_s: 0. Clips may overlap. Labels and reasons in Romanian; why: one sentence
+for the artist's team; score 0-1, how well it will do as a short clip.`;
+
+const SECTION_SCHEMA = {
+  type: "object",
+  properties: {
+    moments: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          label: { type: "string" },
+          from_section: { type: "integer", description: "-1 = from the very start of the video" },
+          to_section: { type: "integer" },
+          lead_s: { type: "number" },
+          tail_s: { type: "number" },
+          kind: { type: "string", enum: ["intro", "chorus", "verse", "loop"] },
+          why: { type: "string" },
+          score: { type: "number" },
+        },
+        required: ["label", "from_section", "to_section", "lead_s", "tail_s", "kind", "why", "score"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["moments"],
+  additionalProperties: false,
+} as const;
+
+interface SectionPick { label: string; from_section: number; to_section: number; lead_s: number; tail_s: number; kind: string; why: string; score: number }
+interface Row { start: number; end: number; label: string; lyric: string; kind: string; why: string; score: number }
 
 type W = [string, number, number];
 interface Line { i0: number; i1: number; start: number; end: number; text: string }
@@ -316,6 +358,16 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
   const energy = readAsset<{ window: number; lufs: Record<string, number> }>(kit.assets, ".energy.json");
   const artist = await db.one<{ name: string }>("select name from artists where id=$1", [kit.artist_id]);
 
+  const maxS = maxClipS(kit.kind);
+  const ask = <T,>(system: string, user: string, schema: object) =>
+    process.env.ANTHROPIC_API_KEY ? viaApi<T>(system, user, schema) : viaClaudeCode<T>(system, user, schema);
+
+  // songs with real lyrics found online: pick from the song's sections, whose edges come from the lyrics, not the model
+  if (kit.kind === "song") {
+    const map = await songMap(kit.assets, kit.title, artist?.name ?? "", kit.duration_s, words);
+    if (map) return fromSections(db, kitId, kit, map, energy, maxS, ask);
+  }
+
   const lines = toLines(words);
   const lufs = (t: number) => energy?.lufs[String(Math.floor(t / energy.window) * energy.window)];
   const row = (i: number) => {
@@ -325,7 +377,6 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     return `${i}\t${mmss(l.start)}${e}\t${pause}${l.text}`;
   };
   const sheet = lines.map((_, i) => row(i)).join("\n");
-  const maxS = maxClipS(kit.kind);
   // how many moments to aim for: the rubric's rate, said as a number (a bare rate came back with half as many)
   const durMin = (kit.duration_s ?? lines.at(-1)!.end) / 60;
   const want = kit.kind === "podcast" ? Math.max(4, Math.round(durMin / 6)) : kit.kind === "concert" ? Math.max(4, Math.round(durMin / 4.5)) : 5;
@@ -333,8 +384,6 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     + `Aim for about ${want} moments (fewer only if the material really has no more good ones), spread over the whole video.\n`
     + `Transcript lines (index, time, ${energy ? "loudness, " : ""}text):\n\n${sheet}`;
 
-  const ask = <T,>(system: string, user: string, schema: object) =>
-    process.env.ANTHROPIC_API_KEY ? viaApi<T>(system, user, schema) : viaClaudeCode<T>(system, user, schema);
   const answer = await ask<Picked>(RUBRIC, prompt, SCHEMA);
   let picked = answer.moments;
   const firstPass = picked.length;
@@ -367,7 +416,7 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
 
   // map lines -> word ranges, snap, drop overlaps
   const used: [number, number][] = [];
-  const rows: { start: number; end: number; label: string; lyric: string; kind: string; why: string; score: number }[] = [];
+  const rows: Row[] = [];
   for (const m of [...picked].sort((x, y) => x.start_line - y.start_line)) {
     const L0 = lines[Math.max(0, m.start_line)], L1 = lines[Math.min(lines.length - 1, m.end_line)];
     if (!L0 || !L1 || L1.i1 < L0.i0) continue;
@@ -397,7 +446,16 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
       kind: (KINDS as readonly string[]).includes(m.kind) ? m.kind : "quote", why: m.why.trim().slice(0, 300), score: Math.min(1, Math.max(0, m.score)) });
   }
   if (!rows.length) throw new AppError("AI_EMPTY", "The model returned no usable moments; try again");
+  await saveMoments(db, kitId, rows);
+  const r = review;
+  return {
+    moments: rows.length, firstPass, afterReview: picked.length, model: answer.model, via: answer.via, reviewed: !!r,
+    inputTokens: answer.inputTokens + (r?.inputTokens ?? 0), outputTokens: answer.outputTokens + (r?.outputTokens ?? 0),
+    costUsd: Math.round((answer.costUsd + (r?.costUsd ?? 0)) * 1000) / 1000,
+  };
+}
 
+async function saveMoments(db: Db, kitId: number, rows: Row[]) {
   await db.tx(async (t) => {
     await t.query("update clips set moment_id=null where moment_id in (select id from kit_moments where kit_id=$1)", [kitId]);
     await t.query("delete from kit_moments where kit_id=$1", [kitId]);
@@ -407,11 +465,72 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
         [kitId, r.start, r.end, r.label, r.lyric, sort++, r.kind, r.why, r.score]);
     }
   });
-  const r = review;
+}
+
+/**
+ * Song with real lyrics: the model chooses sections, code sets the edges. Start = the first section's first line (or
+ * 0 for "from the very start"), minus lead_s inside the gap before it; end = the last section's last line plus tail_s
+ * inside the gap after it (to the end of the video for the last section). Over the cap, trailing sections drop.
+ */
+/** Fixed music around a section clip (inside the gaps): the same edges on every run, whatever the model says. */
+const LEAD_S = 1, TAIL_S = 2;
+
+async function fromSections(db: Db, kitId: number, kit: { title: string; duration_s: number | null }, map: SongMap,
+  energy: { window: number; lufs: Record<string, number> } | null, maxS: number,
+  ask: <T>(system: string, user: string, schema: object) => Promise<Answer<T>>) {
+  const S = map.sections;
+  const total = kit.duration_s ?? S.at(-1)!.end + 5;
+  const lufsAt = (a: number, b: number) => {
+    if (!energy) return "";
+    const v: number[] = [];
+    for (let t = a; t < b; t += energy.window) { const x = energy.lufs[String(Math.floor(t / energy.window) * energy.window)]; if (x != null && x > -70) v.push(x); }
+    return v.length ? ` ${(v.reduce((p, q) => p + q, 0) / v.length).toFixed(0)}LUFS` : "";
+  };
+  const sheet = [`before S0: ${mmss(0)}-${mmss(S[0].start)} instrumental${lufsAt(0, S[0].start)}`,
+    ...S.map((x) => `S${x.id} ${x.kind} ${mmss(x.start)}-${mmss(x.end)} (${(x.end - x.start).toFixed(0)} s)${lufsAt(x.start, x.end)}\n  ${x.lines.map((l) => l.text).join(" / ")}`),
+    `after S${S.length - 1}: ${mmss(S.at(-1)!.end)}-${mmss(total)} music to the end`].join("\n");
+  const prompt = `Song: ${map.artist} - ${map.track} | video: ${kit.title} | length ${mmss(total)}\n\n${sheet}`;
+  const answer = await ask<SectionPick>(SECTION_RUBRIC, prompt, SECTION_SCHEMA);
+
+  const rows: Row[] = [];
+  for (const m of answer.moments) {
+    const from = Math.max(-1, Math.min(S.length - 1, m.from_section));
+    let to = Math.max(Math.max(0, from), Math.min(S.length - 1, m.to_section));
+    const cap = m.kind === "loop" ? 15 : maxS;
+    const startOf = () => {
+      if (from < 0) return 0;
+      const room = S[from].start - (from > 0 ? S[from - 1].end + 0.1 : 0);
+      return Math.max(0, S[from].start - Math.max(0, Math.min(LEAD_S, room)));
+    };
+    const endOf = (k: number) => {
+      const next = k + 1 < S.length ? S[k + 1].start - 0.15 : total;
+      // after the last sung line the song plays out: keep up to 6 s of it
+      return Math.min(next, S[k].end + (k === S.length - 1 ? 6 : TAIL_S), total);
+    };
+    const st = startOf();
+    while (to > Math.max(0, from) && endOf(to) - st > cap) to--;
+    let en = endOf(to);
+    if (en - st > cap) {
+      // one section is longer than the cap (a loop out of a long chorus): end after the last whole line that fits
+      const fit = S[to].lines.filter((l) => l.end + 0.4 - st <= cap).at(-1);
+      if (!fit) continue;
+      en = fit.end + 0.4;
+    }
+    if (en - st < 7) continue;
+    const near = rows.some((r) => Math.abs(r.start - st) < 1 && Math.abs(r.end - en) < 1);
+    if (near) continue;
+    const first = S[Math.max(0, from)].lines[0]?.text ?? "";
+    rows.push({ start: Math.round(st * 100) / 100, end: Math.round(en * 100) / 100, label: m.label.trim().slice(0, 120),
+      lyric: shortLine(first.split(/\s+/)), kind: ["intro", "chorus", "verse", "loop"].includes(m.kind) ? m.kind : "chorus",
+      why: m.why.trim().slice(0, 300), score: Math.min(1, Math.max(0, m.score)) });
+  }
+  if (!rows.length) throw new AppError("AI_EMPTY", "The model returned no usable moments; try again");
+  rows.sort((a, b) => a.start - b.start);
+  await saveMoments(db, kitId, rows);
   return {
-    moments: rows.length, firstPass, afterReview: picked.length, model: answer.model, via: answer.via, reviewed: !!r,
-    inputTokens: answer.inputTokens + (r?.inputTokens ?? 0), outputTokens: answer.outputTokens + (r?.outputTokens ?? 0),
-    costUsd: Math.round((answer.costUsd + (r?.costUsd ?? 0)) * 1000) / 1000,
+    moments: rows.length, firstPass: answer.moments.length, afterReview: answer.moments.length, model: answer.model, via: answer.via,
+    reviewed: false, lyrics: `${map.source}: ${map.artist} - ${map.track} (match ${map.matchRate}, offset ${map.offset} s, ${S.length} sections)`,
+    inputTokens: answer.inputTokens, outputTokens: answer.outputTokens, costUsd: answer.costUsd,
   };
 }
 
