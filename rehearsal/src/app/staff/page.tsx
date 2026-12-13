@@ -186,133 +186,6 @@ export default function StaffPage() {
         )}
       </Section>
 
-      <Section title="Material">
-        <MaterialAdmin kits={data?.material?.kits ?? []} act={act} />
-      </Section>
-
-      <Section title="2. Clips and views" note={<Mocked />}>
-        {clips.length ? (
-          <div className="max-h-[560px] overflow-auto rounded-2xl border border-line/70 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-panel [&_th]:pt-3 [&_th]:px-2.5 [&_td]:px-2.5">
-          <table className="w-full">
-            <thead><tr><th className={th}>Fan</th><th className={th}>Kit</th><th className={th}>Caption</th><th className={`${th} text-right`}>Total views</th><th className={`${th} text-right`}>Pts pending</th><th className={`${th} text-right`}>Pts confirmed</th><th className={th}>Set new total views</th><th className={th}>Last action</th></tr></thead>
-            <tbody>
-              {clips.map((c: any) => (
-                <ClipRow key={c.id} c={c} result={lastResults[c.id]} onSend={async (total: number) => {
-                  const r: any = await act(() => api(`/api/staff/clips/${c.id}/views`, "POST", { totalViews: total }));
-                  if (r) setLastResults((p) => ({ ...p, [c.id]: [r.newBase > 0 ? `+${fmt(r.newBase)} base points added` : "nothing added", r.bonus ? `bonus ${r.bonus.delta > 0 ? "+" : ""}${fmt(r.bonus.delta)}` : null].filter(Boolean).join(", ") }));
-                  else setLastResults((p) => ({ ...p, [c.id]: "failed, see message at top" }));
-                }} />
-              ))}
-            </tbody>
-          </table>
-          </div>
-        ) : (
-          <p className="text-dim">No approved clips yet.</p>
-        )}
-      </Section>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <Section title="3. Time" note={<Mocked />}>
-          <div className="flex flex-wrap items-center gap-2">
-            {stages.map((s) => (
-              <button key={s} className={btnAccent} onClick={async () => {
-                const r: any = await act(() => api("/api/staff/fast-forward", "POST", ffFanId === undefined ? { stage: s } : { stage: s, fanId: ffFanId }));
-                if (r) setFf(`Day ${r.stage}${ffWho}: ${r.confirmed} record${r.confirmed === 1 ? "" : "s"} confirmed`);
-              }}>Fast-forward to day {s}</button>
-            ))}
-            <select className={input} aria-label="Fan to fast-forward" value={ffFanId === undefined ? "all" : String(ffFanId)} onChange={(e) => setFfFan(e.target.value)}>
-              <option value="all">All fans</option>
-              {pendingFans.map((f) => (
-                <option key={f.id} value={f.id}>{f.name}, {fmt(f.pending)} pending</option>
-              ))}
-            </select>
-          </div>
-          {ff && <p className="mt-2">{ff}</p>}
-          <div className="mt-5 border-t border-line pt-4">
-            <h3 className={sub}>Simulează vizualizări <span className="text-dim">(ziua {data?.clips?.simDay ?? 0})</span></h3>
-            <div className="flex flex-wrap gap-2">
-              {[1, 7, 28].map((n) => (
-                <button key={n} className={btnAccent} onClick={async () => {
-                  const r: any = await act(() => api("/api/staff/views/simulate", "POST", { days: n }));
-                  if (r) setSimRes(r);
-                }}>+{n} {n === 1 ? "zi" : "zile"}</button>
-              ))}
-            </div>
-            {simRes && (
-              <div className="mt-2">
-                <p>Ziua {simRes.simDay}: {simRes.clips.length} clipuri citite, {fmt(simRes.clips.reduce((a: number, c: any) => a + c.newPoints, 0))} puncte noi</p>
-                {simRes.confirmedStages.length > 0 && <p>Confirmate: {simRes.confirmedStages.map((c: any) => `ziua ${c.stage}: ${c.confirmed}`).join(", ")}</p>}
-                <table className="mt-1"><tbody>
-                  {simRes.clips.map((c: any) => (<tr key={c.clipId}><td className="pr-4 text-dim">#{c.clipId}</td><td className="pr-4 text-right">{fmt(c.views)}</td><td className="text-right">+{fmt(c.newPoints)}</td></tr>))}
-                </tbody></table>
-              </div>
-            )}
-          </div>
-          <div className="mt-5 border-t border-line pt-4">
-            <button className={btnAccent} onClick={async () => {
-              const r: any = await act(() => api("/api/staff/party/start", "POST", { artistSlug: ARTIST, inSeconds: 30 }));
-              if (r) setPartyRes(`Party #${r.party.id} created`);
-            }}>Start listening party in 30 s</button>
-            <PartyLine party={data?.party?.party} offset={data?.clockOffset ?? 0} />
-            {partyRes && <p className="mt-1 text-dim">{partyRes}</p>}
-          </div>
-        </Section>
-
-        <Section title="4. Post as the artist">
-          <form className="flex flex-col gap-2" onSubmit={async (e) => {
-            e.preventDefault();
-            const timed = kind === "voice" || kind === "video";
-            const r: any = await act(() => api("/api/staff/messages", "POST", { artistSlug: ARTIST, body: artistText, tierOnly, kind, ...(timed ? { durationS: Number(durationS) } : {}) }));
-            if (r) { setPostRes(`Sent #${r.message.id} (${r.message.kind})${r.message.tier_only ? " (members only)" : ""}`); setArtistText(""); }
-          }}>
-            <div className="flex flex-wrap items-center gap-2">
-              <select className={input} aria-label="Kind of post" value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="text">text</option>
-                <option value="voice">voice note</option>
-                <option value="video">video</option>
-                <option value="photo">photo</option>
-              </select>
-              {(kind === "voice" || kind === "video") && (
-                <input className={`${input} w-28`} inputMode="numeric" aria-label="Length in seconds" placeholder="seconds" value={durationS} onChange={(e) => setDurationS(e.target.value.replace(/\D/g, ""))} />
-              )}
-            </div>
-            <textarea className={`${input} h-16`} value={artistText} onChange={(e) => setArtistText(e.target.value)} placeholder={kind === "text" ? "Message to the room" : "Title or caption"} />
-            <label className="flex items-center gap-2"><input type="checkbox" checked={tierOnly} onChange={(e) => setTierOnly(e.target.checked)} /> members only</label>
-            <div><button className={btnAccent} disabled={!artistText.trim() || ((kind === "voice" || kind === "video") && !durationS)}>Send</button></div>
-            {postRes && <p>{postRes}</p>}
-          </form>
-        </Section>
-
-        <Section title="5. Drops">
-          <table className="w-full">
-            <tbody>
-              {drops.map((dr: any) => (
-                <tr key={dr.id} className="border-t border-line first:border-0">
-                  <td className={td}>{dr.title}<br /><span className="text-dim">{dr.type}, live {when(dr.goes_live_at)}</span></td>
-                  <td className={`${td} whitespace-nowrap text-right`}>{fmt(dr.requested)} asked<br /><span className="text-dim">{fmt(dr.alerts_sent)} alerted</span></td>
-                  <td className={td}>
-                    <button className={btn} onClick={async () => {
-                      const r: any = await act(() => api(`/api/staff/drops/${dr.id}/send-alerts`, "POST", {}));
-                      if (r) setAlertsRes((p) => ({ ...p, [dr.id]: `${r.sent} new of ${r.requested}` }));
-                    }}>Send alerts</button>
-                    {alertsRes[dr.id] && <div className="mt-1 text-dim">{alertsRes[dr.id]}</div>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Section title="6. Live poll">
-          <PollAdmin polls={data?.polls?.polls ?? []} act={act} />
-        </Section>
-        <Section title="7. Q&A">
-          <QaAdmin qa={data?.qa} act={act} />
-        </Section>
-      </div>
-
       <Section title="8. Numbers">
         {!d ? <p className="text-dim">Loading.</p> : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -369,6 +242,142 @@ export default function StaffPage() {
         )}
       </Section>
 
+      <Section title="Material">
+        <MaterialAdmin kits={data?.material?.kits ?? []} act={act} />
+      </Section>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Section title="4. Post as the artist">
+          <form className="flex flex-col gap-2" onSubmit={async (e) => {
+            e.preventDefault();
+            const timed = kind === "voice" || kind === "video";
+            const r: any = await act(() => api("/api/staff/messages", "POST", { artistSlug: ARTIST, body: artistText, tierOnly, kind, ...(timed ? { durationS: Number(durationS) } : {}) }));
+            if (r) { setPostRes(`Sent #${r.message.id} (${r.message.kind})${r.message.tier_only ? " (members only)" : ""}`); setArtistText(""); }
+          }}>
+            <div className="flex flex-wrap items-center gap-2">
+              <select className={input} aria-label="Kind of post" value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="text">text</option>
+                <option value="voice">voice note</option>
+                <option value="video">video</option>
+                <option value="photo">photo</option>
+              </select>
+              {(kind === "voice" || kind === "video") && (
+                <input className={`${input} w-28`} inputMode="numeric" aria-label="Length in seconds" placeholder="seconds" value={durationS} onChange={(e) => setDurationS(e.target.value.replace(/\D/g, ""))} />
+              )}
+            </div>
+            <textarea className={`${input} h-16`} value={artistText} onChange={(e) => setArtistText(e.target.value)} placeholder={kind === "text" ? "Message to the room" : "Title or caption"} />
+            <label className="flex items-center gap-2"><input type="checkbox" checked={tierOnly} onChange={(e) => setTierOnly(e.target.checked)} /> members only</label>
+            <div><button className={btnAccent} disabled={!artistText.trim() || ((kind === "voice" || kind === "video") && !durationS)}>Send</button></div>
+            {postRes && <p>{postRes}</p>}
+          </form>
+        </Section>
+
+        <Section title="5. Drops">
+          <table className="w-full">
+            <tbody>
+              {drops.map((dr: any) => (
+                <tr key={dr.id} className="border-t border-line first:border-0">
+                  <td className={td}>{dr.title}<br /><span className="text-dim">{dr.type}, live {when(dr.goes_live_at)}</span></td>
+                  <td className={`${td} whitespace-nowrap text-right`}>{fmt(dr.requested)} asked<br /><span className="text-dim">{fmt(dr.alerts_sent)} alerted</span></td>
+                  <td className={td}>
+                    <button className={btn} onClick={async () => {
+                      const r: any = await act(() => api(`/api/staff/drops/${dr.id}/send-alerts`, "POST", {}));
+                      if (r) setAlertsRes((p) => ({ ...p, [dr.id]: `${r.sent} new of ${r.requested}` }));
+                    }}>Send alerts</button>
+                    {alertsRes[dr.id] && <div className="mt-1 text-dim">{alertsRes[dr.id]}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Section title="6. Live poll">
+          <PollAdmin polls={data?.polls?.polls ?? []} act={act} />
+        </Section>
+        <Section title="7. Q&A">
+          <QaAdmin qa={data?.qa} act={act} />
+        </Section>
+      </div>
+
+      <Section title="2. Clips and views" note={<Mocked />}>
+        {clips.length ? (
+          <div className="max-h-[560px] overflow-auto rounded-2xl border border-line/70 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-panel [&_th]:pt-3 [&_th]:px-2.5 [&_td]:px-2.5">
+          <table className="w-full">
+            <thead><tr><th className={th}>Fan</th><th className={th}>Kit</th><th className={th}>Caption</th><th className={`${th} text-right`}>Total views</th><th className={`${th} text-right`}>Pts pending</th><th className={`${th} text-right`}>Pts confirmed</th><th className={th}>Set new total views</th><th className={th}>Last action</th></tr></thead>
+            <tbody>
+              {clips.map((c: any) => (
+                <ClipRow key={c.id} c={c} result={lastResults[c.id]} onSend={async (total: number) => {
+                  const r: any = await act(() => api(`/api/staff/clips/${c.id}/views`, "POST", { totalViews: total }));
+                  if (r) setLastResults((p) => ({ ...p, [c.id]: [r.newBase > 0 ? `+${fmt(r.newBase)} base points added` : "nothing added", r.bonus ? `bonus ${r.bonus.delta > 0 ? "+" : ""}${fmt(r.bonus.delta)}` : null].filter(Boolean).join(", ") }));
+                  else setLastResults((p) => ({ ...p, [c.id]: "failed, see message at top" }));
+                }} />
+              ))}
+            </tbody>
+          </table>
+          </div>
+        ) : (
+          <p className="text-dim">No approved clips yet.</p>
+        )}
+      </Section>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Section title="3. Time" note={<Mocked />}>
+          <div className="flex flex-wrap items-center gap-2">
+            {stages.map((s) => (
+              <button key={s} className={btnAccent} onClick={async () => {
+                const r: any = await act(() => api("/api/staff/fast-forward", "POST", ffFanId === undefined ? { stage: s } : { stage: s, fanId: ffFanId }));
+                if (r) setFf(`Day ${r.stage}${ffWho}: ${r.confirmed} record${r.confirmed === 1 ? "" : "s"} confirmed`);
+              }}>Fast-forward to day {s}</button>
+            ))}
+            <select className={input} aria-label="Fan to fast-forward" value={ffFanId === undefined ? "all" : String(ffFanId)} onChange={(e) => setFfFan(e.target.value)}>
+              <option value="all">All fans</option>
+              {pendingFans.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}, {fmt(f.pending)} pending</option>
+              ))}
+            </select>
+          </div>
+          {ff && <p className="mt-2">{ff}</p>}
+          <div className="mt-5 border-t border-line pt-4">
+            <h3 className={sub}>Simulează vizualizări <span className="text-dim">(ziua {data?.clips?.simDay ?? 0})</span></h3>
+            <div className="flex flex-wrap gap-2">
+              {[1, 7, 28].map((n) => (
+                <button key={n} className={btnAccent} onClick={async () => {
+                  const r: any = await act(() => api("/api/staff/views/simulate", "POST", { days: n }));
+                  if (r) setSimRes(r);
+                }}>+{n} {n === 1 ? "zi" : "zile"}</button>
+              ))}
+            </div>
+            {simRes && (
+              <div className="mt-2">
+                <p>Ziua {simRes.simDay}: {simRes.clips.length} clipuri citite, {fmt(simRes.clips.reduce((a: number, c: any) => a + c.newPoints, 0))} puncte noi</p>
+                {simRes.confirmedStages.length > 0 && <p>Confirmate: {simRes.confirmedStages.map((c: any) => `ziua ${c.stage}: ${c.confirmed}`).join(", ")}</p>}
+                <table className="mt-1"><tbody>
+                  {simRes.clips.map((c: any) => (<tr key={c.clipId}><td className="pr-4 text-dim">#{c.clipId}</td><td className="pr-4 text-right">{fmt(c.views)}</td><td className="text-right">+{fmt(c.newPoints)}</td></tr>))}
+                </tbody></table>
+              </div>
+            )}
+          </div>
+          <div className="mt-5 border-t border-line pt-4">
+            <button className={btnAccent} onClick={async () => {
+              const r: any = await act(() => api("/api/staff/party/start", "POST", { artistSlug: ARTIST, inSeconds: 30 }));
+              if (r) setPartyRes(`Party #${r.party.id} created`);
+            }}>Start listening party in 30 s</button>
+            <PartyLine party={data?.party?.party} offset={data?.clockOffset ?? 0} />
+            {partyRes && <p className="mt-1 text-dim">{partyRes}</p>}
+          </div>
+        </Section>
+
+        <Section title="9. Reset demo">
+          <div className="flex flex-wrap gap-2">
+            <button className={btn} onClick={() => reset(true)}>Reset demo, keep fans</button>
+            <button className={btnDanger} onClick={() => reset(false)}>Reset everything</button>
+          </div>
+        </Section>
+      </div>
+
       {(() => {
         // The clip is looked up on every poll: approved/rejected elsewhere, it leaves the queue and the preview closes.
         const pc = previewId === null ? undefined : queue?.clips.find((c: any) => c.id === previewId);
@@ -386,12 +395,6 @@ export default function StaffPage() {
         );
       })()}
 
-      <Section title="9. Reset demo">
-        <div className="flex flex-wrap gap-2">
-          <button className={btn} onClick={() => reset(true)}>Reset demo, keep fans</button>
-          <button className={btnDanger} onClick={() => reset(false)}>Reset everything</button>
-        </div>
-      </Section>
     </main>
     </>
   );
