@@ -13,7 +13,7 @@ import path from "node:path";
 
 type W = [string, number, number];
 export interface LyricLine { text: string; start: number; end: number; matched: boolean }
-export interface Section { id: number; kind: "chorus" | "verse"; start: number; end: number; lines: LyricLine[]; repeat: number }
+export interface Section { id: number; kind: "chorus" | "verse" | "tag"; start: number; end: number; lines: LyricLine[]; repeat: number }
 export interface SongMap { source: string; artist: string; track: string; offset: number; matchRate: number; lines: LyricLine[]; sections: Section[] }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -88,7 +88,8 @@ function timedLines(rows: { t: number; text: string }[], words: W[], offset: num
   const sung = rows.filter((r) => r.text);
   return sung.map((r, i) => {
     const start = r.t + offset;
-    const nextT = i + 1 < sung.length ? sung[i + 1].t + offset : total;
+    // the last line: whatever follows is the outro, not this line (cap it at a sung line's length)
+    const nextT = i + 1 < sung.length ? sung[i + 1].t + offset : Math.min(total, start + 7);
     const want = new Set(toks(r.text));
     // every word sung in the line's window counts for its end (a misheard word is still sung), matched ones for the flag
     const heard = words.filter((w) => w[1] >= start - 0.6 && w[1] < nextT - 0.1);
@@ -126,8 +127,42 @@ function sectionsOf(lines: LyricLine[]): Section[] {
       out[i - 1].lines.push(...s.lines, ...out[i + 1].lines); out[i - 1].end = out[i + 1].end; out.splice(i, 2);
     }
   }
-  out.forEach((s, i) => { s.id = i; });
-  return out;
+  // a chorus block often holds the chorus twice plus short tags ("Ma, Marabou"): split it at every new start of the
+  // chorus (a line like the song's chorus opening), so each section is one chorus and a clip can be one chorus long
+  const firstChorus = out.find((x) => x.kind === "chorus" && x.lines.length >= 3);
+  const split: Section[] = [];
+  for (const sec of out) {
+    if (sec.kind !== "chorus" || !firstChorus) { split.push(sec); continue; }
+    const head = norm(firstChorus.lines[0].text);
+    let cur: LyricLine[] = [];
+    const flush = () => {
+      if (!cur.length) return;
+      const isChorus = sim(norm(cur[0].text), head) >= 0.75 && cur.length >= 2;
+      split.push({ id: 0, kind: isChorus ? "chorus" : "tag", start: cur[0].start, end: cur.at(-1)!.end, lines: cur, repeat: sec.repeat });
+      cur = [];
+    };
+    sec.lines.forEach((l, j) => {
+      if (j > 0 && sim(norm(l.text), head) >= 0.75) flush();
+      cur.push(l);
+    });
+    flush();
+  }
+  // a long chorus is often two halves that close on the same line ("So tonight I'll dream about Marabou"): split
+  // after that closing line too, so a short clip can be one half and a full one both halves
+  const halves: Section[] = [];
+  for (const sec of split) {
+    if (sec.kind !== "chorus" || sec.end - sec.start < 26 || sec.lines.length < 6) { halves.push(sec); continue; }
+    const close = norm(sec.lines.at(-1)!.text);
+    let cur: LyricLine[] = [];
+    sec.lines.forEach((l, j) => {
+      cur.push(l);
+      const isClose = sim(norm(l.text), close) >= 0.75 && j >= 2 && j < sec.lines.length - 2;
+      if (isClose) { halves.push({ ...sec, start: cur[0].start, end: l.end, lines: cur }); cur = []; }
+    });
+    if (cur.length) halves.push({ ...sec, start: cur[0].start, end: cur.at(-1)!.end, lines: cur });
+  }
+  halves.forEach((x, i) => { x.id = i; });
+  return halves;
 }
 
 /**

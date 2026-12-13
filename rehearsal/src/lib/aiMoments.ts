@@ -33,9 +33,9 @@ By kind of material:
   drop it builds to and keeps that whole chorus ("intro"); one short chantable loop of 7-10 s ("loop"); a verse with
   caption-friendly lines that looks good, together with its pre-chorus, run into the chorus when it fits ("verse").
   Usually 4-6 moments. The last chorus is the chorus itself (the clip fades out after it), not the outro.
-  Song clip lengths: short-form first. Most clips 15-35 s (one full chorus, a hook, a verse into its chorus line);
-  at most ONE longer clip (intro running into the first chorus), up to 55 s. Never cut a chorus to make it shorter:
-  pick a shorter section instead.
+  Song clip lengths: give the clippers a choice, 6-9 moments, short AND long versions of the best parts (they may
+  overlap): short 15-25 s (one chorus or half of it, a hook), medium 25-40 s (a full chorus, a verse into its
+  chorus), long 40-60 s (intro or verse through a full chorus). Never cut a chorus in the middle of a line.
 - concert: song choruses the crowd sings, in full ("chorus"); a song intro that builds, run into its chorus ("intro");
   moments where the crowd screams, a drop, "Hey!" chants, the loudest stretches, kept until the energy comes down
   ("hype"); premieres, guests, the artist talking to the crowd, until they finish speaking ("exclusive"); at most one
@@ -127,8 +127,8 @@ Fix the edges so the clip feels complete and never cuts the best part:
   energy is still rising. tail_s: seconds of music after the last word (last note ringing, the hook, the crowd), 0-8.
 - START at the beginning of a phrase. lead_s: seconds of music before the first word worth keeping (instrumental
   intro, beat drop-in, crowd before the chorus), 0-8.
-- Length including lead_s and tail_s: song clips mostly 15-35 s, at most one up to 55 s; concert up to 85 s.
-  Never cut a chorus short: if a clip is too long, start later (drop the verse before), not end earlier.
+- Length including lead_s and tail_s: song clips 15-60 s, keep the mix of short and long versions you were given (do
+  not stretch the short ones into long ones); concert up to 85 s. Never cut a chorus in the middle of a line.
 - keep=false is rare: only when it is not brand-safe or makes no sense even with better edges. Otherwise fix it.
 Return every candidate by its id. first_words / last_words: 2-4 words copied exactly from start_line / end_line.`;
 
@@ -164,13 +164,15 @@ interface Reviewed { id: number; keep: boolean; start_line: number; end_line: nu
 const SECTION_RUBRIC = `You pick moments from an official music video for the artist's fan club (TikTok / Reels / Shorts).
 You get the song as a map of sections found from its real lyrics: section ids, times, loudness (LUFS, louder = more
 energy) and the lyric lines. The map's edges are exact; you only choose which sections make each clip.
-Pick 4-6 moments:
-- "intro": from the very start of the video (from_section -1) or the first verse, running through the first chorus.
-- "chorus": a chorus IN FULL. The song's last chorus runs to the end of the song (to_section = the last section).
-- "verse": a verse WITH what follows it up to and including the next chorus, when it fits.
-- "loop": one short chorus or hook section of 7-15 s, if the map has one.
-Each clip spans whole sections from from_section to to_section (inclusive) and lasts at most 70 s; the app adds a
-little music before and after. lead_s and tail_s: 0. Clips may overlap. Labels and reasons in Romanian; why: one sentence
+Give the clippers a choice of lengths: 7-10 moments, short AND long versions of the best parts; they may overlap.
+- short (15-25 s): one chorus section (a chorus may be split in halves: one half is a good short clip), a hook.
+- medium (25-40 s): a full chorus (both halves, consecutive chorus sections), or a verse into the chorus's first half.
+- long (40-70 s): the intro or first verse through the first full chorus; a verse through the next full chorus.
+- "loop": a "tag" section or a short hook of 7-15 s.
+Kinds: "chorus", "intro", "verse", "loop". Every chorus clip ends at the end of a chorus section, never inside one;
+the last chorus is the chorus itself, not the outro. Each clip spans whole sections from from_section to to_section
+(inclusive); the app adds a little music before and after. lead_s and tail_s: 0. Never return two clips with the
+same sections. Labels and reasons in Romanian; why: one sentence
 for the artist's team; score 0-1, how well it will do as a short clip.`;
 
 const SECTION_SCHEMA = {
@@ -383,7 +385,7 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
   const sheet = lines.map((_, i) => row(i)).join("\n");
   // how many moments to aim for: the rubric's rate, said as a number (a bare rate came back with half as many)
   const durMin = (kit.duration_s ?? lines.at(-1)!.end) / 60;
-  const want = kit.kind === "podcast" ? Math.max(4, Math.round(durMin / 6)) : kit.kind === "concert" ? Math.max(4, Math.round(durMin / 4.5)) : 5;
+  const want = kit.kind === "podcast" ? Math.max(4, Math.round(durMin / 6)) : kit.kind === "concert" ? Math.max(4, Math.round(durMin / 4.5)) : 7;
   const prompt = `Material: ${kit.title} | artist: ${artist?.name ?? "?"} | kind: ${kit.kind} | duration: ${mmss(kit.duration_s ?? lines.at(-1)!.end)}\n`
     + `Aim for about ${want} moments (fewer only if the material really has no more good ones), spread over the whole video.\n`
     + `Transcript lines (index, time, ${energy ? "loudness, " : ""}text):\n\n${sheet}`;
@@ -516,8 +518,7 @@ async function fromSections(db: Db, kitId: number, kit: { title: string; duratio
     };
     const endOf = (k: number) => {
       const next = k + 1 < S.length ? S[k + 1].start - 0.15 : total;
-      // after the last sung line the song plays out: keep up to 6 s of it
-      return Math.min(next, S[k].end + (k === S.length - 1 ? 6 : TAIL_S), total);
+      return Math.min(next, S[k].end + TAIL_S, total);
     };
     const st = startOf();
     while (to > Math.max(0, from) && endOf(to) - st > cap) to--;
