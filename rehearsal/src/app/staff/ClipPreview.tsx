@@ -64,7 +64,7 @@ export function ClipPreview({
     posX: 50, topText: clip.overlay_text ?? "", lyricText: lyric, captionStyle: style, captionWords: capWords,
     reframe: assets.reframe, frame: staffFrame(kit, clip.moment_id, !!assets.reframe),
   }), [clip.overlay_text, clip.moment_id, kit, lyric, style, capWords, assets.reframe]);
-  const codeText = clip.code_status === "found" ? "found" : clip.code_status === "missing" ? "missing" : "pending";
+  const codeText = clip.code_status === "found" ? "găsit" : clip.code_status === "missing" ? "lipsă" : "în așteptare";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose} role="presentation">
@@ -82,8 +82,8 @@ export function ClipPreview({
             </>
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-1 p-4 text-center text-dim">
-              <b className="text-foreground">Video file missing</b>
-              <span className="break-all">{src ?? "no footage for this clip"}</span>
+              <b className="text-foreground">Lipsește fișierul video</b>
+              <span className="break-all">{src ?? "niciun material pentru acest clip"}</span>
             </div>
           )}
         </div>
@@ -91,30 +91,30 @@ export function ClipPreview({
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-display text-[18px] font-bold tracking-tight">Clip #{clip.id}</h2>
-            <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={onClose} aria-label="Close preview">Close</button>
+            <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={onClose} aria-label="Închide previzualizarea">Închide</button>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
             <dt className="text-dim">Fan</dt><dd>{clip.fan_name} <span className="text-dim">{clip.fan_city}</span></dd>
-            <dt className="text-dim">Footage</dt><dd>{clip.kit_title}</dd>
-            <dt className="text-dim">Cut</dt><dd>{mmss(start)}–{mmss(end)} · {Math.round(end - start)} s</dd>
-            <dt className="text-dim">Top text</dt><dd>{clip.overlay_text || <span className="text-dim">none</span>}</dd>
-            <dt className="text-dim">Lyrics</dt><dd>{lyric || <span className="text-dim">off</span>}</dd>
-            <dt className="text-dim">Captions</dt><dd>{style ? CAPTION_STYLES.find((s) => s.id === style)?.name : <span className="text-dim">none</span>}</dd>
-            <dt className="text-dim">Platform</dt><dd>{clip.platform}{clip.account_handle ? ` · @${String(clip.account_handle).replace(/^@/, "")}` : ""}</dd>
-            <dt className="text-dim">Code</dt>
-            <dd><b>{clip.caption_code}</b> <span className={codeText === "found" ? "text-accent" : codeText === "missing" ? "text-red-400" : "text-dim"}>{codeText}</span></dd>
+            <dt className="text-dim">Material</dt><dd>{clip.kit_title}</dd>
+            <dt className="text-dim">Fragment</dt><dd>{mmss(start)}–{mmss(end)} · {Math.round(end - start)} s</dd>
+            <dt className="text-dim">Text sus</dt><dd>{clip.overlay_text || <span className="text-dim">fără</span>}</dd>
+            <dt className="text-dim">Versuri</dt><dd>{lyric || <span className="text-dim">oprite</span>}</dd>
+            <dt className="text-dim">Subtitrare</dt><dd>{style ? CAPTION_STYLES.find((s) => s.id === style)?.name : <span className="text-dim">fără</span>}</dd>
+            <dt className="text-dim">Platformă</dt><dd>{clip.platform}{clip.account_handle ? ` · @${String(clip.account_handle).replace(/^@/, "")}` : ""}</dd>
+            <dt className="text-dim">Cod</dt>
+            <dd><b>{clip.caption_code}</b> <span className={codeText === "găsit" ? "text-accent" : codeText === "lipsă" ? "text-red-400" : "text-dim"}>{codeText}</span></dd>
             <dt className="text-dim">Link</dt><dd className="break-all"><a className="text-accent underline" href={clip.post_url} target="_blank" rel="noreferrer">{clip.post_url}</a></dd>
           </dl>
           {src && !missing && (
             <div className="flex gap-2">
-              <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={() => setMuted(!muted)}>{muted ? "Sound on" : "Sound off"}</button>
-              <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={toStart}>Replay</button>
+              <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={() => setMuted(!muted)}>{muted ? "Pornește sunetul" : "Oprește sunetul"}</button>
+              <button className="rounded-full border border-line px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-accent/60 hover:text-accent" onClick={toStart}>De la început</button>
             </div>
           )}
           {failed && error && <p role="alert" className="mt-auto rounded-2xl border border-red-500/60 px-4 py-2.5 text-red-300">{error}</p>}
           <div className={`${failed && error ? "" : "mt-auto "}flex gap-2 border-t border-line pt-3`}>
-            <button className="rounded-full bg-accent px-4 py-2 font-bold text-black transition hover:brightness-110 disabled:opacity-40" disabled={busy} onClick={() => decide(onApprove)}>Approve</button>
-            <button className="rounded-full border border-red-500/40 px-4 py-2 font-semibold text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-40" disabled={busy} onClick={() => decide(onReject)}>Reject</button>
+            <button className="rounded-full bg-accent px-4 py-2 font-bold text-black transition hover:brightness-110 disabled:opacity-40" disabled={busy} onClick={() => decide(onApprove)}>Aprobă</button>
+            <button className="rounded-full border border-red-500/40 px-4 py-2 font-semibold text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-40" disabled={busy} onClick={() => decide(onReject)}>Respinge</button>
           </div>
         </div>
       </div>
