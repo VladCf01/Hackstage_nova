@@ -86,7 +86,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   // undefined = not chosen yet: karaoke when the material has word timings (like the clips the pipeline renders)
   const [styleChoice, setCaptionStyle] = useState<CaptionStyleId | null | undefined>(undefined);
   const [frameChoice, setFrameChoice] = useState<{ sig: string; mode: FrameMode } | null>(null);
-  const assets = useKitAssets(kit.assets);
+  const assets = useKitAssets(kit.assets, kit.kind);
   const [start, end] = range;
 
   const moment: Moment | undefined = kit.moments.find((m) => Math.abs(m.start_s - start) < 0.05 && Math.abs(m.end_s - end) < 0.05);
@@ -103,11 +103,11 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
     [timed, assets.words, start, end, moment?.lyric],
   );
   const captionStyle: CaptionStyleId | null = styleChoice === undefined ? (timed ? "01-karaoke" : null) : styleChoice;
-  // framing: the moment's approved layout, else by kind (faces for podcast / concert, centre for the music video);
+  // framing: the moment's approved layout, else follow the faces (a music video's wide shots stay cropped, no blur);
   // the fan can switch it (kept until they pick another range)
   const rangeSig = `${start}|${end}`;
   const defaultFrame: FrameMode = (() => {
-    const l = moment?.layout ?? (kit.kind === "song" ? "crop" : "track");
+    const l = moment?.layout ?? "track";
     if (l === "blur") return "full";
     if (l === "track" && assets.reframe) return "auto";
     return "center";

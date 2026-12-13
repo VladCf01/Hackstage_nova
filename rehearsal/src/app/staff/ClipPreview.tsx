@@ -10,7 +10,7 @@ const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.fl
 /** The framing the fan most likely exported with: the moment's approved layout, else the default for the kind. */
 function staffFrame(kit: any, momentId: number | null, hasPlan: boolean): "auto" | "center" | "full" {
   const m = kit?.moments?.find((x: any) => x.id === momentId);
-  const l = m?.layout ?? (kit?.kind === "song" ? "crop" : "track");
+  const l = m?.layout ?? "track";
   if (l === "blur") return "full";
   if (l === "track" && hasPlan) return "auto";
   return "center";
@@ -59,7 +59,7 @@ export function ClipPreview({
   const src: string | undefined = kit?.video_url;
   const lyric = clip.lyrics_on ? (clip.lyric_line ?? "") : "";
   const style: CaptionStyleId | null = clip.caption_style && isCaptionStyle(clip.caption_style) ? clip.caption_style : null;
-  const assets = useKitAssets(kit?.assets);
+  const assets = useKitAssets(kit?.assets, kit?.kind);
   const capWords = useMemo(() => wordsFromTimings(assets.words ?? undefined, start, end), [assets.words, start, end]);
   const spec = useMemo(() => ({
     posX: 50, topText: clip.overlay_text ?? "", lyricText: lyric, captionStyle: style, captionWords: capWords,

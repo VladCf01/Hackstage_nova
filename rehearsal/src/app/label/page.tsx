@@ -294,10 +294,10 @@ function JobCard({ job, kit, reload }: { job: any; kit: any; reload: () => void 
 
 function Moments({ kit, run, busy }: { kit: any; run: (l: string, fn: () => Promise<unknown>) => Promise<void>; busy: string | null }) {
   const [sel, setSel] = useState<number | null>(kit.moments[0]?.id ?? null);
-  const assets = useKitAssets(kit.assets);
+  const assets = useKitAssets(kit.assets, kit.kind);
   const m = kit.moments.find((x: any) => x.id === sel);
   const words = useMemo(() => (m ? wordsFromTimings(assets.words ?? undefined, Number(m.start_s), Number(m.end_s)) : []), [m, assets.words]);
-  const frame = (m?.layout === "blur" ? "full" : m?.layout === "crop" || (!m?.layout && kit.kind === "song") ? "center" : assets.reframe ? "auto" : "center") as "auto" | "center" | "full";
+  const frame = (m?.layout === "blur" ? "full" : m?.layout === "crop" ? "center" : assets.reframe ? "auto" : "center") as "auto" | "center" | "full";
   const spec = useMemo(() => ({ posX: 50, topText: "", lyricText: "", captionStyle: words.length ? ("01-karaoke" as const) : null, captionWords: words, reframe: assets.reframe, frame }),
     [words, assets.reframe, frame]);
   if (!kit.moments.length) return <p className="text-[13px] text-dim">Niciun moment încă. Alege-le cu AI sau adaugă-le din pagina de staff.</p>;
