@@ -32,7 +32,7 @@ By kind of material:
   word until the phrase resolves (kind "chorus"); an intro or pre-chorus that builds momentum runs INTO the chorus or
   drop it builds to and keeps that whole chorus ("intro"); one short chantable loop of 7-10 s ("loop"); a verse with
   caption-friendly lines that looks good, together with its pre-chorus, run into the chorus when it fits ("verse").
-  Usually 4-6 moments; the last chorus runs to the end of the song.
+  Usually 4-6 moments. The last chorus is the chorus itself (the clip fades out after it), not the outro.
   Song clip lengths: short-form first. Most clips 15-35 s (one full chorus, a hook, a verse into its chorus line);
   at most ONE longer clip (intro running into the first chorus), up to 55 s. Never cut a chorus to make it shorter:
   pick a shorter section instead.
@@ -117,7 +117,7 @@ For each candidate you get its current first and last line and the lyrics around
 loudness of each line (LUFS: louder = more energy; a build-up is loudness rising line after line).
 Fix the edges so the clip feels complete and never cuts the best part:
 - chorus: the WHOLE chorus, from its first line to its last; if the chorus repeats right away, keep the repeat when it fits.
-  The song's last chorus runs to the end of the song (an outro chant after it is part of the payoff).
+  The last chorus is the chorus itself, not the outro after it: the clip fades out at its end.
 - loop: one short chantable line, 7-15 s; keep it short. A full chorus is "chorus", never "loop".
 - verse: the verse WITH its pre-chorus, running into the chorus it leads to when it fits. Never leave two clips where
   one ends exactly where the next starts (a verse cut off from its pre-chorus): make it one clip.
@@ -165,7 +165,7 @@ const SECTION_RUBRIC = `You pick moments from an official music video for the ar
 You get the song as a map of sections found from its real lyrics: section ids, times, loudness (LUFS, louder = more
 energy) and the lyric lines. The map's edges are exact; you only choose which sections make each clip.
 Pick 4-6 moments, short-form first: most clips 15-35 s, at most ONE longer clip up to 55 s.
-- "chorus": a chorus IN FULL (most clips are these). The song's last chorus runs to the end of the song.
+- "chorus": a chorus IN FULL (most clips are these), the last one too: the chorus itself, not the outro after it.
 - "intro": the one longer clip: from the very start (from_section -1) or the first verse through the first chorus,
   only if it fits in 55 s; otherwise start at the first verse or skip it.
 - "verse": a short verse with the chorus right after it, only when together they stay under 35 s.
@@ -432,8 +432,15 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     const loop = m.kind === "loop";
     if (music && !loop) {
       b = fixMusicEnd(words, a, b, maxS);
-      // the song's last section runs to its last sung word when that fits (an outro chant is part of the payoff)
-      if (kit.kind === "song" && m.kind === "chorus" && words.at(-1)![2] - words[b][2] < 25 && words.at(-1)![2] - words[a][1] + 1 <= maxS) b = words.length - 1;
+      // a song chorus clip over 35 s has run into the outro: end at the chorus's closing breath, the first pause of
+      // 1.2 s or more after its first 20 s (the clip fades out there)
+      if (kit.kind === "song" && m.kind === "chorus" && words[b][2] - words[a][1] > 35) {
+        for (let k = a; k < b; k++) {
+          // Whisper stretches a held last word to the next one; count a sung word as at most 0.8 s
+          const sungEnd = Math.min(words[k][2], words[k][1] + 0.8);
+          if (sungEnd - words[a][1] >= 20 && words[k + 1][1] - sungEnd >= 1.2) { b = k; break; }
+        }
+      }
       a = fixMusicStart(words, a, b, maxS);
     }
     // music moments may share a stretch (an intro+chorus and the chorus alone are both good clips); drop only near-repeats
@@ -510,8 +517,7 @@ async function fromSections(db: Db, kitId: number, kit: { title: string; duratio
     };
     const endOf = (k: number) => {
       const next = k + 1 < S.length ? S[k + 1].start - 0.15 : total;
-      // after the last sung line the song plays out: keep up to 6 s of it
-      return Math.min(next, S[k].end + (k === S.length - 1 ? 6 : TAIL_S), total);
+      return Math.min(next, S[k].end + TAIL_S, total);
     };
     const st = startOf();
     while (to > Math.max(0, from) && endOf(to) - st > cap) to--;
