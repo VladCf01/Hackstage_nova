@@ -7,23 +7,29 @@ import { ClipPreview } from "./ClipPreview";
 
 const ARTIST = "antonia";
 
-const btn = "border border-line bg-panel px-2 py-1 text-xs hover:border-accent hover:text-accent disabled:opacity-40";
-const btnAccent = "bg-accent px-2 py-1 text-xs font-semibold text-black hover:opacity-80 disabled:opacity-40";
-const input = "border border-line bg-black px-2 py-1 text-xs text-foreground outline-none focus:border-accent";
-const th = "px-2 py-1 text-left font-normal text-dim";
-const td = "px-2 py-1 align-top";
+// Pills, like the fan app: outline (neutral), tinted pink (an action), solid pink (the one decision: approve), red outline.
+const pill = "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40";
+const btn = `${pill} border border-line text-foreground/90 hover:border-accent/60 hover:text-accent`;
+const btnAccent = `${pill} border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20`;
+const btnPrimary = `${pill} bg-accent px-3.5 font-bold text-black hover:brightness-110`;
+const btnDanger = `${pill} border border-red-500/40 text-red-300 hover:bg-red-500/10`;
+const input = "rounded-xl border border-line bg-black px-3 py-1.5 text-[12.5px] text-foreground outline-none transition-colors placeholder:text-dim/60 focus:border-accent";
+const th = "px-3 pb-2 pt-1 text-left text-[11px] font-semibold uppercase tracking-[.08em] text-dim";
+const td = "px-3 py-2.5 align-top";
+const row = "border-t border-line/70 transition-colors hover:bg-white/[.025]";
+const sub = "mb-2 text-[11px] font-semibold uppercase tracking-[.1em] text-dim";
 
 function Mocked() {
-  return <span className="ml-1 border border-dim px-1 text-[10px] uppercase text-dim">mocked</span>;
+  return <span className="ml-1 inline-flex items-center rounded-full border border-line px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-[.08em] text-dim">mocked</span>;
 }
 
 function Section({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
   return (
-    <section className="border border-line bg-panel">
-      <h2 className="border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-wider text-accent">
-        {title} {note}
+    <section className="rounded-3xl border border-line bg-panel">
+      <h2 className="flex items-center gap-2 px-5 pb-3 pt-4 font-display text-[16px] font-bold tracking-tight text-foreground">
+        {title.replace(/^\d+\.\s*/, "")} {note}
       </h2>
-      <div className="p-3 text-xs">{children}</div>
+      <div className="px-5 pb-5 text-[13px]">{children}</div>
     </section>
   );
 }
@@ -31,8 +37,8 @@ function Section({ title, children, note }: { title: string; children: ReactNode
 function Bar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <div className="h-3 w-full border border-line bg-black">
-      <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+    <div className="h-2 w-full overflow-hidden rounded-full bg-raise">
+      <div className="fan-bar h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -107,39 +113,41 @@ export default function StaffPage() {
   return (
     <>
     <GlobalNav />
-    <main className="mx-auto w-full max-w-7xl p-4 flex flex-col gap-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-base font-semibold">
-          Staff <span className="text-dim">/ {d?.artist?.name ?? ARTIST}</span>
-        </h1>
-        <span className="text-xs text-dim">
-          {error ? <span className="text-red-400">{error}</span> : data ? "live, refreshes every 3 s" : "loading"}
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-5 py-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-[12px] font-semibold uppercase tracking-[.14em] text-dim">Global Records · {d?.artist?.name ?? ARTIST}</p>
+          <h1 className="font-display text-[28px] font-extrabold leading-tight">Staff</h1>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[12px] text-dim">
+          {error ? <span className="text-red-400">{error}</span> : data ? <><span className="fan-pulse size-1.5 rounded-full bg-accent" aria-hidden />live, refreshes every 3 s</> : "loading"}
         </span>
       </header>
-      {msg && <div className="border border-red-500 px-3 py-2 text-xs text-red-300">{msg}</div>}
+      {msg && <div className="rounded-2xl border border-red-500/60 px-4 py-2.5 text-[13px] text-red-300">{msg}</div>}
 
       <Reach clips={clips} totals={d?.rewardEconomy?.totals} />
 
       <Section title="1. Approval queue">
-        <h3 className="mb-1 text-dim">Submitted clips ({queue?.clips.length ?? 0})</h3>
+        <h3 className={sub}>Submitted clips ({queue?.clips.length ?? 0})</h3>
         {queue?.clips.length ? (
+          <div className="overflow-x-auto [&_td]:px-2.5 [&_th]:px-2.5">
           <table className="w-full">
             <thead><tr><th className={th}>Fan</th><th className={th}>Kit</th><th className={th}>Caption</th><th className={th}>Lyric</th><th className={th}>Platform</th><th className={th}>Link</th><th className={th}>Cod</th><th className={th}>Submitted</th><th className={th}>Disclosed</th><th /></tr></thead>
             <tbody>
               {queue.clips.map((c: any) => (
-                <tr key={c.id} className="border-t border-line">
-                  <td className={td}>{c.fan_name} <span className="text-dim">{c.fan_city}</span></td>
-                  <td className={td}>{c.kit_title}</td>
+                <tr key={c.id} className={row}>
+                  <td className={td}><span className="whitespace-nowrap">{c.fan_name}</span><span className="block text-dim">{c.fan_city}</span></td>
+                  <td className={td}><span className="block max-w-[120px] truncate" title={c.kit_title}>{c.kit_title}</span></td>
                   <td className={td}>{c.caption}</td>
                   <td className={td}>{c.lyric_line}</td>
                   <td className={td}>{c.platform}</td>
-                  <td className={td}><a className="text-accent underline" href={c.post_url} target="_blank" rel="noreferrer">{c.post_url}</a></td>
+                  <td className={td}><a className="block max-w-[150px] truncate text-accent hover:underline" href={c.post_url} target="_blank" rel="noreferrer" title={c.post_url}>{c.post_url}</a></td>
                   <td className={`${td} whitespace-nowrap`}>
                     <b>{c.caption_code}</b>{" "}
                     <span className={c.code_status === "found" ? "text-accent" : c.code_status === "missing" ? "text-red-400" : "text-dim"}>
                       {c.code_status === "found" ? "găsit" : c.code_status === "missing" ? "lipsă" : "în așteptare"}{c.code_status === "found" && c.code_checked_mocked ? " (mocked)" : ""}
                     </span>
-                    <div className="mt-1">
+                    <div className="mt-1.5 flex gap-1.5">
                       <button className={btn} onClick={() => act(() => api(`/api/staff/clips/${c.id}/code`, "POST", { status: "found" }))}>Găsit</button>{" "}
                       <button className={btn} onClick={() => act(() => api(`/api/staff/clips/${c.id}/code`, "POST", { status: "missing" }))}>Lipsă</button>
                     </div>
@@ -148,25 +156,26 @@ export default function StaffPage() {
                   <td className={td}>{c.disclosed ? "yes" : "no"}</td>
                   <td className={`${td} whitespace-nowrap`}>
                     <button className={btn} onClick={() => setPreviewId(c.id)}>Preview</button>{" "}
-                    <button className={btnAccent} onClick={() => act(() => api(`/api/staff/clips/${c.id}/approve`, "POST", {}))}>Approve</button>{" "}
-                    <button className={btn} onClick={() => act(() => api(`/api/staff/clips/${c.id}/reject`, "POST", {}))}>Reject</button>
+                    <button className={btnPrimary} onClick={() => act(() => api(`/api/staff/clips/${c.id}/approve`, "POST", {}))}>Approve</button>{" "}
+                    <button className={btnDanger} onClick={() => act(() => api(`/api/staff/clips/${c.id}/reject`, "POST", {}))}>Reject</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
           <p className="text-dim">No clips waiting.</p>
         )}
-        <h3 className="mb-1 mt-4 text-dim">Pending kits ({queue?.kits.length ?? 0})</h3>
+        <h3 className={`${sub} mt-5`}>Pending kits ({queue?.kits.length ?? 0})</h3>
         {queue?.kits.length ? (
           <table className="w-full">
             <tbody>
               {queue.kits.map((k: any) => (
-                <tr key={k.id} className="border-t border-line">
+                <tr key={k.id} className={row}>
                   <td className={td}>{k.title}</td>
                   <td className={`${td} text-dim`}>{k.hook_label}</td>
-                  <td className={td}><button className={btnAccent} onClick={() => act(() => api(`/api/staff/kits/${k.id}/approve`, "POST", {}))}>Approve</button></td>
+                  <td className={td}><button className={btnPrimary} onClick={() => act(() => api(`/api/staff/kits/${k.id}/approve`, "POST", {}))}>Approve</button></td>
                 </tr>
               ))}
             </tbody>
@@ -182,6 +191,7 @@ export default function StaffPage() {
 
       <Section title="2. Clips and views" note={<Mocked />}>
         {clips.length ? (
+          <div className="max-h-[560px] overflow-auto rounded-2xl border border-line/70 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-panel [&_th]:pt-3 [&_th]:px-2.5 [&_td]:px-2.5">
           <table className="w-full">
             <thead><tr><th className={th}>Fan</th><th className={th}>Kit</th><th className={th}>Caption</th><th className={`${th} text-right`}>Total views</th><th className={`${th} text-right`}>Pts pending</th><th className={`${th} text-right`}>Pts confirmed</th><th className={th}>Set new total views</th><th className={th}>Last action</th></tr></thead>
             <tbody>
@@ -194,12 +204,13 @@ export default function StaffPage() {
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
           <p className="text-dim">No approved clips yet.</p>
         )}
       </Section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Section title="3. Time" note={<Mocked />}>
           <div className="flex flex-wrap items-center gap-2">
             {stages.map((s) => (
@@ -216,8 +227,8 @@ export default function StaffPage() {
             </select>
           </div>
           {ff && <p className="mt-2">{ff}</p>}
-          <div className="mt-4 border-t border-line pt-3">
-            <h3 className="mb-2 text-dim">Simulează vizualizări <span className="text-dim">(ziua {data?.clips?.simDay ?? 0})</span></h3>
+          <div className="mt-5 border-t border-line pt-4">
+            <h3 className={sub}>Simulează vizualizări <span className="text-dim">(ziua {data?.clips?.simDay ?? 0})</span></h3>
             <div className="flex flex-wrap gap-2">
               {[1, 7, 28].map((n) => (
                 <button key={n} className={btnAccent} onClick={async () => {
@@ -236,7 +247,7 @@ export default function StaffPage() {
               </div>
             )}
           </div>
-          <div className="mt-4 border-t border-line pt-3">
+          <div className="mt-5 border-t border-line pt-4">
             <button className={btnAccent} onClick={async () => {
               const r: any = await act(() => api("/api/staff/party/start", "POST", { artistSlug: ARTIST, inSeconds: 30 }));
               if (r) setPartyRes(`Party #${r.party.id} created`);
@@ -292,7 +303,7 @@ export default function StaffPage() {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section title="6. Live poll">
           <PollAdmin polls={data?.polls?.polls ?? []} act={act} />
         </Section>
@@ -307,34 +318,27 @@ export default function StaffPage() {
             <div className="flex flex-col gap-4">
               {d.pools.map((p: any) => (
                 <div key={p.id}>
-                  <h3 className="mb-1 text-dim">Pool: {p.name} {p.sponsor_name && <>({p.sponsor_name}) <Mocked /></>}</h3>
+                  <h3 className={sub}>Pool: {p.name} {p.sponsor_name && <>({p.sponsor_name}) <Mocked /></>}</h3>
                   <Bar value={p.issued_points} max={p.budget_points} />
                   <p className="mt-1">{fmt(p.issued_points)} issued of {fmt(p.budget_points)}, {fmt(p.left_points)} left, <b className={p.status === "open" ? "text-accent" : "text-red-400"}>{p.status}</b></p>
                 </div>
               ))}
               <div>
-                <h3 className="mb-1 text-dim">Points</h3>
+                <h3 className={sub}>Points</h3>
                 <p>{fmt(d.points.confirmed)} confirmed, {fmt(d.points.pending)} pending</p>
               </div>
               <div>
-                <h3 className="mb-1 text-dim">Tiers</h3>
+                <h3 className={sub}>Tiers</h3>
                 <p>{d.tiers.paid} paid, {d.tiers.reward} from rewards. Tier money: {fmt(d.tiers.mockedMoneyLei)} lei over {d.tiers.mockedPayments} payment{d.tiers.mockedPayments === 1 ? "" : "s"} <Mocked /></p>
               </div>
               <div>
-                <h3 className="mb-1 text-dim">Fans by city</h3>
-                <table><tbody>{d.fansByCity.map((c: any) => (<tr key={c.city}><td className="pr-4">{c.city}</td><td className="text-right">{c.fans}</td></tr>))}</tbody></table>
-              </div>
-              <div>
-                <h3 className="mb-1 text-dim">Top fans</h3>
-                <table className="w-full"><tbody>{d.topFans.map((f: any) => (<tr key={f.fanId} className="border-t border-line"><td className={`${td} text-dim`}>{f.rank}</td><td className={td}>{f.name} <span className="text-dim">{f.city}</span></td><td className={`${td} text-right`}>{fmt(f.points)}</td></tr>))}</tbody></table>
+                <h3 className={sub}>Top fans</h3>
+                <table className="w-full"><tbody>{d.topFans.map((f: any) => (<tr key={f.fanId} className={row}><td className={`${td} text-dim`}>{f.rank}</td><td className={td}>{f.name} <span className="text-dim">{f.city}</span></td><td className={`${td} text-right`}>{fmt(f.points)}</td></tr>))}</tbody></table>
               </div>
             </div>
             <div className="flex flex-col gap-4">
               <div>
-                <RewardEconomy eco={d.rewardEconomy} drops={drops} act={act} />
-              </div>
-              <div>
-                <h3 className="mb-1 text-dim">Clips and views per kit <Mocked /></h3>
+                <h3 className={sub}>Clips and views per kit <Mocked /></h3>
                 <table className="w-full">
                   <thead><tr><th className={th}>Kit</th><th className={`${th} text-right`}>Clips</th><th className={`${th} text-right`}>Views</th></tr></thead>
                   <tbody>
@@ -344,7 +348,22 @@ export default function StaffPage() {
                   </tbody>
                 </table>
               </div>
+              <div>
+                <h3 className={sub}>Fans by city</h3>
+                <div className="flex max-w-md flex-col gap-1.5">{d.fansByCity.map((c: any) => (
+                  <div key={c.city} className="grid grid-cols-[110px_1fr_28px] items-center gap-3">
+                    <span className="truncate">{c.city}</span>
+                    <span className="h-2 overflow-hidden rounded-full bg-raise"><span className="block h-full rounded-full bg-accent" style={{ width: `${(c.fans / Math.max(1, ...d.fansByCity.map((x: any) => x.fans))) * 100}%` }} /></span>
+                    <span className="text-right tabular-nums">{c.fans}</span>
+                  </div>
+                ))}</div>
+              </div>
             </div>
+          </div>
+        )}
+        {d && (
+          <div className="mt-6 border-t border-line pt-5">
+            <RewardEconomy eco={d.rewardEconomy} drops={drops} act={act} />
           </div>
         )}
       </Section>
@@ -369,7 +388,7 @@ export default function StaffPage() {
       <Section title="9. Reset demo">
         <div className="flex flex-wrap gap-2">
           <button className={btn} onClick={() => reset(true)}>Reset demo, keep fans</button>
-          <button className="bg-red-500 px-2 py-1 text-xs font-semibold text-black hover:opacity-80" onClick={() => reset(false)}>Reset everything</button>
+          <button className={btnDanger} onClick={() => reset(false)}>Reset everything</button>
         </div>
       </Section>
     </main>
@@ -390,13 +409,13 @@ function Reach({ clips, totals }: { clips: any[]; totals: any }) {
   const lo = totals?.costPer1000ViewsLow;
   const hi = totals?.costPer1000ViewsHigh;
   const cost = lo == null || hi == null ? "—" : lo.toFixed(1) === hi.toFixed(1) ? `${lo.toFixed(1)} lei` : `${lo.toFixed(1)}–${hi.toFixed(1)} lei`;
-  const stat = "flex min-w-0 flex-col gap-1 border-line px-4 py-3 [&:not(:first-child)]:border-l";
+  const stat = "flex min-w-0 flex-col gap-1.5 border-line px-5 py-4 [&:not(:first-child)]:border-l [&_b]:font-display [&_b]:text-[28px] [&_b]:font-extrabold [&_b]:tracking-tight [&>span:first-child]:text-[12px]";
   return (
-    <section aria-label="Reach" className="border border-line bg-panel">
-      <h2 className="border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-wider text-accent">
+    <section aria-label="Reach" className="rounded-3xl border border-line bg-panel">
+      <h2 className="flex items-center gap-2 px-5 pt-4 font-display text-[16px] font-bold tracking-tight">
         Reach <Mocked />
       </h2>
-      <div className="grid grid-cols-2 md:grid-cols-5">
+      <div className="grid grid-cols-2 pb-1 md:grid-cols-5">
         <div className={stat}>
           <span className="text-xs text-dim">Total views</span>
           <b className="text-2xl font-semibold text-accent">{fmt(views)}</b>
@@ -470,7 +489,7 @@ function MaterialAdmin({ kits, act }: { kits: any[]; act: <T>(fn: () => Promise<
             {k.moments.map((mo: any) => (
               <tr key={mo.id}>
                 <td className="pr-4 text-dim">{mo.start_s}–{mo.end_s} s</td>
-                <td className="pr-4">{mo.kind && <span className="mr-1 rounded bg-raise px-1 text-[10px] uppercase text-accent">{mo.kind}</span>}{mo.label}</td>
+                <td className="pr-4">{mo.kind && <span className="mr-1.5 rounded-full bg-tint px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[.06em] text-accent">{mo.kind}</span>}{mo.label}</td>
                 <td className="pr-4 text-dim">{mo.score != null ? Number(mo.score).toFixed(2) : ""}</td>
                 <td className="max-w-[360px] pr-4 text-dim" title={mo.why ?? ""}>{mo.why ?? mo.lyric}</td>
                 <td><button className={btn} onClick={() => act(() => api(`/api/staff/moments/${mo.id}`, "DELETE", {}))}>Șterge</button></td>
@@ -479,7 +498,7 @@ function MaterialAdmin({ kits, act }: { kits: any[]; act: <T>(fn: () => Promise<
           </tbody></table>
         </div>
       ))}
-      <form className="flex flex-wrap items-center gap-2 border-t border-line pt-3" onSubmit={async (e) => {
+      <form className="flex flex-wrap items-center gap-2 border-t border-line pt-4" onSubmit={async (e) => {
         e.preventDefault();
         const r = await act(() => api("/api/staff/kits", "POST", { artistSlug: ARTIST, ...f, durationS: f.durationS === "" ? null : Number(f.durationS) }));
         if (r) setF((p) => ({ ...p, title: "", videoUrl: "", durationS: "", posterUrl: "" }));
@@ -601,7 +620,7 @@ function AnswerRow({ q, act }: { q: any; act: <T>(fn: () => Promise<T>) => Promi
 function KitRows({ k }: { k: any }) {
   return (
     <>
-      <tr className="border-t border-line"><td className={td}>{k.title} <span className="text-dim">({k.status})</span></td><td className={`${td} text-right`}>{k.clips}</td><td className={`${td} text-right`}>{fmt(k.views)}</td></tr>
+      <tr className={row}><td className={td}>{k.title} <span className="text-dim">({k.status})</span></td><td className={`${td} text-right`}>{k.clips}</td><td className={`${td} text-right`}>{fmt(k.views)}</td></tr>
       {k.captions.map((c: any) => (
         <tr key={c.caption} className="text-dim"><td className={`${td} pl-5`}>{c.caption}</td><td className={`${td} text-right`}>{c.clips}</td><td className={`${td} text-right`}>{fmt(c.views)}</td></tr>
       ))}
@@ -618,9 +637,9 @@ function ClipRow({ c, result, onSend }: { c: any; result?: string; onSend: (tota
     setBusy(false);
   }
   return (
-    <tr className="border-t border-line">
-      <td className={td}>{c.fan_name} <span className="text-dim">{c.fan_city}</span></td>
-      <td className={td}>{c.kit_title}</td>
+    <tr className={row}>
+      <td className={td}><span className="whitespace-nowrap">{c.fan_name}</span><span className="block text-dim">{c.fan_city}</span></td>
+      <td className={td}><span className="block max-w-[170px] truncate" title={c.kit_title}>{c.kit_title}</span></td>
       <td className={td}>{c.caption}</td>
       <td className={`${td} text-right`}>{fmt(c.latest_views)}</td>
       <td className={`${td} text-right`}>{fmt(c.points_pending)}</td>
@@ -694,7 +713,7 @@ function RewardEconomy({ eco, drops, act }: { eco: any; drops: any[]; act: <T>(f
   const canAdd = !!chosenDrop && venue.trim() && eventDate && Number(faceLei) > 0 && Number(count) > 0;
   return (
     <div>
-      <h3 className="mb-1 text-dim">Rewards</h3>
+      <h3 className={sub}>Rewards</h3>
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -708,7 +727,7 @@ function RewardEconomy({ eco, drops, act }: { eco: any; drops: any[]; act: <T>(f
           <tbody>
             {eco.rows.map((r: any) => (
               <tr key={r.id} className="border-t border-line" title={r.cost_note ?? undefined}>
-                <td className={td}>{r.title}</td>
+                <td className={`${td} min-w-[220px]`}>{r.title}</td>
                 <td className={`${td} text-dim`}>{r.shelf}</td>
                 <td className={`${td} text-right`}>{fmt(r.cost_points)}</td>
                 <td className={`${td} text-right`}>{fmt(r.face_lei)}</td>
