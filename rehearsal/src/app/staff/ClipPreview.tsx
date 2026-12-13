@@ -11,8 +11,7 @@ const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.fl
 function staffFrame(kit: any, momentId: number | null, hasPlan: boolean): "auto" | "center" | "full" {
   const m = kit?.moments?.find((x: any) => x.id === momentId);
   const l = m?.layout ?? "track";
-  if (l === "blur") return "full";
-  if (l === "track" && hasPlan) return "auto";
+  if ((l === "track" || l === "blur") && hasPlan) return "auto";
   return "center";
 }
 

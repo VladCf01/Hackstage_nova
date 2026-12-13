@@ -108,8 +108,7 @@ export function Cutter({ kit, data, act, onClose }: { kit: Kit; data: MemberData
   const rangeSig = `${start}|${end}`;
   const defaultFrame: FrameMode = (() => {
     const l = moment?.layout ?? "track";
-    if (l === "blur") return "full";
-    if (l === "track" && assets.reframe) return "auto";
+    if ((l === "track" || l === "blur") && assets.reframe) return "auto"; // never default to the blurred full frame
     return "center";
   })();
   const frame: FrameMode = frameChoice?.sig === rangeSig ? frameChoice.mode : defaultFrame;
@@ -436,7 +435,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
     [posX, topText, lyricText, captionStyle, captionWords, reframe, frame]);
   const modes: [FrameMode, string][] = [
     ...(reframe ? [["auto", "Automat"] as [FrameMode, string]] : []),
-    ["center", "Centru"], ["full", "Cadru întreg"], ["manual", "Manual"],
+    ["center", "Centru"], ["manual", "Manual"], // no blurred full-frame option: every clip stays a true vertical
   ];
 
   return (
@@ -451,7 +450,7 @@ function MakeStep({ kit, range, muted, setMuted, posX, setPosX, topText, setTopT
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between">
             <p className="text-[15px] font-semibold">Încadrare</p>
-            <p className="text-[12px] text-dim">{frame === "auto" ? (kit.kind === "song" ? "urmărește fața, mereu vertical" : "urmărește fața, cadrele largi intră întregi") : frame === "full" ? "tot cadrul, peste fundal blurat" : frame === "center" ? "decupaj pe centru" : "tu alegi"}</p>
+            <p className="text-[12px] text-dim">{frame === "auto" ? (kit.kind === "concert" ? "urmărește artistul, altfel centrul scenei" : "urmărește fața, mereu vertical") : frame === "full" ? "tot cadrul, peste fundal blurat" : frame === "center" ? "decupaj pe centru" : "tu alegi"}</p>
           </div>
           <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Încadrare">
             {modes.map(([m, label]) => (

@@ -41,15 +41,16 @@ export function loadKitAssets(base: string | null | undefined, kind?: string | n
 }
 
 /**
- * Music videos never switch to the horizontal frame over a blur: a wide shot keeps a vertical crop, centred where the
- * neighbouring shot's face was (else the middle). Podcasts and concerts keep the blur for wide shots of several people.
+ * No clip ever switches to the horizontal frame over a blur: a wide shot keeps a vertical crop. Concert: the middle
+ * of the stage (where the artist usually is). Music video and podcast: where the neighbouring shot's face was, else
+ * the middle.
  */
-export function cropWideShots(plan: ReframePlan): ReframePlan {
+export function cropWideShots(plan: ReframePlan, kind?: string | null): ReframePlan {
   const centre = (s: Shot | undefined) => (s && s.mode === "crop" ? s.cx : s && s.mode === "pan" ? s.keys.at(-1)?.[1] : undefined);
   return {
     ...plan,
     shots: plan.shots.map((s, i) => s.mode !== "blur" ? s
-      : { t0: s.t0, t1: s.t1, mode: "crop" as const, cx: centre(plan.shots[i - 1]) ?? centre(plan.shots[i + 1]) ?? 0.5 }),
+      : { t0: s.t0, t1: s.t1, mode: "crop" as const, cx: kind === "concert" ? 0.5 : centre(plan.shots[i - 1]) ?? centre(plan.shots[i + 1]) ?? 0.5 }),
   };
 }
 
@@ -58,7 +59,7 @@ export function useKitAssets(base: string | null | undefined, kind?: string | nu
   useEffect(() => {
     let live = true;
     loadKitAssets(base, kind).then((a) => live && setState({
-      ...a, reframe: a.reframe && kind === "song" ? cropWideShots(a.reframe) : a.reframe, loading: false,
+      ...a, reframe: a.reframe ? cropWideShots(a.reframe, kind) : a.reframe, loading: false,
     }));
     return () => { live = false; };
   }, [base, kind]);
