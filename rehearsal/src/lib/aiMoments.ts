@@ -33,6 +33,9 @@ By kind of material:
   drop it builds to and keeps that whole chorus ("intro"); one short chantable loop of 7-10 s ("loop"); a verse with
   caption-friendly lines that looks good, together with its pre-chorus, run into the chorus when it fits ("verse").
   Usually 4-6 moments; the last chorus runs to the end of the song.
+  Song clip lengths: short-form first. Most clips 15-35 s (one full chorus, a hook, a verse into its chorus line);
+  at most ONE longer clip (intro running into the first chorus), up to 55 s. Never cut a chorus to make it shorter:
+  pick a shorter section instead.
 - concert: song choruses the crowd sings, in full ("chorus"); a song intro that builds, run into its chorus ("intro");
   moments where the crowd screams, a drop, "Hey!" chants, the loudest stretches, kept until the energy comes down
   ("hype"); premieres, guests, the artist talking to the crowd, until they finish speaking ("exclusive"); at most one
@@ -124,7 +127,8 @@ Fix the edges so the clip feels complete and never cuts the best part:
   energy is still rising. tail_s: seconds of music after the last word (last note ringing, the hook, the crowd), 0-8.
 - START at the beginning of a phrase. lead_s: seconds of music before the first word worth keeping (instrumental
   intro, beat drop-in, crowd before the chorus), 0-8.
-- Length including lead_s and tail_s: song up to 70 s, concert up to 85 s.
+- Length including lead_s and tail_s: song clips mostly 15-35 s, at most one up to 55 s; concert up to 85 s.
+  Never cut a chorus short: if a clip is too long, start later (drop the verse before), not end earlier.
 - keep=false is rare: only when it is not brand-safe or makes no sense even with better edges. Otherwise fix it.
 Return every candidate by its id. first_words / last_words: 2-4 words copied exactly from start_line / end_line.`;
 
@@ -160,13 +164,14 @@ interface Reviewed { id: number; keep: boolean; start_line: number; end_line: nu
 const SECTION_RUBRIC = `You pick moments from an official music video for the artist's fan club (TikTok / Reels / Shorts).
 You get the song as a map of sections found from its real lyrics: section ids, times, loudness (LUFS, louder = more
 energy) and the lyric lines. The map's edges are exact; you only choose which sections make each clip.
-Pick 4-6 moments:
-- "intro": from the very start of the video (from_section -1) or the first verse, running through the first chorus.
-- "chorus": a chorus IN FULL. The song's last chorus runs to the end of the song (to_section = the last section).
-- "verse": a verse WITH what follows it up to and including the next chorus, when it fits.
-- "loop": one short chorus or hook section of 7-15 s, if the map has one.
-Each clip spans whole sections from from_section to to_section (inclusive) and lasts at most 70 s; the app adds a
-little music before and after. lead_s and tail_s: 0. Clips may overlap. Labels and reasons in Romanian; why: one sentence
+Pick 4-6 moments, short-form first: most clips 15-35 s, at most ONE longer clip up to 55 s.
+- "chorus": a chorus IN FULL (most clips are these). The song's last chorus runs to the end of the song.
+- "intro": the one longer clip: from the very start (from_section -1) or the first verse through the first chorus,
+  only if it fits in 55 s; otherwise start at the first verse or skip it.
+- "verse": a short verse with the chorus right after it, only when together they stay under 35 s.
+- "loop": one short hook of 7-15 s, if the map has one.
+Each clip spans whole sections from from_section to to_section (inclusive); the app adds a little music before and
+after. Never cut a chorus short to save time: pick fewer sections instead. lead_s and tail_s: 0. Clips may overlap. Labels and reasons in Romanian; why: one sentence
 for the artist's team; score 0-1, how well it will do as a short clip.`;
 
 const SECTION_SCHEMA = {
@@ -435,7 +440,8 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     const clash = ([u0, u1]: [number, number]) => {
       const ov = Math.min(b, u1) - Math.max(a, u0) + 1;
       if (ov <= 0) return false;
-      return !music || ov / Math.min(b - a + 1, u1 - u0 + 1) > 0.6;
+      // music: a chorus inside a longer intro clip is a different clip; only near-identical ranges are repeats
+      return music ? ov / Math.max(b - a + 1, u1 - u0 + 1) > 0.8 : true;
     };
     // a short loop is its own kind of clip: keep it even inside a longer moment
     if (!(music && loop) && used.some(clash)) continue;
