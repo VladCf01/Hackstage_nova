@@ -31,7 +31,7 @@ function parseLrc(lrc: string): { t: number; text: string }[] {
 /** "marabou antonia", "Levitate, videoclipul oficial" -> search phrases for LRCLIB. */
 function queries(title: string, artist: string): string[] {
   const clean = title.replace(/\(.*?\)|\[.*?\]/g, " ").replace(/videoclip(ul)?( oficial)?|official( music)? video|lyric video|live|audio/gi, " ")
-    .replace(/[|·,]/g, " ").replace(/\s+/g, " ").trim();
+    .replace(/[|·,]/g, " ").replace(/\b(copy|copie|v\d+|final|\d{1,2})\b/gi, " ").replace(/\s+/g, " ").trim();
   const noArtist = clean.replace(new RegExp(artist.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ").replace(/\s+/g, " ").trim();
   return [...new Set([`${noArtist} ${artist}`, clean, noArtist].filter((q) => q.length > 1))];
 }
@@ -203,7 +203,18 @@ function lyricWords(lines: LyricLine[], words: W[]): W[] {
   return out;
 }
 
+/** A song's caption words: the real lyrics when found, else the Whisper words (always written, so the player never asks for a missing file). */
+function writeCaptions(assets: string, w: W[]) {
+  try { fs.writeFileSync(/*turbopackIgnore: true*/ path.join(process.cwd(), "public", `${assets}.captions.json`), JSON.stringify(w)); } catch { /* read-only host */ }
+}
+
 export async function songMap(assets: string, title: string, artist: string, durationS: number | null, words: W[]): Promise<SongMap | null> {
+  const map = await findSongMap(assets, title, artist, durationS, words);
+  if (!map) writeCaptions(assets, words);
+  return map;
+}
+
+async function findSongMap(assets: string, title: string, artist: string, durationS: number | null, words: W[]): Promise<SongMap | null> {
   const cache = path.join(process.cwd(), "public", `${assets}.lyrics.json`);
   let found: { source: string; artist: string; track: string; lrc: string } | null = null;
   if (fs.existsSync(/*turbopackIgnore: true*/ cache)) {
@@ -221,9 +232,7 @@ export async function songMap(assets: string, title: string, artist: string, dur
   if (rate < 0.25) return null; // the lyrics do not match what is sung: not this song, or a different version
   const total = durationS ?? words.at(-1)?.[2] ?? 0;
   const lines = timedLines(rows, words, offset, total);
-  try { // captions read this before the Whisper words (components/fan/kitAssets)
-    fs.writeFileSync(/*turbopackIgnore: true*/ path.join(process.cwd(), "public", `${assets}.lyricwords.json`), JSON.stringify(lyricWords(lines, words)));
-  } catch { /* read-only host */ }
+  writeCaptions(assets, lyricWords(lines, words)); // the player reads this for a song (components/fan/kitAssets)
   return { source: found.source, artist: found.artist, track: found.track, offset, matchRate: Math.round(rate * 100) / 100, lines, sections: sectionsOf(lines) };
 }
 

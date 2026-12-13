@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 /**
  * Precomputed per-kit assets from the ai-clipper pipeline (pipeline/gen_kit_assets.py), served next to the video:
  *   <assets>.words.json    [[word, start_s, end_s], ...] on the source timeline (lyric fixes applied)
- *   <assets>.lyricwords.json  same shape, from the song's real lyrics when they were found (lib/lyrics); read first
+ *   <assets>.captions.json    songs only, same shape: the real lyrics when found (lib/lyrics), else the Whisper words
  *   <assets>.reframe.json  face-tracked 9:16 plan: per camera shot, crop on a face, pan with it, or blur a wide shot
  */
 export type Shot =
@@ -25,16 +25,17 @@ async function getJson<T>(url: string): Promise<T | null> {
   }
 }
 
-export function loadKitAssets(base: string | null | undefined): Promise<Omit<KitAssets, "loading">> {
+export function loadKitAssets(base: string | null | undefined, kind?: string | null): Promise<Omit<KitAssets, "loading">> {
   if (!base) return Promise.resolve({ words: null, reframe: null });
-  let p = cache.get(base);
+  const key = `${base}|${kind === "song" ? "song" : ""}`;
+  let p = cache.get(key);
   if (!p) {
-    // real lyrics aligned to the video (lib/lyrics) beat the Whisper words when a song has them
-    p = Promise.all([
-      getJson<[string, number, number][]>(`${base}.lyricwords.json`).then((l) => l ?? getJson<[string, number, number][]>(`${base}.words.json`)),
-      getJson<ReframePlan>(`${base}.reframe.json`),
-    ]).then(([words, reframe]) => ({ words, reframe }));
-    cache.set(base, p);
+    // a song's caption words (real lyrics when found) beat the Whisper words; other kinds only have the Whisper words
+    const words = kind === "song"
+      ? getJson<[string, number, number][]>(`${base}.captions.json`).then((l) => l ?? getJson<[string, number, number][]>(`${base}.words.json`))
+      : getJson<[string, number, number][]>(`${base}.words.json`);
+    p = Promise.all([words, getJson<ReframePlan>(`${base}.reframe.json`)]).then(([w, reframe]) => ({ words: w, reframe }));
+    cache.set(key, p);
   }
   return p;
 }
@@ -56,7 +57,7 @@ export function useKitAssets(base: string | null | undefined, kind?: string | nu
   const [state, setState] = useState<KitAssets>({ words: null, reframe: null, loading: !!base });
   useEffect(() => {
     let live = true;
-    loadKitAssets(base).then((a) => live && setState({
+    loadKitAssets(base, kind).then((a) => live && setState({
       ...a, reframe: a.reframe && kind === "song" ? cropWideShots(a.reframe) : a.reframe, loading: false,
     }));
     return () => { live = false; };

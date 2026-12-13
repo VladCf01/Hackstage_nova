@@ -455,6 +455,7 @@ export async function aiMomentsForKit(db: Db, kitId: number) {
     if (!(music && loop) && used.some(clash)) continue;
     const t = music ? snapMusic(words, a, b, loop ? 15 : maxS, m.lead_s, m.tail_s) : snap(words, a, b, maxS);
     if (!t) continue;
+    if (kit.duration_s && t[1] > kit.duration_s) t[1] = kit.duration_s; // the music after the last word stops at the video's end
     if (!(music && loop)) used.push([a, b]); // a loop never blocks a longer moment
     rows.push({ start: t[0], end: t[1], label: m.label.trim().slice(0, 120), lyric: shortLine(words.slice(a, b + 1).map((w) => w[0])),
       kind: (KINDS as readonly string[]).includes(m.kind) ? m.kind : "quote", why: m.why.trim().slice(0, 300), score: Math.min(1, Math.max(0, m.score)) });
